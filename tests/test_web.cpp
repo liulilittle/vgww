@@ -7410,6 +7410,54 @@ static void TestB100AbsolutePathCannotEscapeStaticRoot() {
     std::remove(ScratchFile("b100_secret.txt").c_str());
 }
 
+// P162: a request target that carries only a query string decodes to an
+// EMPTY path ("/?x=1" -> path ""). Dispatch then fell through to ServeFile,
+// whose `relative.substr(1)` throws std::out_of_range. Nothing between the
+// throw and the worker firewall catches it (the route handlers are wrapped,
+// ServeFile is not), so the connection is closed with no response at all and
+// handler_errors_ is bumped - the operator sees a silent failure instead of a
+// protocol answer. RFC 9112 3.2.1 requires the origin-form target to start
+// with "/", and a peer that omits it disagrees about the message structure.
+//
+// Asserted: the empty target is refused with a response (never a hang or a
+// bare close), a non-origin-form target is refused the same way, the handler
+// firewall stays at zero, a legal target that merely carries a query still
+// dispatches, and a normal request on the same server still works afterwards.
+static void TestP162EmptyRequestTargetIsRejected() {
+    using namespace vgww::web;
+    HttpServer srv;
+    srv.ServeStatic(ScratchFile("p162_www"));
+    srv.Route("GET", "/api/p162", [](const Request&) {
+        return Response::Json("{\"ok\":true}");
+    });
+    std::string error;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, error));
+
+    const auto raw = [&](const std::string& request) {
+        std::string body;
+        return HttpRawFull(kPort, request, body);
+    };
+
+    // The malformed target: method and version are fine, the path is empty.
+    CHECK(400 == raw("GET ?x=1 HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n"));
+    // A target that is not origin-form (no leading "/") must not be framed as
+    // a dispatch either: "GET  HTTP/1.1" parses its version token as the path.
+    CHECK(400 == raw("GET  HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n"));
+    // The firewall must not have had to swallow anything: an escaped
+    // exception is an attributable failure, not a normal 400.
+    CHECK(0 == srv.HandlerErrors());
+
+    // A legal origin-form target that carries a query must still dispatch:
+    // the guard must not reject the query form it was written to protect.
+    CHECK(200 ==
+          raw("GET /api/p162?x=1 HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n"));
+    // The server is still healthy: a well-formed request still dispatches.
+    CHECK(200 == raw("GET /api/p162 HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n"));
+
+    srv.Stop();
+}
+
 static void TestB99MalformedHeaderBlockRejected() {
     using namespace vgww::web;
     HttpServer srv;
@@ -9430,6 +9478,7 @@ int main(int argc, char** argv) {
     TestB97RequestLineRequiresHttpVersion();
     TestB98DuplicateContentLengthRejected();
     TestB99MalformedHeaderBlockRejected();
+    TestP162EmptyRequestTargetIsRejected();
     TestB100AbsolutePathCannotEscapeStaticRoot();
     TestB87LoadedRateLimitsAreSemanticallyValid();
     TestB88RemoveBanCheckedIsAtomic();

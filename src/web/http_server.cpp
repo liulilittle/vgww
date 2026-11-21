@@ -551,6 +551,22 @@ namespace vgww {
                 return false;
             }
             out.path = decoded_path;
+            // P162: origin-form requires the target to start with "/"
+            // (RFC 9112 section 3.2.1). A query-only target ("/?x=1") decodes
+            // to an EMPTY path, which ReadRequest then hands to Dispatch as a
+            // well-formed request: Dispatch falls through to ServeFile, whose
+            // `relative.substr(1)` throws std::out_of_range, and because only
+            // the route handlers are wrapped, the throw reaches the worker
+            // firewall - the client gets no response at all and the exception
+            // is counted as a handler error. Reject it at the framing layer,
+            // where the request line itself is still being validated. The
+            // token is the existing "malformed request line": this is the same
+            // class of error (the request line does not describe a servable
+            // origin-form target), so no new i18n key is introduced.
+            if (out.path.empty() || '/' != out.path.front()) {
+                error = "malformed request line";
+                return false;
+            }
             if (std::string::npos != qmark) {
                 std::istringstream query(query_raw);
                 std::string pair;
