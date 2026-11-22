@@ -5654,6 +5654,34 @@ static void TestP148P22WebBindingChangeMirrorsConfig() {
             CHECK(text.find("on_binding_changed);") != std::string::npos);
             CHECK(text.find("ui_executor.SetBindingChangedHook(on_binding_changed)") !=
                   std::string::npos);
+            // P178: the same hook must mirror the v6 runtime set too. Without
+            // this, a v6 binding deleted through a route survives an apply
+            // rollback because *config still holds it.
+            CHECK(text.find("config->ipv6.dhcpv6.static_bindings = "
+                            "std::move(rows6)") != std::string::npos);
+            CHECK(text.find("dataplane.GetDhcp6Bindings()") != std::string::npos);
+
+            std::ifstream api_in(root / "src" / "web" / "web_api.cpp",
+                                 std::ios::binary);
+            CHECK(api_in.good());
+            if (api_in.good()) {
+                std::string api_text((std::istreambuf_iterator<char>(api_in)),
+                                     std::istreambuf_iterator<char>());
+                // The v6 POST route must fire the key-agnostic mirror hook
+                // under a live (non-disabled) persistence guard.
+                const std::string post_guard =
+                    "if (persisted && binding_changed) {\r\n"
+                    "                                  binding_changed(duid, "
+                    "true);";
+                CHECK(api_text.find(post_guard) != std::string::npos);
+                // Both v6 DELETE guard+call must be live (count 1 for the v6
+                // spelling; the v4 one has different indentation).
+                const std::string delete_guard =
+                    "if (persisted && binding_changed) {\r\n"
+                    "                                  binding_changed(it->second, "
+                    "false);";
+                CHECK(api_text.find(delete_guard) != std::string::npos);
+            }
         }
     }
 

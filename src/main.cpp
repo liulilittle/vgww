@@ -849,9 +849,23 @@ namespace {
                 rows.push_back(vgww::core::StaticBindingText{
                     b.mac, b.ip, b.hostname});
             }
+            // P178: the v6 handlers and routes fire the same key-agnostic hook.
+            // Mirror the v6 runtime set too, so an apply rollback cannot
+            // resurrect a deleted DUID row or drop a newly added one.
+            std::vector<vgww::core::Dhcp6StaticBinding> rows6;
+            for (const auto& b : dataplane.GetDhcp6Bindings()) {
+                vgww::core::Dhcp6StaticBinding row;
+                if (!vgww::runtime::ParseDuidText(b.duid, row.duid) ||
+                    !vgww::core::ParseIpv6(b.ip, row.ip)) {
+                    continue;
+                }
+                row.hostname = b.hostname;
+                rows6.push_back(std::move(row));
+            }
             std::lock_guard<std::mutex> lock(*config_mutex);
             vgww::core::MirrorDhcpBindings(config->dhcp.static_bindings,
                                            rows);
+            config->ipv6.dhcpv6.static_bindings = std::move(rows6);
         };
         auto apply_config_live = [&](const Config& next,
                                      std::wstring& error) -> bool {

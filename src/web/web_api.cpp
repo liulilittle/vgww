@@ -3803,7 +3803,8 @@ namespace vgww {
                          });
 
             server.Route("POST", "/api/dhcp6/bindings",
-                         [&dataplane, config_path, audit](const Request& request) {
+                         [&dataplane, config_path, audit,
+                          binding_changed](const Request& request) {
                               if (!dataplane.Dhcp6Active()) {
                                   audit("dhcp6 binding add failed (service not "
                                         "running)");
@@ -3866,14 +3867,21 @@ namespace vgww {
                               }
                              const bool persisted = PersistDhcpBindingV6(
                                  config_path, duid, ip, hostname, false);
-                             AuditWithPersist(audit,
-                                 "dhcp6 binding add " + duid + " -> " + ip,
-                                 persisted);
-                             return OkWithPersistFlag(persisted);
-                        });
+                              AuditWithPersist(audit,
+                                  "dhcp6 binding add " + duid + " -> " + ip,
+                                  persisted);
+                              // P178: mirror v6 into the authoritative Config
+                              // like the v4 route (P148 P2-2). The hook mirrors
+                              // the whole runtime set and ignores the key.
+                              if (persisted && binding_changed) {
+                                  binding_changed(duid, true);
+                              }
+                              return OkWithPersistFlag(persisted);
+                         });
 
             server.Route("DELETE", "/api/dhcp6/bindings",
-                         [&dataplane, config_path, audit](const Request& request) {
+                         [&dataplane, config_path, audit,
+                          binding_changed](const Request& request) {
                               if (!dataplane.Dhcp6Active()) {
                                   audit("dhcp6 binding delete failed (service not "
                                         "running)");
@@ -3894,11 +3902,16 @@ namespace vgww {
                              const bool persisted = PersistDhcpBindingV6(
                                  config_path, it->second, std::string(),
                                  std::string(), true);
-                             AuditWithPersist(audit, "dhcp6 binding delete " +
-                                                  it->second,
-                                              persisted);
-                             return OkWithPersistFlag(persisted);
-                        });
+                              AuditWithPersist(audit, "dhcp6 binding delete " +
+                                                   it->second,
+                                               persisted);
+                              // P178: mirror the removal into the authoritative
+                              // Config (see the v4 DELETE route).
+                              if (persisted && binding_changed) {
+                                  binding_changed(it->second, false);
+                              }
+                              return OkWithPersistFlag(persisted);
+                         });
 
             server.Route("POST", "/api/config",
                          [config_path, &config, config_applier, apply_status, audit](

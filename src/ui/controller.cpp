@@ -622,9 +622,11 @@ namespace vgww {
                 return Ok(I18n::Instance().Copy(Str::CmdDhcpBindingRemoved));
             }
 
-            CommandResult DoAddDhcp6Binding(runtime::Dataplane& dataplane,
-                                            const std::string& config_path,
-                                            const AddDhcp6BindingCmd& cmd) {
+            CommandResult DoAddDhcp6Binding(
+                runtime::Dataplane& dataplane, const std::string& config_path,
+                const AddDhcp6BindingCmd& cmd,
+                const DataplaneCommandExecutor::BindingChangedHook&
+                    binding_changed) {
                 if (cmd.duid.empty()) {
                     console_log::AppendAuditLine(
                         "dhcp6 binding add rejected (empty duid)");
@@ -659,12 +661,22 @@ namespace vgww {
                 }
                 console_log::AppendAuditLine("dhcp6 binding add " + cmd.duid +
                                              " -> " + cmd.ip);
+                // P178: mirror the v6 row into the authoritative Config just
+                // like the v4 handlers. The hook is key-agnostic (the owner
+                // mirrors the whole runtime set), so reusing it needs no new
+                // interface. Without this, a failed apply rolls back to a
+                // Config that never learned about the row.
+                if (binding_changed) {
+                    binding_changed(cmd.duid, true);
+                }
                 return Ok(I18n::Instance().Copy(Str::CmdDhcpBindingAdded));
             }
 
             CommandResult DoRemoveDhcp6Binding(
                 runtime::Dataplane& dataplane, const std::string& config_path,
-                const RemoveDhcp6BindingCmd& cmd) {
+                const RemoveDhcp6BindingCmd& cmd,
+                const DataplaneCommandExecutor::BindingChangedHook&
+                    binding_changed) {
                 if (cmd.duid.empty()) {
                     console_log::AppendAuditLine(
                         "dhcp6 binding delete rejected (empty duid)");
@@ -696,6 +708,12 @@ namespace vgww {
                 }
                 console_log::AppendAuditLine("dhcp6 binding delete " +
                                              cmd.duid);
+                // P178: mirror the removal into the authoritative Config (see
+                // DoAddDhcp6Binding). A stale row here would be written back to
+                // disk by a later apply rollback.
+                if (binding_changed) {
+                    binding_changed(cmd.duid, false);
+                }
                 return Ok(I18n::Instance().Copy(Str::CmdDhcpBindingRemoved));
             }
 
@@ -1128,11 +1146,12 @@ namespace vgww {
                     } else if constexpr (std::is_same_v<T,
                                                         AddDhcp6BindingCmd>) {
                         return DoAddDhcp6Binding(dataplane_, config_path_,
-                                                 concrete);
+                                                 concrete, binding_changed_);
                     } else if constexpr (std::is_same_v<
                                              T, RemoveDhcp6BindingCmd>) {
                         return DoRemoveDhcp6Binding(dataplane_, config_path_,
-                                                    concrete);
+                                                    concrete,
+                                                    binding_changed_);
                     } else if constexpr (std::is_same_v<T, SaveConfigCmd>) {
                         auto result = DoSaveConfig(config_path_, concrete,
                                                    apply_live_);

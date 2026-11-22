@@ -39416,6 +39416,113 @@ static void TestP177FailedV6EditKeepsOldBinding() {
     I18n::Instance().SetLang(Lang::ZhCN);
 }
 
+// P178 (red anchor): P148 P2-2 mirrored DHCPv4 binding changes into the
+// authoritative Config through BindingChangedHook, but the v6 add/remove
+// commands were left out. The runtime store and the config document were
+// updated while *config kept its old v6 rows; a later failed apply (whose
+// rollback snapshots *config) resurrected a deleted v6 binding. The hook is
+// deliberately key-agnostic (the main.cpp lambda mirrors the whole set), so
+// the v6 handlers must fire it too.
+static void TestP178V6BindingChangeReachesConfigHook() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+
+    const std::string cfg_path = TempDirNarrowUnique("p178_ui.json");
+    const std::string lease_path = TempDirNarrowUnique("p178_ui.leases.json");
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((lease_path + ".leases6").c_str());
+
+    vgww::core::Config cfg;
+    cfg.adapter = "Ethernet";
+    cfg.mode = vgww::core::Mode::kMain;
+    cfg.dhcp.enabled = true;
+    bool ok = false;
+    cfg.gateway.ipv4 = vgww::core::ParseIpv4("192.168.49.1", ok);
+    cfg.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xC7};
+    cfg.dhcp.pool_start = vgww::core::ParseIpv4("192.168.49.100", ok);
+    cfg.dhcp.pool_end = vgww::core::ParseIpv4("192.168.49.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.ipv6.enabled = true;
+    cfg.ipv6.prefix_len = 64;
+    cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                           0x77, 0, 0, 0, 0, 0, 0, 0, 0};
+    cfg.ipv6.dhcpv6.enabled = true;
+    cfg.ipv6.dhcpv6.pool_start = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55,
+                                  0x66, 0x77, 0, 0, 0, 0, 0, 0, 0x10, 0x00};
+    cfg.ipv6.dhcpv6.pool_end = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55,
+                                0x66, 0x77, 0, 0, 0, 0, 0, 0, 0x1F, 0xFF};
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(cfg_path, err));
+
+    vgww::runtime::Dataplane dataplane(cfg, lease_path);
+    dataplane.SetDriverClient(std::make_unique<B24AdapterDriver>());
+    CHECK(dataplane.Start(err));
+    CHECK(dataplane.Dhcp6Active());
+
+    std::mutex config_mutex;
+    DataplaneCommandExecutor executor(dataplane, cfg_path);
+    int hook_calls = 0;
+    executor.SetBindingChangedHook(
+        [&cfg, &config_mutex, &dataplane, &hook_calls](const std::string&, bool) {
+            ++hook_calls;
+            std::vector<vgww::core::Dhcp6StaticBinding> rows;
+            for (const auto& b : dataplane.GetDhcp6Bindings()) {
+                vgww::core::Dhcp6StaticBinding row;
+                std::vector<uint8_t> duid;
+                if (!vgww::runtime::ParseDuidText(b.duid, duid)) {
+                    continue;
+                }
+                if (!vgww::core::ParseIpv6(b.ip, row.ip)) {
+                    continue;
+                }
+                row.duid = std::move(duid);
+                row.hostname = b.hostname;
+                rows.push_back(std::move(row));
+            }
+            std::lock_guard<std::mutex> lock(config_mutex);
+            cfg.ipv6.dhcpv6.static_bindings = std::move(rows);
+        });
+
+    const char* kDuid = "00:03:00:01:02:00:00:97:41";
+    const auto config_has = [&cfg](const char* duid_text) {
+        std::vector<uint8_t> want;
+        if (!vgww::runtime::ParseDuidText(duid_text, want)) {
+            return false;
+        }
+        for (const auto& b : cfg.ipv6.dhcpv6.static_bindings) {
+            if (b.duid == want) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    CHECK(!config_has(kDuid));
+    const CommandResult added = executor.Execute(Command{AddDhcp6BindingCmd{
+        kDuid, "fd00:1133:4455:6677::1300", "v6-host", ""}});
+    CHECK(added.ok);
+    CHECK(hook_calls == 1);       // RED: v6 add never fires the hook
+    CHECK(config_has(kDuid));     // RED: authoritative Config not mirrored
+
+    const CommandResult removed =
+        executor.Execute(Command{RemoveDhcp6BindingCmd{kDuid}});
+    CHECK(removed.ok);
+    CHECK(hook_calls == 2);       // RED: v6 delete never fires the hook
+    CHECK(!config_has(kDuid));    // RED: deleted row would be resurrected
+
+    dataplane.Stop(err);
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((lease_path + ".leases6").c_str());
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
+
 // P3-9 (red anchor): a failed service start/stop used to hand the engine's
 // raw English error straight to the operator (`Fail(Widen(error))`). The user
 // now sees a localized sentence with the engine text kept in {0}.
@@ -40089,6 +40196,7 @@ int main() {
     TestP141B9BridgeRunningEmptyStateNotOff();
     TestP38FailedEditKeepsOldBinding();
     TestP177FailedV6EditKeepsOldBinding();
+    TestP178V6BindingChangeReachesConfigHook();
     TestP39ServiceFailureIsLocalized();
     TestP147RollbackPreservesNewerBindings();
     TestP147P27FailedApplyKeepsEdits();
