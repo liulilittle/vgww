@@ -1514,8 +1514,11 @@ namespace vgww {
             }
             if (expanded_) {
                 // batch24 P2-6: the row just under the collapsed box is the
-                // in-popup search field.
-                if (rel <= 2.0f * kPickerRowH) {
+                // in-popup search field. P175: half-open like the paint band
+                // above - RenderCore's result list starts AT
+                // 2*kPickerRowH and tooltip_text resolves that pixel to row
+                // 0, so `<=` here stole the first result row's top edge.
+                if (rel < 2.0f * kPickerRowH) {
                     search_focused_ = true;
                     if (search_ != nullptr) {
                         search_->OnFocus(true);

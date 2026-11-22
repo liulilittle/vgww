@@ -37674,6 +37674,51 @@ static void TestB332PickerRowBoundaryBelongsToSearch() {
     CHECK(!picker.expanded());
 }
 
+// ============================================================================
+// P175: the LanguagePicker's BOTTOM search-row edge belongs to the FIRST
+// RESULT ROW, not the search field.
+//
+// RenderCore paints the search row as [kPickerRowH, 2*kPickerRowH) and the
+// result list starting at 2*kPickerRowH; tooltip_text tests the same
+// half-open `rel >= 2*kPickerRowH`. OnMouseDown still used
+// `rel <= 2.0f * kPickerRowH`, so the one pixel painted as the top edge of
+// result row 0 focused the search editor and returned before the row hit
+// test - the sibling of the boundary batch332 P3 fixed on the TOP edge, in
+// the same function, contradicting the comment right above it.
+// ============================================================================
+static void TestP175PickerResultRowTopEdgeHits() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    constexpr float kRow = 28.0f;  // controls.cpp LanguagePicker kPickerRowH
+
+    LanguagePicker picker;
+    picker.SetLanguages({{L"English", "en"}, {L"中文", "zh-CN"}}, "zh-CN");
+    picker.Arrange(Rect{0.0f, 0.0f, 200.0f, 400.0f});
+    picker.SetExpanded(true);
+    CHECK(picker.expanded());
+    CHECK(picker.filtered_count() == 2);
+    CHECK(picker.selected_code() == "zh-CN");
+
+    // The exact top edge of result row 0: painting says row 0, the tooltip
+    // says row 0, so the click must pick row 0 as well (and close the list).
+    const Point first_row_top{picker.bounds().x + 20.0f,
+                              picker.bounds().y + 2.0f * kRow};
+    CHECK(picker.OnMouseDown(first_row_top));
+    CHECK(picker.selected_code() == "en");  // RED: focused the search instead
+    CHECK(!picker.expanded());
+
+    // Positive control: one pixel into the search row (just above the edge)
+    // still focuses the editor and keeps the list open.
+    picker.SetLanguages({{L"English", "en"}, {L"中文", "zh-CN"}}, "zh-CN");
+    picker.SetExpanded(true);
+    const Point search_row_px{picker.bounds().x + 20.0f,
+                              picker.bounds().y + 2.0f * kRow - 0.5f};
+    CHECK(picker.OnMouseDown(search_row_px));
+    CHECK(picker.expanded());
+    CHECK(picker.search_active());
+    CHECK(picker.selected_code() == "zh-CN");
+}
+
 // batch333 P3: editing a rule that vanished between the render and the click
 // must not open an empty form. The table still carries the stale row id, so
 // FindRule returns nullptr; the page used to open the form with empty up/down
@@ -39373,6 +39418,7 @@ int main() {
     TestB3CaptureChangedAbortsInFlightDrag();
     TestB332SelectArrowWithoutSelection();
     TestB332PickerRowBoundaryBelongsToSearch();
+    TestP175PickerResultRowTopEdgeHits();
     TestB333RatelimitEditVanishedRuleOpensNoForm();
     TestB333ConsoleEmptyHintFollowsLanguageSwitch();
     TestB333PortmapLiveSummaryRendersBothCounters();
