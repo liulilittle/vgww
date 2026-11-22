@@ -15154,6 +15154,22 @@ static void TestDebugAssertExt() {
     const auto tp_bad = c.RunOneCommand(
         {{"op", "assert"}, {"condition", {{"toast_present", "nope"}}}});
     CHECK(tp_bad["data"].value("passed", false) == false);
+    // P173: the object form reads `text` through value("text", std::string()),
+    // which throws json::type_error.302 on a non-string. RunOneCommand is
+    // contracted never-throws, so a malformed field must be a REASON (outer
+    // ok true, data.passed false) instead of an escaping exception.
+    const auto tp_malformed = c.RunOneCommand(
+        {{"op", "assert"},
+         {"condition", {{"toast_present", {{"text", 123}}}}}});
+    CHECK(tp_malformed.value("ok", false) == true);
+    CHECK(tp_malformed["data"].value("passed", false) == false);
+    CHECK(tp_malformed["data"].value("why", std::string()) ==
+          "toast_present needs a string");
+    // A string `text` still matches (the guard is not a blanket reject).
+    const auto tp_object_ok = c.RunOneCommand(
+        {{"op", "assert"},
+         {"condition", {{"toast_present", {{"text", "yo"}}}}}});
+    CHECK(tp_object_ok["data"].value("passed", false) == true);
 
     // metric_at_least.
     const auto m_ok = c.RunOneCommand(
@@ -37219,6 +37235,34 @@ static void TestB267EvalConditionRectAndMetric() {
             "rect_equals",
             {{"id", "box"}, {"x", b.x + 0.005f}, {"tol", 0.01f}}));
         CHECK(b267::AssertPassed(between_wide));
+
+        // P173: RunOneCommand is contracted "Never throws: malformed
+        // commands return {ok:false,error:...}" (ui_debug_controller.h). A
+        // non-numeric rect_equals field used to reach value()/get<float>(),
+        // which throw json::type_error.302 - on a live window that escapes
+        // DrainOnUiThread on the UI thread (the code comments rely on the
+        // never-throws contract), and over HTTP it is swallowed by the
+        // WorkerLoop firewall, leaving the connection unanswered. A malformed
+        // field must be a REASON, never an exception: the envelope stays ok
+        // with data.passed=false and its own why.
+        const auto bad_tol = c.RunOneCommand(b267::Cond(
+            "rect_equals", {{"id", "box"}, {"x", b.x}, {"tol", "wide"}}));
+        CHECK(bad_tol.value("ok", false) == true);
+        CHECK(!b267::AssertPassed(bad_tol));
+        CHECK(b267::AssertWhy(bad_tol) == "rect_equals needs numeric fields");
+        const auto bad_x = c.RunOneCommand(b267::Cond(
+            "rect_equals", {{"id", "box"}, {"x", "not-a-number"}}));
+        CHECK(bad_x.value("ok", false) == true);
+        CHECK(!b267::AssertPassed(bad_x));
+        CHECK(b267::AssertWhy(bad_x) == "rect_equals needs numeric fields");
+        const auto bad_w = c.RunOneCommand(b267::Cond(
+            "rect_equals", {{"id", "box"}, {"w", true}}));
+        CHECK(bad_w.value("ok", false) == true);
+        CHECK(!b267::AssertPassed(bad_w));
+        CHECK(b267::AssertWhy(bad_w) == "rect_equals needs numeric fields");
+        // The valid path is unchanged by the guard.
+        CHECK(b267::AssertPassed(c.RunOneCommand(b267::Cond(
+            "rect_equals", {{"id", "box"}, {"x", b.x}, {"tol", 1.0f}}))));
     }
 
     // --- dialog_open: closed vs OPEN DialogHost ------------------------

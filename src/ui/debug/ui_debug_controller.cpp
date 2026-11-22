@@ -1303,6 +1303,20 @@ namespace vgww {
                     return false;
                 }
                 const Rect& b = e->bounds();
+                // P173: RunOneCommand is contracted never-throws, and a live
+                // window drains it on the UI thread - so a non-numeric field
+                // must become a REASON here, never a json::type_error.302
+                // escaping value()/get<float>() (that exception would unwind
+                // the UI message loop, or be swallowed by the HTTP firewall
+                // with the connection left unanswered).
+                if ((c.contains("tol") && !c["tol"].is_number()) ||
+                    (c.contains("x") && !c["x"].is_number()) ||
+                    (c.contains("y") && !c["y"].is_number()) ||
+                    (c.contains("w") && !c["w"].is_number()) ||
+                    (c.contains("h") && !c["h"].is_number())) {
+                    why = "rect_equals needs numeric fields";
+                    return false;
+                }
                 const float tol = c.value("tol", 0.001f);
                 const auto within = [tol](float a, float want) {
                     return std::fabs(a - want) <= tol;
@@ -1334,9 +1348,19 @@ namespace vgww {
                     why = "no ToastHost";
                     return false;
                 }
+                // P173: the object form reads `text` through
+                // value("text", std::string()), which throws on a non-string
+                // (the never-throws contract above applies here too). The
+                // empty-string "match anything" semantics are preserved.
+                if (!c.is_string() &&
+                    !(c.is_object() && c.contains("text") &&
+                      c["text"].is_string())) {
+                    why = "toast_present needs a string";
+                    return false;
+                }
                 const std::string want =
                     c.is_string() ? c.get<std::string>()
-                                  : c.value("text", std::string());
+                                  : c["text"].get<std::string>();
                 for (const ToastEntry& t : host->toasts()) {
                     const std::wstring text =
                         t.raw_text.empty() ? I18n::Instance().T(t.text)
