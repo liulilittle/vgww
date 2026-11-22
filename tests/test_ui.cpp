@@ -10177,6 +10177,46 @@ static void TestM2SameBucketMeasureHit() {
     ctx.Shutdown();
 }
 
+// P174 D2: a measure-cache HIT must still honour THIS caller's max_width.
+//
+// The cache key is the 0.25 px bucket (QuantizeLayoutWidth), so 0.30 and 0.44
+// share one entry. The entry stored the width clamped by the FIRST caller
+// (min(metrics.width, 0.30) = 0.30); a hit returned that value verbatim, so the
+// second caller received 0.30 where renderer.h:289 promises a measurement
+// "clamped to max_width" (0.44). renderer.cpp:1120 states the caller's original
+// max_width still clamps the returned width - the hit path violated both.
+//
+// The pair straddles no bucket edge: ceil(4*0.30) == ceil(4*0.44) == 2, so both
+// requests provably share one entry (asserted below via the cache counters).
+static void TestP174MeasureCacheHitClampsToCallerWidth() {
+    using namespace vgww::ui;
+    RenderCtx ctx;
+    std::string error;
+    const bool ok = ctx.Initialize(error);
+    CHECK(ok);
+    if (!ok) {
+        return;  // no DWrite: the approximation path never caches
+    }
+    const std::wstring text = L"abcdefghijklmnopqrstuvwxyz";
+    const float first = 0.30f;
+    const float second = 0.44f;  // same 0.25 px bucket as `first`
+
+    const Size a = ctx.MeasureText(text, FontToken::Body, first);
+    const size_t size_after_first = ctx.MeasureCacheSize();
+    const size_t hits_after_first = ctx.MeasureCacheHits();
+    CHECK(size_after_first == 1);
+    CHECK(hits_after_first == 0);
+    CHECK(a.w == first);  // first caller: clamped by its own max_width
+
+    const Size b = ctx.MeasureText(text, FontToken::Body, second);
+    CHECK(ctx.MeasureCacheSize() == size_after_first);      // still one entry
+    CHECK(ctx.MeasureCacheHits() == hits_after_first + 1);  // and it hit
+    // The contract: clamped to THIS caller's max_width, not the first one's.
+    CHECK(b.w == second);
+    CHECK(b.h == a.h);  // same bucket -> same layout height
+    ctx.Shutdown();
+}
+
 /// T2_M2d (B/D-1 direction lock): QuantizeLayoutWidth MUST round UP (ceil),
 /// never down (floor).
 ///
@@ -39664,6 +39704,7 @@ int main() {
     TestM2SameBucketLayoutHit();
     TestM2DifferentBucketLayoutMiss();
     TestM2SameBucketMeasureHit();
+    TestP174MeasureCacheHitClampsToCallerWidth();
     TestM2QuantizeDirectionLock();
     TestM3TableSteadyStateNoLookups();
     TestM3TableScrollOnlyExposedRows();

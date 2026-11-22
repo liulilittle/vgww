@@ -182,6 +182,10 @@ namespace vgww {
             /// foreign measurement.
             struct MeasureEntry {
                 Size size{};         ///< measured result (w,h)
+                /// P174: the UNCLAMPED DirectWrite width, so a cache hit can be
+                /// re-clamped to whichever max_width the current caller passes
+                /// (the key is the 0.25 px bucket, not the exact width).
+                float natural_w = 0.0f;
                 std::wstring text;   ///< owning key text (miss-allocated only)
                 int font = 0;        ///< owning key font token
                 float limit = 0.0f;  ///< the width the size was measured at
@@ -1143,7 +1147,15 @@ namespace vgww {
                     impl_->measures.splice(impl_->measures.begin(),
                                            impl_->measures, slot);
                     ++impl_->measure_hits;
-                    return entry.size;
+                    // P174: the entry keeps the UNCLAMPED DirectWrite width so a
+                    // later caller in the same 0.25 px bucket is answered with its
+                    // own clamp (renderer.h: "clamped to max_width"). The key is
+                    // the bucket, so two callers in it may ask for different
+                    // max_width; returning the first caller's clamp broke that.
+                    return Size{max_width > 0.0f
+                                    ? (std::min)(entry.natural_w, max_width)
+                                    : entry.natural_w,
+                                entry.size.h};
                 }
                 // Fingerprint collision: the slot holds a different key, so
                 // drop it and rebuild (never reuse a foreign measurement).
@@ -1188,6 +1200,7 @@ namespace vgww {
             Impl::MeasureSlot slot;
             slot.hash = fingerprint;
             slot.entry.size = out;
+            slot.entry.natural_w = metrics.width;
             // The owning key copy is made only here, on a miss.
             slot.entry.text = text;
             slot.entry.font = static_cast<int>(font);
