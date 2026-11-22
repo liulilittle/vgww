@@ -1820,10 +1820,12 @@ namespace vgww {
 
         bool ScrollView::OnKeyDown(uint32_t vk) {
             // batch33p (user: "no scrollbar - rely on the wheel and the arrow
-            // keys"): the viewport scrolls from the keyboard. The window routes
-            // WM_KEYDOWN to the focused element, and ScrollView::focusable()
-            // is true, so clicking or tabbing into the content area is enough to
-            // drive it. Only claim a key that actually moved the offset.
+            // keys"): the viewport scrolls from the keyboard. The viewport is
+            // deliberately NOT focusable (see the class comment), so the
+            // window routes these keys here through RouteKey's pointer-nearest
+            // fallback: it walks up from the hovered element to the nearest
+            // container answering IsScrollContainer(), then calls OnKeyDown.
+            // Only claim a key that actually moved the offset.
             const float page = std::max(view_h_ - kKeyScrollStep, kKeyScrollStep);
             const float before = offset_;
             switch (vk) {
