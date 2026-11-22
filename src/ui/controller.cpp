@@ -491,22 +491,35 @@ namespace vgww {
                     error = "invalid duid";
                     return false;
                 }
-                if (!replace_duid.empty()) {
-                    std::vector<uint8_t> old;
-                    if (runtime::ParseDuidText(replace_duid, old) &&
-                        !old.empty()) {
-                        std::string ignored;
-                        (void)vgww::core::DeleteDhcp6Binding(config_path, old,
-                                                             ignored);
-                    }
-                }
                 std::array<uint8_t, 16> ip{};
                 if (!vgww::core::ParseIpv6(ip_text, ip)) {
                     error = "invalid ipv6";
                     return false;
                 }
-                return vgww::core::UpsertDhcp6Binding(config_path, duid, ip,
-                                                      hostname, error);
+                // P177: mirror the P3-8 v4 fix. Upsert the new row BEFORE
+                // deleting the replaced DUID: a failed upsert (duplicate bound
+                // address, cap, write error) must leave the old row untouched.
+                // The old order deleted first and dropped the delete verdict,
+                // so a failed edit lost both rows on disk.
+                if (!vgww::core::UpsertDhcp6Binding(config_path, duid, ip,
+                                                     hostname, error)) {
+                    return false;
+                }
+                if (!replace_duid.empty()) {
+                    std::vector<uint8_t> old;
+                    if (runtime::ParseDuidText(replace_duid, old) &&
+                        !old.empty()) {
+                        std::string ignored;
+                        if (!vgww::core::DeleteDhcp6Binding(config_path, old,
+                                                            ignored)) {
+                            // The new row is already durable; the stale one is
+                            // only cosmetic, but say so instead of hiding it.
+                            error = "saved the new binding but could not remove "
+                                    "the old one";
+                        }
+                    }
+                }
+                return true;
             }
 
             CommandResult DoAddDhcpBinding(runtime::Dataplane& dataplane,

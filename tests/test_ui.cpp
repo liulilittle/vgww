@@ -39299,6 +39299,123 @@ static void TestP38FailedEditKeepsOldBinding() {
     I18n::Instance().SetLang(Lang::ZhCN);
 }
 
+// P177 (red anchor): PersistBindV6 still deleted the replaced DUID row BEFORE
+// validating + upserting the new one - the v6 twin of the P3-8 defect already
+// fixed for PersistBindV4. A disk-only row occupying the target address makes
+// the document validator refuse the upsert (duplicate bound address) while the
+// runtime store still accepts the re-key, so a failed edit must leave the old
+// DUID row intact on disk.
+static void TestP177FailedV6EditKeepsOldBinding() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+
+    const std::string cfg_path = TempDirNarrowUnique("p177_ui.json");
+    const std::string lease_path = TempDirNarrowUnique("p177_ui.leases.json");
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((lease_path + ".leases6").c_str());
+
+    vgww::core::Config cfg;
+    cfg.adapter = "Ethernet";
+    cfg.mode = vgww::core::Mode::kMain;
+    cfg.dhcp.enabled = true;
+    bool ok = false;
+    cfg.gateway.ipv4 = vgww::core::ParseIpv4("192.168.49.1", ok);
+    cfg.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xC7};
+    cfg.dhcp.pool_start = vgww::core::ParseIpv4("192.168.49.100", ok);
+    cfg.dhcp.pool_end = vgww::core::ParseIpv4("192.168.49.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.ipv6.enabled = true;
+    cfg.ipv6.prefix_len = 64;
+    cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                           0x77, 0, 0, 0, 0, 0, 0, 0, 0};
+    cfg.ipv6.dhcpv6.enabled = true;
+    cfg.ipv6.dhcpv6.pool_start = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55,
+                                  0x66, 0x77, 0, 0, 0, 0, 0, 0, 0x10, 0x00};
+    cfg.ipv6.dhcpv6.pool_end = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55,
+                                0x66, 0x77, 0, 0, 0, 0, 0, 0, 0x1F, 0xFF};
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(cfg_path, err));
+
+    vgww::runtime::Dataplane dataplane(cfg, lease_path);
+    dataplane.SetDriverClient(std::make_unique<B24AdapterDriver>());
+    CHECK(dataplane.Start(err));
+    CHECK(dataplane.Dhcp6Active());
+
+    DataplaneCommandExecutor executor(dataplane, cfg_path);
+
+    const char* kOldDuid = "00:03:00:01:02:00:00:97:31";
+    const char* kNewDuid = "00:03:00:01:02:00:00:97:32";
+    const char* kForeignDuid = "00:03:00:01:02:00:00:97:99";
+
+    const CommandResult added = executor.Execute(Command{AddDhcp6BindingCmd{
+        kOldDuid, "fd00:1133:4455:6677::1100", "old-host", ""}});
+    CHECK(added.ok);
+
+    const auto disk_has_duid = [&cfg_path](const char* duid_text) {
+        std::string load_error;
+        const auto disk = vgww::core::Config::LoadFromFile(cfg_path, load_error);
+        CHECK(disk.has_value());
+        if (!disk) {
+            return false;
+        }
+        std::vector<uint8_t> want;
+        if (!vgww::runtime::ParseDuidText(duid_text, want)) {
+            return false;
+        }
+        for (const auto& b : disk->ipv6.dhcpv6.static_bindings) {
+            if (b.duid == want) {
+                return true;
+            }
+        }
+        return false;
+    };
+    CHECK(disk_has_duid(kOldDuid));
+
+    // Seed a DISK-ONLY row on the address the edit will target. The running
+    // dataplane does not know it, so the runtime re-key is accepted; the
+    // document validator rejects the persisted upsert (duplicate address).
+    {
+        std::string load_error;
+        auto disk = vgww::core::Config::LoadFromFile(cfg_path, load_error);
+        CHECK(disk.has_value());
+        if (disk) {
+            vgww::core::Dhcp6StaticBinding foreign;
+            CHECK(vgww::runtime::ParseDuidText(kForeignDuid, foreign.duid));
+            const bool ip_ok = vgww::core::ParseIpv6(
+                "fd00:1133:4455:6677::1200", foreign.ip);
+            CHECK(ip_ok);
+            foreign.hostname = "disk-only";
+            disk->ipv6.dhcpv6.static_bindings.push_back(foreign);
+            std::string save_error;
+            CHECK(disk->SaveToFile(cfg_path, save_error));
+        }
+    }
+    CHECK(disk_has_duid(kForeignDuid));
+
+    // Edit the OLD row onto the taken address: runtime accepts, persist fails.
+    // The old DUID row must survive on disk; before P177 it was deleted first
+    // and the document ended with neither the old row nor the new one.
+    const CommandResult edited = executor.Execute(Command{AddDhcp6BindingCmd{
+        kNewDuid, "fd00:1133:4455:6677::1200", "new-host", kOldDuid}});
+    std::printf("P177 edit_ok=%d\n", edited.ok ? 1 : 0);
+    CHECK(!edited.ok);
+    CHECK(disk_has_duid(kOldDuid));      // RED: deleted first by old order
+    CHECK(disk_has_duid(kForeignDuid));
+    CHECK(!disk_has_duid(kNewDuid));     // the failed row must not publish
+
+    dataplane.Stop(err);
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((lease_path + ".leases6").c_str());
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
+
 // P3-9 (red anchor): a failed service start/stop used to hand the engine's
 // raw English error straight to the operator (`Fail(Widen(error))`). The user
 // now sees a localized sentence with the engine text kept in {0}.
@@ -39971,6 +40088,7 @@ int main() {
     TestP141B8QueueFullKeepsForm();
     TestP141B9BridgeRunningEmptyStateNotOff();
     TestP38FailedEditKeepsOldBinding();
+    TestP177FailedV6EditKeepsOldBinding();
     TestP39ServiceFailureIsLocalized();
     TestP147RollbackPreservesNewerBindings();
     TestP147P27FailedApplyKeepsEdits();
