@@ -901,6 +901,120 @@ namespace {
         std::remove(lease6_path.c_str());
     }
 
+    // P178 W5 closure: a behavioral (not source-anchor) proof that the v6
+    // binding routes fire the mirror hook. P148 P2-2 wired this for v4 only;
+    // the v6 routes left *config stale so a failed apply rollback resurrected
+    // a deleted DUID row. This test drives real POST/DELETE with a persisted
+    // config path and asserts the authoritative Config mirrors the runtime set.
+    void TestP179WebV6BindingMirrorsConfig() {
+        const std::string cfg_path = ScratchFile("p179_web_v6.json");
+        const std::string lease_path = ScratchFile("p179_web_v6.leases.json");
+        const std::string lease6_path = lease_path + ".leases6";
+        std::remove(cfg_path.c_str());
+        std::remove(lease_path.c_str());
+        std::remove(lease6_path.c_str());
+
+        vgww::core::Config cfg;
+        cfg.adapter = "WebV6NIC";
+        cfg.mode = vgww::core::Mode::kMain;
+        bool ok = false;
+        cfg.gateway.ipv4 = vgww::core::ParseIpv4("192.168.50.1", ok);
+        cfg.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+        cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xA8};
+        cfg.ipv6.enabled = true;
+        cfg.ipv6.prefix_len = 64;
+        cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                               0x77, 0, 0, 0, 0, 0, 0, 0, 0};
+        cfg.ipv6.dhcpv6.enabled = true;
+        cfg.ipv6.dhcpv6.pool_start = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55,
+                                      0x66, 0x77, 0, 0, 0, 0, 0, 0, 0x10, 0x00};
+        cfg.ipv6.dhcpv6.pool_end = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55,
+                                    0x66, 0x77, 0, 0, 0, 0, 0, 0, 0x1F, 0xFF};
+        cfg.perf.workers = 2;
+        cfg.perf.ring_capacity = 64;
+        cfg.perf.max_conns = 64;
+        std::string err;
+        CHECK(cfg.SaveToFile(cfg_path, err));
+
+        vgww::runtime::Dataplane dp(cfg, lease_path);
+        dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+        std::string start_error;
+        CHECK(dp.Start(start_error));
+        CHECK(dp.Dhcp6Active());
+
+        std::mutex config_mutex;
+        std::vector<std::pair<std::string, bool>> seen;
+        auto hook = [&cfg, &config_mutex, &dp, &seen](const std::string& key,
+                                                      bool added) {
+            seen.push_back({key, added});
+            std::vector<vgww::core::Dhcp6StaticBinding> rows;
+            for (const auto& b : dp.GetDhcp6Bindings()) {
+                vgww::core::Dhcp6StaticBinding row;
+                std::vector<uint8_t> duid;
+                if (!vgww::runtime::ParseDuidText(b.duid, duid) ||
+                    !vgww::core::ParseIpv6(b.ip, row.ip)) {
+                    continue;
+                }
+                row.duid = std::move(duid);
+                row.hostname = b.hostname;
+                rows.push_back(std::move(row));
+            }
+            std::lock_guard<std::mutex> lock(config_mutex);
+            cfg.ipv6.dhcpv6.static_bindings = std::move(rows);
+        };
+        const auto config_has = [&cfg](const char* duid_text) {
+            std::vector<uint8_t> want;
+            if (!vgww::runtime::ParseDuidText(duid_text, want)) {
+                return false;
+            }
+            for (const auto& b : cfg.ipv6.dhcpv6.static_bindings) {
+                if (b.duid == want) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        HttpServer api;
+        vgww::web::RegisterApi(api, dp, cfg, cfg_path, "boot-secret", {}, {},
+                               {}, {}, {}, {}, {}, {}, hook);
+        const uint16_t kP = UniquePort();
+        CHECK(api.Start("127.0.0.1", kP, err));
+
+        const char* kDuid = "00:03:00:01:02:00:00:97:51";
+        std::string body;
+        CHECK(200 == HttpPost(kP, "/api/dhcp6/bindings", "boot-secret",
+                              R"({"duid":"00:03:00:01:02:00:00:97:51","ip":"fd00:1133:4455:6677::1400","hostname":"v6cam"})",
+                              body));
+        CHECK(body.find("\"persisted\":true") != std::string::npos);
+        CHECK(1 == seen.size());
+        if (!seen.empty()) {
+            CHECK(seen[0].first == kDuid);
+            CHECK(seen[0].second);
+        }
+        CHECK(config_has(kDuid));
+
+        const std::string del =
+            "DELETE /api/dhcp6/bindings?duid=00:03:00:01:02:00:00:97:51 "
+            "HTTP/1.1\r\nHost: t\r\nX-Auth-Token: boot-secret\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n";
+        CHECK(200 == HttpRaw(kP, del, body));
+        CHECK(2 == seen.size());
+        if (seen.size() >= 2) {
+            CHECK(seen[1].first == kDuid);
+            CHECK(!seen[1].second);
+        }
+        CHECK(!config_has(kDuid));
+        CHECK(cfg.ipv6.dhcpv6.static_bindings.empty());
+
+        api.Stop();
+        std::string stop_error;
+        CHECK(dp.Stop(stop_error));
+        std::remove(cfg_path.c_str());
+        std::remove(lease_path.c_str());
+        std::remove(lease6_path.c_str());
+    }
+
     /// The v6 lease endpoint degrades to an empty array when the v6 server is
     /// not assembled, exactly like /api/dhcp/leases in bypass mode.
     void TestDhcp6LeasesEmptyWhenNotAssembled() {
@@ -11696,6 +11810,7 @@ int main(int argc, char** argv) {
     }
 
     TestWebDhcp6BindingsCrud();
+    TestP179WebV6BindingMirrorsConfig();
     TestB142Dhcp6DuplicateCheckIsSpellingIndependent();
     TestStatusIncludesLeases6();
     TestDhcp6LeasesEmptyWhenNotAssembled();
