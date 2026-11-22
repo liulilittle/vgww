@@ -2655,6 +2655,46 @@ static void TestB320DialogFocusRestoresOpener() {
     CHECK(window.FocusBeforeDialogForTest() == nullptr);
 }
 
+/// P180 (red anchor): RestoreFocusAfterDialogClosed checks only the saved
+/// opener's OWN visible/enabled flags. FocusChain everywhere else gates on
+/// OverlayVisibleChain + EffectivelyEnabled (self AND every ancestor). When a
+/// page host is hidden or disabled while a modal is open, closing the modal
+/// must not hand the keyboard back to a control inside that dead subtree.
+static void TestP180DialogFocusRestoreChecksAncestors() {
+    using namespace vgww::ui;
+
+    auto make_case = [](bool hide_host, bool disable_host,
+                        bool expect_focus) {
+        VgwwWindow window;
+        auto root = std::make_unique<StackPanel>(Orientation::Vertical);
+        StackPanel* host = static_cast<StackPanel*>(
+            root->Add(std::make_unique<StackPanel>(Orientation::Vertical)));
+        Button* opener = static_cast<Button*>(
+            host->Add(std::make_unique<Button>(L"Open")));
+        opener->id = "opener";
+        DialogHost* dialog = static_cast<DialogHost*>(
+            root->Add(std::make_unique<DialogHost>()));
+        window.SetRoot(root.get());
+        window.SetFocusForTest(opener);
+        dialog->ShowConfirmActionsText(L"t", L"body", L"OK", L"Cancel",
+                                       [] {}, [] {});
+        window.SyncDialogFocusForTest();
+        CHECK(window.FocusBeforeDialogForTest() == opener);
+        if (hide_host) host->visible = false;
+        if (disable_host) host->enabled = false;
+        dialog->Close();
+        window.RestoreFocusAfterDialogClosedForTest();
+        CHECK((window.FocusedForTest() == opener) == expect_focus);
+        CHECK(window.FocusBeforeDialogForTest() == nullptr);
+    };
+
+    // Baseline: a live opener is still restored.
+    make_case(false, false, true);
+    // The opener's own flags stay true, but its HOST is hidden/disabled.
+    make_case(true, false, false);   // RED: ancestor visibility ignored
+    make_case(false, true, false);   // RED: ancestor enabled ignored
+}
+
 /// batch323: an open row menu owns the wheel. It is anchored to a row, so a
 /// page scroll underneath would slide that row away and leave the menu
 /// pointing at unrelated content.
@@ -39703,6 +39743,7 @@ int main() {
     TestInitialPageNavigation();
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestB320DialogFocusRestoresOpener();
+    TestP180DialogFocusRestoreChecksAncestors();
     TestB321ContextMenuKeyboardNavigation();
     TestB321TableKeyboardRowMenu();
     TestB321MenuKeyOpensRowMenu();

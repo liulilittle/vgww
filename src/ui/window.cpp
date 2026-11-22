@@ -2185,11 +2185,15 @@ namespace vgww {
             }
             Element* target = focus_before_dialog_;
             focus_before_dialog_ = nullptr;
-            // The opener may have been rebuilt or hidden while the modal was
-            // open (page switch, language switch, a list refresh): never
-            // resurrect focus on a dead element.
-            if (!ElementInTree(root_, target) || !target->visible ||
-                !target->enabled) {
+            // The opener may have been rebuilt, hidden, or disabled while the
+            // modal was open (page switch, language switch, a list refresh):
+            // never resurrect focus on a dead element. Keep the tree check
+            // first (a detached node's parent chain is not trustworthy), then
+            // use the same self+all-ancestors predicates as FocusChain -
+            // checking only the target's OWN flags let focus land inside a
+            // hidden/disabled page host.
+            if (!ElementInTree(root_, target) || !OverlayVisibleChain(target) ||
+                !target->EffectivelyEnabled()) {
                 return;
             }
             SetFocusElement(target);
