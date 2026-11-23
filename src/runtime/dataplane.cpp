@@ -36,6 +36,7 @@
 #include <functional>
 #include <mutex>
 #include <shared_mutex>
+#include <stdexcept>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -756,6 +757,11 @@ namespace vgww {
             /// dereference, while the caller still holds the lifecycle lock.
             std::function<void()> dhcp_facade_probe_;
 
+            /// P202 test seam: the worker-container loop returns early (the
+            /// allocation-failure shape, which does NOT unwind into the catch)
+            /// when the index matches. See SetStartWorkerFailureForTest.
+            uint32_t start_worker_failure_index_ = kNoWorkerFailure;
+
             /// P158 test seam: forces the worker ICMP relay branch down its
             /// buffer-pool exhaustion path (see
             /// SetIcmpRelayPoolExhaustedForTest). Test-thread write before
@@ -1010,22 +1016,39 @@ namespace vgww {
                     config.perf.workers > xtcp::XtcpStack::kShardCount
                         ? xtcp::XtcpStack::kShardCount
                         : ((0 == config.perf.workers) ? 1 : config.perf.workers);
+                // P202: build the per-worker containers and fail by THROWING, not
+                // by returning. A return here skipped StartAll's catch handler -
+                // the only place that stops the portmap thread, joins the bridge
+                // thread, resets the adapter mode and frees the containers - so a
+                // single allocation failure left a running bridge thread and an
+                // open rx_event behind, and StateIsEmpty() then refused every
+                // later Start for the life of the process.
                 for (uint32_t i = 0; i < worker_count; ++i) {
                     rx_rings.push_back(
                         dsp::SpscRing<RxItem>::Create(config.perf.ring_capacity));
                     tx_rings.push_back(
                         dsp::SpscRing<TxFrame>::Create(config.perf.ring_capacity));
+                    if (nullptr == rx_rings.back() || nullptr == tx_rings.back()) {
+                        // SpscRing::Create returns null on an impossible
+                        // capacity or an allocation failure. Every RX/TX push
+                        // dereferences the ring without a null check, so this
+                        // must abort the start instead of arming a crash.
+                        throw std::runtime_error(
+                            "perf.ring_capacity allocation failed");
+                    }
                     io_contexts.push_back(std::make_unique<asio::io_context>());
                     worker_events.emplace_back(
                         ::CreateEventW(nullptr, FALSE, FALSE, nullptr),
                         &::CloseHandle);
                     if (!worker_events.back()) {
-                        error = "CreateEventW(worker) failed";
-                        worker_events.clear();
-                        rx_rings.clear();
-                        tx_rings.clear();
-                        io_contexts.clear();
-                        return false;
+                        throw std::runtime_error(
+                            "CreateEventW(worker) failed");
+                    }
+                    if (i == start_worker_failure_index_) {
+                        // Test seam: same shape as the allocation failure above
+                        // (a throw, so the shared rollback must clean up).
+                        throw std::runtime_error(
+                            "injected worker container failure");
                     }
                 }
                 accept_mutexes = std::vector<std::mutex>(worker_count);
@@ -4275,6 +4298,12 @@ namespace vgww {
             }
         }
 
+
+        void Dataplane::SetStartWorkerFailureForTest(uint32_t worker_index) {
+            if (impl_) {
+                impl_->start_worker_failure_index_ = worker_index;
+            }
+        }
 
         void Dataplane::SetLeaseDumpIntervalForTest(
             std::chrono::milliseconds interval) {

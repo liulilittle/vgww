@@ -151,6 +151,19 @@ const CASES = [
     needle: /405/,
   },
   {
+    script: 'check-api-contract.mjs', name: 'api-contract (range drift)',
+    mutate(dir) {
+      const html = readIn(dir, 'www/index.html');
+      // The form offers workers up to 4 while config.cpp still validates [1, 8].
+      // Keep the placeholder in sync so the older hint-agreement check stays
+      // green: only the front/backend range cross-check can catch this.
+      writeIn(dir, 'www/index.html', html
+        .replace('label: "set.workers", min: 1, max: 8', 'label: "set.workers", min: 1, max: 4')
+        .replace('"set.ph.workers":"1-8"', '"set.ph.workers":"1-4"'));
+    },
+    needle: /validates \[1, 8\]/,
+  },
+  {
     script: 'check-web-css.mjs', name: 'web-css (empty rule)',
     mutate(dir) {
       const html = readIn(dir, 'www/index.html');
@@ -252,6 +265,23 @@ const CASES = [
       writeIn(dir, htmlPath, swapped);
     },
     needle: /double submit/,
+  },
+  {
+    script: 'check-web-logic.mjs', name: 'web-logic (stale render ticket)',
+    // batch150: beginRender() hands each request a ticket so a late answer
+    // from an older request cannot repaint a table. Making every ticket look
+    // current is valid JavaScript that passes all static gates - only the
+    // executed flow cases can see a deleted rule reappear. Without this case
+    // a future edit that weakens those flow assertions would go unnoticed.
+    mutate(dir) {
+      const htmlPath = 'www/index.html';
+      const html = readIn(dir, htmlPath);
+      const from = '  return () => renderTicket.get(key) === ticket;';
+      const swapped = html.replace(from, '  return () => true;');
+      if (swapped === html) throw new Error('web-logic: the render-ticket fixture moved - update this case');
+      writeIn(dir, htmlPath, swapped);
+    },
+    needle: /a late, older response cannot repaint the rate-limit table/,
   },
   {
     script: 'check-web-logic.mjs', name: 'web-logic (shrunken suite)',

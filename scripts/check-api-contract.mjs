@@ -431,6 +431,59 @@ for (const f of setFields) {
 if (!metaDriven) fieldIssues.push('saveSettings does not branch on the per-entry kind/type metadata (a hardcoded path list would miss the next numeric field)');
 if (!usesNumber) fieldIssues.push('saveSettings never calls Number(...) - numeric inputs would reach the strict loader as JSON strings');
 
+// ------------------------------------- SET_FIELDS min/max vs backend range (P193)
+// The hint check above compares the placeholder to SET_FIELDS, but nothing
+// compared SET_FIELDS to the range the backend actually enforces. A backend
+// bound that tightens (e.g. perf.workers 8 -> 4) while the form still offers
+// the old range lets the operator type a value the loader then rejects with
+// a generic "invalid configuration rejected", naming no field - the exact
+// failure batch158 set out to prevent. Anchor on the backend's own error
+// strings in config.cpp, whose "[lo, hi]" is the authoritative validation
+// bound. Parse adjacent string literals so a wrapped message
+// (`error = "path must be in " "[lo, hi]";`) resolves as one text.
+// [front SET_FIELDS path, backend error-message key]. They differ only for
+// lease hours: the form says "hours", config.cpp validates "lease_seconds"
+// but reports its bound in whole hours ([1, 8760]).
+const RANGE_PATHS = [
+  ['perf.workers', 'perf.workers'],
+  ['perf.max_conns', 'perf.max_conns'],
+  ['bridge.mac_table_size', 'bridge.mac_table_size'],
+  ['web.port', 'web.port'],
+  ['vlan.id', 'vlan.id'],
+  ['ipv6.prefix_len', 'ipv6.prefix_len'],
+  ['ipv6.ra_lifetime_s', 'ipv6.ra_lifetime_s'],
+  ['dhcp.lease_hours', 'dhcp.lease_seconds'],
+  ['ipv6.dhcpv6.lease_seconds', 'ipv6.dhcpv6.lease_seconds'],
+];
+function backendRange(key) {
+  const at = cfgCpp.indexOf(`"${key} must be`);
+  if (at < 0) return null;
+  const tail = cfgCpp.slice(at, at + 320);
+  const joined = tail.replace(/"\s*"\s*/g, '');
+  const m = joined.match(/\[(\d+)\s*,\s*(\d+)\]/);
+  return m ? { min: Number(m[1]), max: Number(m[2]) } : null;
+}
+for (const [path, key] of RANGE_PATHS) {
+  const range = backendRange(key);
+  if (!range) {
+    fieldIssues.push(`config.cpp has no parseable "[lo, hi]" validation range for "${key}" - cannot prove SET_FIELDS agrees with the backend`);
+    continue;
+  }
+  const f = setFields.find((x) => x.path === path);
+  if (!f) {
+    fieldIssues.push(`SET_FIELDS is missing the range-guarded backend field "${path}" - the form cannot refuse a value the loader rejects`);
+    continue;
+  }
+  const min = Number((f.raw.match(/min:\s*(\d+)/) || [])[1]);
+  const max = Number((f.raw.match(/max:\s*(\d+)/) || [])[1]);
+  // vlan.id: the backend's [1, 4094] excludes 0, but the form treats 0 as
+  // "untagged" (and drops the key before POST); the accepted set is 0 U [1,4094].
+  const okMin = path === 'vlan.id' ? min === 0 || min === range.min : min === range.min;
+  if (!okMin || max !== range.max) {
+    fieldIssues.push(`SET_FIELDS "${path}" enforces [${min}, ${max}] but src/core/config.cpp validates [${range.min}, ${range.max}] - a value the form accepts would be rejected wholesale`);
+  }
+}
+
 console.log(`${NAME}: front routes ${front.size}, backend routes ${back.size} (${pairs} Route call(s)); SET_FIELDS ${setFields.length} entr(y/ies), ${setFields.filter((f) => f.kind === 'number').length} number-typed`);
 if (stale.length) console.log(`WARN ${NAME}: allowlist entr(y/ies) not backend-only anymore: ${stale.join(', ')}`);
 

@@ -371,6 +371,7 @@ let activeNode = null;
 activeNodeSetter = (node) => { activeNode = node; };
 const document = {
   readyState: 'complete',
+  hidden: false,   // real Document.hidden; polls must idle when the tab is in the background
   title: '',
   documentElement: makeElement('html'),
   body: makeElement('body'),
@@ -459,6 +460,8 @@ let configPostReply = { ok: true };
 // carries {"error":"<token>","reason":"<field detail>"}; the stub used to be
 // able to answer 200 only, so the reason-passthrough path was unreachable.
 let configPostStatus = 200;
+// path -> { status, body }: a path whose GET answers a raw (non-JSON) error page.
+let rawErrorPaths = new Map();
 let applyStatusReply = { attempt_id: 0, completed_id: 0, ok: true, error: '' };
 let applyStatusPolls = 0;
 // P146 D7: GET /api/autostart answers the state the registry actually holds.
@@ -471,6 +474,18 @@ let autostartEnabled = false;
 let postMessageCalls = 0;
 const deferredPaths = new Set();
 const deferredResponses = new Map(); // path -> [release]
+
+// A non-JSON error body: an nginx/proxy 404/502 HTML page. The real api()
+// reads .text() and tries JSON.parse; a page that leaks this verbatim shows the
+// operator raw markup instead of a translated sentence.
+function rawTextResponse(text, status) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async json() { return JSON.parse(text); },
+    async text() { return text; },
+  };
+}
 
 function jsonResponse(payload, status = 200) {
   return {
@@ -503,6 +518,10 @@ async function fetchStub(path, opts) {
   const method = (opts && opts.method) || 'GET';
   const body = opts && opts.body ? String(opts.body) : '';
   requests.push({ path: String(path), method, body });
+  if (rawErrorPaths.has(path)) {
+    const e = rawErrorPaths.get(path);
+    return rawTextResponse(e.body, e.status);
+  }
   if (method === 'POST' && path === '/api/config') {
     // batch181: the real endpoint answers {"ok":true,"note":"applied",
     // "apply_id":N} and the page then polls /api/config/apply-status until
@@ -1404,6 +1423,43 @@ cases.push(['a page is loaded once per activation, not once per code path', asyn
 // queued behind a server that has TWO connection workers. The page slows the
 // very server it is polling. A tick that lands while the previous refresh is
 // still running must be skipped, and the poll must resume on the next tick.
+cases.push(['a non-JSON error page is shown as a translated sentence, not raw markup', async () => {
+  // A proxy/nginx 502 answers with an HTML page; api() reads .text(), JSON.parse
+  // fails, and the old code threw the whole markup as the message - the operator
+  // saw "<!DOCTYPE HTML>...Error code 404" in the toast (seen in a live capture).
+  const html = '<!DOCTYPE HTML><html><body><h1>Error response</h1><p>Error code 502</p></body></html>';
+  rawErrorPaths.set('/api/ratelimit', { status: 502, body: html });
+  try {
+    setForm('AA:BB:CC:00:00:01', 1000, 1000);
+    await sandbox.addRateLimit();
+    const box = nodeFor('#toast');
+    const last = box.children.length ? box.children[box.children.length - 1].textContent : '';
+    ok(!/<!DOCTYPE|<html|Error code|Error response/i.test(last),
+       `raw markup must never reach the toast (got: ${last.slice(0, 90)})`);
+    ok(last.length > 0, 'the failure must still surface as a message');
+  } finally {
+    rawErrorPaths.delete('/api/ratelimit');
+  }
+}]);
+cases.push(['background tab idles both polls instead of hammering the server', async () => {
+  const dash = intervals.filter((x) => x.ms === 2000);
+  const live = intervals.filter((x) => x.ms === 3000);
+  eq(dash.length, 1, 'exactly one 2 s dashboard poll must be registered');
+  eq(live.length, 1, 'exactly one 3 s live-page poll must be registered');
+  const statusCount = () => requests.filter((r) => r.path === '/api/status').length;
+  nodeFor('#page-dashboard').hidden = false;
+  const before = statusCount();
+  sandbox.document.hidden = true;
+  try {
+    dash[0].fn();
+    live[0].fn();
+    await flush();
+    eq(statusCount() - before, 0,
+       'a hidden tab must not fire the 2 s dashboard poll (server has only two workers)');
+  } finally {
+    sandbox.document.hidden = false;
+  }
+}]);
 cases.push(['the dashboard poll does not stack up when a refresh is slow', async () => {
   const poll = intervals.filter((x) => x.ms === 2000);
   eq(poll.length, 1, 'exactly one 2 s dashboard poll must be registered');
@@ -4666,7 +4722,10 @@ cases.push(['a failed post-save refresh cannot become an unhandled rejection', a
   // require that the operator is actually told: the refresh failure has to
   // reach the live region.
   const text = tableText(nodeFor('#toast'));
-  ok(text.includes(sandbox.t('set.savefail')) && text.includes('reload-boom'),
+  // P201: a non-JSON error body is no longer echoed verbatim (raw markup used to
+  // reach the toast). The observable is now the localized network sentence; the
+  // intent - the operator is told the refresh failed - is unchanged.
+  ok(text.includes(sandbox.t('set.savefail')) && text.includes(sandbox.t('err.network')),
      `a failed post-save refresh must be reported, got: ${JSON.stringify(text)}`);
 }]);
 
@@ -5940,7 +5999,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 108;
+const MIN_CASES = 110;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

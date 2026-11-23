@@ -93,6 +93,13 @@ namespace vgww {
             /// Values below 1 ms are clamped to 1 ms.
             void SetLeaseDumpIntervalForTest(std::chrono::milliseconds interval);
 
+            /// P202 test seam: makes the worker-container creation loop fail at
+            /// `worker_index`, i.e. the same early return an allocation failure
+            /// takes (and, unlike the throw-based seams, WITHOUT unwinding into
+            /// StartAll's catch). Production leaves it at kNoWorkerFailure.
+            static constexpr uint32_t kNoWorkerFailure = 0xFFFFFFFFu;
+            void SetStartWorkerFailureForTest(uint32_t worker_index);
+
             /// P147 P1-3/P1-4 seam: runs INSIDE a facade read, between the
             /// pointer check and the first dereference, while the caller still
             /// holds the lifecycle lock. Park a reader here, free the server on

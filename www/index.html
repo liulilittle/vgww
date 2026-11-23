@@ -24,6 +24,9 @@
   --warn:#ffb454;--danger:#ff6b6b;--radius:12px;
   --on-accent:#0a1a30;--on-accent2:#08301f;--on-danger:#2a0b0b;
   --ok-bg:rgba(55,208,162,.15);--warn-bg:rgba(255,180,84,.15);--shadow:rgba(0,0,0,.35);
+  --card-shadow:0 2px 10px var(--shadow);--card-shadow-hover:0 6px 22px var(--shadow);
+  --card-highlight:rgba(79,140,255,.35);--row-hover:var(--panel2);
+  --ease:cubic-bezier(.2,.7,.3,1);
   font-size:15px;
 }
 /* Light theme: same layout and the same #3FB6D9 teal-blue accent family,
@@ -34,6 +37,9 @@
   --warn:#8a5a00;--danger:#b3261e;
   --on-accent:#ffffff;--on-accent2:#ffffff;--on-danger:#ffffff;
   --ok-bg:rgba(15,122,95,.10);--warn-bg:rgba(138,90,0,.12);--shadow:rgba(15,23,42,.14);
+  --card-shadow:0 2px 10px var(--shadow);--card-shadow-hover:0 6px 22px var(--shadow);
+  --card-highlight:rgba(15,111,150,.25);--row-hover:var(--panel2);
+  --ease:cubic-bezier(.2,.7,.3,1);
 }
 .field-label{font-size:.85rem}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -45,19 +51,21 @@
 body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;display:flex;min-height:100vh}
 aside{width:230px;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
 [dir="rtl"] aside{border-right:none;border-left:1px solid var(--line)}
-.logo{font-weight:700;font-size:1.25rem;padding:6px 10px 18px;letter-spacing:.5px}
+[dir="rtl"] nav a.active{box-shadow:inset -3px 0 0 var(--on-accent)}
+.logo{font-weight:700;font-size:1.25rem;padding:6px 10px 14px;letter-spacing:.5px;border-bottom:1px solid var(--line);margin-bottom:8px}
 .logo span{color:var(--accent)}
-nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;transition:background-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease)}
 nav a:hover{background:var(--panel2);color:var(--text)}
-nav a.active{background:var(--accent);color:var(--on-accent)}
+nav a.active{background:var(--accent);color:var(--on-accent);box-shadow:inset 3px 0 0 var(--on-accent)}
 main{flex:1;padding:28px 34px;max-width:1100px}
 h1{font-size:1.35rem;margin-bottom:6px}
 .sub{color:var(--muted);margin-bottom:22px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
-.card .k{color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
-.card .v{font-size:1.55rem;font-weight:600;font-variant-numeric:tabular-nums}
-.card .v small{font-size:.85rem;color:var(--muted);font-weight:400}
+.card{background:var(--panel);border:1px solid var(--line);border-top-color:var(--card-highlight);border-radius:var(--radius);padding:18px;box-shadow:var(--card-shadow);transition:box-shadow .15s var(--ease)}
+.card:hover{box-shadow:var(--card-shadow-hover)}
+.card .k{color:var(--muted);font-size:.82rem;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;line-height:1.3}
+.card .v{font-size:1.55rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.15}
+.card .v small{font-size:.85rem;color:var(--muted);font-weight:500;letter-spacing:0}
 table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
 th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:.92rem}
 [dir="rtl"] th,[dir="rtl"] td{text-align:right}
@@ -70,9 +78,11 @@ th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:.75rem;
    caption serves assistive tech without repeating the heading on screen. */
 caption{text-align:left;padding:11px 14px;font-size:.82rem;font-weight:600;color:var(--muted);letter-spacing:.3px;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:none}
+tbody tr{transition:background-color .15s var(--ease)}
+tbody tr:hover{background:var(--row-hover)}
 .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:600}
-.badge.ok{background:var(--ok-bg);color:var(--accent2)}
-.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.ok{background:var(--ok-bg);color:var(--accent2);border:1px solid currentColor}
+.badge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid currentColor}
 section{margin-bottom:30px}
 section h2{font-size:1.02rem;margin-bottom:12px;color:var(--text)}
 button{background:var(--accent);border:none;color:var(--on-accent);padding:9px 16px;border-radius:8px;font-weight:600;cursor:pointer;font-size:.88rem}
@@ -129,9 +139,9 @@ button:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visibl
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:not-allowed;filter:none}
 button.busy{cursor:progress}
-button,nav a,input,select{transition:background-color .15s ease,color .15s ease,border-color .15s ease,filter .15s ease}
+button,nav a,input,select{transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease),filter .15s var(--ease)}
 @keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.toast-item{animation:toast-in .15s ease-out}
+.toast-item{animation:toast-in .15s var(--ease)}
 /* Responsive: >=1200px three dashboard columns, 768-1199px an icon-only
    sidebar, <768px a single column with horizontally scrollable tables. */
 @media (min-width:1200px){
@@ -3667,7 +3677,17 @@ async function api(path, opt) {
         // reads one generic sentence for a form with twenty inputs.
         if (j.reason) msg += ": " + j.reason;
       }
-    } catch (e) { /* not json: show raw */ }
+    } catch (e) {
+      // A non-JSON error body is a proxy/nginx HTML page or a truncated frame,
+      // not a message this page can show. Leaking it verbatim put raw markup in
+      // the toast (a live capture showed "<!DOCTYPE HTML>...Error code 404").
+      // Map the status to a sentence the operator can read, like every other
+      // failure path does.
+      msg = t(r.status === 401 ? 'auth.unauthorized'
+            : r.status === 403 ? 'err.forbidden'
+            : r.status === 503 ? 'err.unavailable'
+            : 'err.network');
+    }
     throw new Error(msg);
   }
   // batch172: a 200 does not guarantee a JSON body. A listener that is shutting
@@ -6001,6 +6021,7 @@ activate(location.hash || "#dashboard");
 // one repaints soon enough); the flag clears even when the refresh bails out.
 let dashboardLoading = false;
 setInterval(() => {
+  if (document.hidden) return;
   if (dashboardLoading) return;
   if (document.querySelector("#page-dashboard").hidden) return;
   dashboardLoading = true;
@@ -6014,6 +6035,7 @@ setInterval(() => {
 // background reload must never clobber an in-progress draft.
 let livePagesLoading = false;
 setInterval(() => {
+  if (document.hidden) return;
   if (livePagesLoading) return;
   const active = document.querySelector("#nav a.active");
   if (!active) return;

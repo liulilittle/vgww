@@ -1320,6 +1320,52 @@ namespace {
         }
     }
 
+    /// P202: the worker-container loop sits AFTER the bridge is up. When one
+    /// of those creations fails it used to `return false` straight out of
+    /// StartAll, skipping the only handler that stops the portmap thread,
+    /// joins the bridge thread, resets the adapter mode and frees the
+    /// containers. The observable damage: a live bridge thread with a kRunning
+    /// state on a data plane that reports start failure, an open rx_event, and
+    /// a StateIsEmpty() that stays false - so every later Start is refused for
+    /// the life of the process.
+    void TestP202WorkerContainerFailureRollsBackBridge() {
+        const vgww::core::Config config = MakeBridgeConfig();
+        Dataplane dataplane(config);
+        auto fake = std::make_unique<FakeBridgeDriver>();
+        FakeBridgeDriver* raw = fake.get();
+        dataplane.SetDriverClient(std::move(fake));
+        dataplane.SetBridgeConfig(MakeDualBridge("TestNIC-A", "TestNIC-B"));
+        dataplane.SetStartWorkerFailureForTest(0);
+
+        std::string error;
+        CHECK(!dataplane.Start(error));
+        CHECK(!error.empty());
+        CHECK(!dataplane.IsRunning());
+        // The bridge must be fully torn down, not left forwarding frames.
+        CHECK(dataplane.GetBridgeState() == BridgeState::kStopped);
+        CHECK(0 == dataplane.GetBridgeMacCount());
+        CHECK(raw->mode_reset_count(FakeBridgeDriver::kPortA) >= 1);
+        CHECK(raw->mode_reset_count(FakeBridgeDriver::kPortB) >= 1);
+        CHECK(raw->GetFilter(FakeBridgeDriver::kPortA) == 0);
+        CHECK(raw->GetFilter(FakeBridgeDriver::kPortB) == 0);
+        CHECK(LifecycleEmpty(dataplane.GetLifecycleCounts()));
+
+        // A retry must be possible: the failed start left no residue.
+        dataplane.SetStartWorkerFailureForTest(
+            vgww::runtime::Dataplane::kNoWorkerFailure);
+        std::string retry_error;
+        CHECK(dataplane.Start(retry_error));
+        CHECK(retry_error.empty());
+        CHECK(WaitFor(
+            [&] {
+                return dataplane.GetBridgeState() == BridgeState::kRunning;
+            },
+            4000));
+        std::string stop_error;
+        CHECK(dataplane.Stop(stop_error));
+        CHECK(LifecycleEmpty(dataplane.GetLifecycleCounts()));
+    }
+
     /// Unknown unicast crosses the bridge in both directions without
     /// leaking into the host stack (MSTCP).
     void TestBridgeForwardsUnknownUnicast() {
@@ -1967,6 +2013,7 @@ int main() {
     TestBridgeDisabledNoop();
     TestBridgeSecondAdapterMissingFails();
     TestBridgeStartFailureNoResidue();
+    TestP202WorkerContainerFailureRollsBackBridge();
     TestBridgeForwardsUnknownUnicast();
     TestBroadcastGoesBothPaths();
     TestGatewayFrameNotBridged();
