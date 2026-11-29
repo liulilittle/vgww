@@ -16,7 +16,7 @@
 | `src/bridge` | 下游与上游端口之间的 802.1Q 桥 |
 | `src/ui` | 原生 UI：元素树、控件、窗口、渲染器、页面、托盘、i18n、调试通道 |
 | `src/web` | 嵌入式 HTTP 服务器与 SPA 后面的 JSON API |
-| `scripts/` | 十个门禁 + 原生 i18n 资源生成器 |
+| `scripts/` | 十二个门禁 + 原生 i18n 资源生成器 |
 | `tools/` | 浸泡工具、UI 截图/差异门禁 |
 
 ## 线程
@@ -36,7 +36,7 @@
 
 * 一个生产者、一个消费者、无等待；
 * 自由运行的 64 位索引、槽地址用 `index & mask`、容量向上取整为 2 的幂；
-* **满环 push 返回 false，调用者丢弃** —— RX 线程永不阻塞，丢弃被计数（`rx_dropped`）。
+* **满环 push 返回 false，调用者丢弃** —— RX 线程永不阻塞，丢弃被计数（`rx_dropped`，只是该计数的成因之一；规则拒绝计入 `policy_dropped`，见 performance.md 的计数表）。
 
 `TxFrame` 所有权移入环内，因此 UDP 回复路径每回复分配一个 `std::vector`：缓冲区必须比 worker 调用存活更久。
 

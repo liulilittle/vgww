@@ -106,6 +106,10 @@ namespace vgww {
             DashVlanRx,
             DashVlanTx,
             DashVmem,
+    /// P252: ARP / ICMP replies were counted and published but no console
+    /// ever showed them, so the gateway's two most basic replies were invisible.
+    DashArpReplies,
+    DashIcmpReplies,
             // Batch22 A8: editable Web token (empty keeps the current secret;
             // clearing is an explicit, confirmed action).
             FormTokenKeepHint,
@@ -121,6 +125,11 @@ namespace vgww {
             ColExpiry,
             ColType,
             ColDuid,
+            /// P276: DHCPv6 leases are keyed by (DUID, IAID), so one client
+            /// can hold several addresses. The DUID alone cannot tell those
+            /// rows apart - /api/dhcp6/leases has published `iaid` all along
+            /// and neither console showed it.
+            ColIaid,
             LeasesTabV4,
             LeasesTabV6,
             LeasesTabBind4,
@@ -135,6 +144,9 @@ namespace vgww {
             /// batch118: entries in the rule document were invalid and were
             /// skipped at load; they never took effect.
             RulesDiscarded,
+    /// P253: the store healed a corrupt/paused rule document. The count was
+    /// published to /api/status and shown by neither console.
+    RulesRecovered,
             /// batch119: persisted lease entries were dropped at load
             /// (malformed, expired, outside the LAN, reserved or duplicated).
             LeasesDropped,
@@ -144,6 +156,13 @@ namespace vgww {
             /// batch121: DHCP frames refused by strict parse validation
             /// (malformed clients on the LAN).
             LeasesParseRejected,
+            /// P222: DHCPv6 solicit/advertise frames refused by the per-client
+            /// rate budget. Without this the v6 view had no trace of a client
+            /// whose requests were being silently dropped.
+            LeasesRateLimited,
+            /// P225: the anti-storm window map was cleared wholesale because it
+            /// hit its entry cap, so EVERY client lost rate protection briefly.
+            LeasesStormReset,
             /// batch126: console-ring lines were evicted by the bound.
             ConsoleDropped,
             /// batch34f: a port-map rule whose WAN port could not be bound.
@@ -192,6 +211,8 @@ namespace vgww {
             BridgeRestartHint,
             /// batch34h: the MAC table is at capacity and evicting entries.
             BridgeMacTableFull,
+            /// P210: bridged frames that could not be sent to the peer port.
+            BridgeDroppedFrames,
             /// batch34i: tooltip breakdown of the "dropped packets" tile.
             DashDropsBreakdown,
             /// P152: the losses that are deliberate or fault-like rather than a
@@ -311,6 +332,12 @@ namespace vgww {
             // Batch25a: plain-language dashboard status strip, one-click
             // start/stop, help popup and the Settings tier labels.
             DashStatusRunningFmt,
+            /// P265: the DHCP runtime state (server object exists) as opposed
+            /// to the config checkbox. Two strings: the label and the two
+            /// states, because the dashboard shows one line for both families.
+            DashDhcpState,
+            DashDhcpServing,
+            DashDhcpNotServing,
             DashStatusStopped,
             DashStatusAdapterDown,
             DashStatusError,
@@ -561,7 +588,31 @@ namespace vgww {
             /// the diagnosis survives while the sentence is translated.
             CmdServiceStartFailed,
             CmdServiceStopFailed,
+            /// P237: the remaining performance knobs the native page now exposes.
+            FormRxBatches,
+            FormFlowCap,
+            FormRingCapacity,
+            FormRxPollMs,
+            FormFlushEager,
+            SettingsHintRxBatches,
+            SettingsHintFlowCap,
+            SettingsHintRingCapacity,
+            SettingsHintRxPollMs,
+            SettingsHintFlushEager,
+            // P238: the portmap budget knobs (append-only tail; WebUI parity).
+            FormPmMaxRelays,
+            FormPmMaxRelaysPerRule,
+            FormPmIdleTimeout,
+            SettingsHintPmMaxRelays,
+            SettingsHintPmMaxRelaysPerRule,
+            SettingsHintPmIdleTimeout,
+            // P257: portmap runtime numbers that were maintained but never
+            // published. "3 rules exist" and "3 connections are forwarding"
+            // used to read identically.
+            PortmapLiveRelays,
+            PortmapIdleReaped,
             _Count
+
         };
 
         class I18n {

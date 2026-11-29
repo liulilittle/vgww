@@ -36,6 +36,7 @@
 #include <atomic>
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -1932,12 +1933,20 @@ namespace {
             3000));
 
         // A frame from a DIFFERENT VLAN must be isolated, never answered.
-        const uint64_t dropped_before =
+        // P263: the refusal is a POLICY decision, so it lands on
+        // policy_dropped and must NOT inflate rx_dropped - the operator's
+        // remedy for rx_dropped is a bigger ring, which cannot help a VLAN
+        // mismatch. Asserting both halves catches a double count too.
+        const uint64_t rx_before_vlan =
             dataplane.GetStats().rx_dropped.load();
+        const uint64_t policy_before_vlan =
+            dataplane.GetStats().policy_dropped.load();
         const auto arp_count_before = dataplane.GetStats().arp_replies.load();
         raw->InjectNow(TagFrame(BuildArpRequest(), 50));
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        CHECK(dataplane.GetStats().rx_dropped.load() >= dropped_before + 1);
+        CHECK(dataplane.GetStats().policy_dropped.load() >
+              policy_before_vlan);
+        CHECK(dataplane.GetStats().rx_dropped.load() == rx_before_vlan);
         CHECK(dataplane.GetStats().arp_replies.load() == arp_count_before);
 
         dataplane.Stop();
@@ -2955,6 +2964,231 @@ namespace {
         std::string stop_error;
         CHECK(dataplane.Stop(stop_error));
     }
+
+    /// P206: an accepted flow refused because the worker's pending-accept
+    /// backlog hit kMaxPendingAccepts must be COUNTED. The refusal is by
+    /// design (it bounds a SYN flood), but it used to leave no trace, so a
+    /// saturated backlog looked identical to an idle data plane.
+    ///
+    /// Requirement asserted (behaviour, not implementation): with the dial
+    /// stalled and more SYNs than the hard cap, `tcp_accept_rejected` must be
+    /// > 0. The cap value itself is opaque to the optimizer (same C4127 guard
+    /// as TestP33).
+    void RunTcpAcceptRejectCountedScenario() {
+        using vgww::runtime::Dataplane;
+
+        std::atomic<size_t> expected_cap{64};
+        const size_t cap = Dataplane::kMaxPendingAccepts;
+        CHECK(cap == expected_cap.load());
+
+        vgww::core::Config config;
+        config.adapter = "TestNIC";
+        config.gateway.ipv4 = kGatewayIp;
+        config.gateway.mask = (0u) | (0u << 8) | (255u << 16) | (255u << 24);
+        config.gateway.mac = kGatewayMac;
+        config.perf.workers = 1;  // ONE worker: one pending_accepts queue
+        // rx_batch must EXCEED kMaxPendingAccepts. The accept callbacks run on
+        // the WORKER (one per RxItem popped from its ring), and DrainAccepts
+        // empties the backlog only at the TOP of the next pass - so a single
+        // batch larger than the cap makes the guard fire deterministically,
+        // without parking any thread (parking the worker would itself stop the
+        // accept callbacks and hide the overflow).
+        config.perf.rx_batch = static_cast<uint32_t>(cap) * 2;
+        // max_conns must also exceed the burst: the stack refuses a SYN past
+        // its own connection budget without ever invoking the accept callback.
+        config.perf.max_conns = 512;
+        config.perf.dial_timeout_ms = 60000;
+
+        auto fake = std::make_unique<TestDriverClient>();
+        TestDriverClient* raw = fake.get();
+        vgww::runtime::Dataplane dataplane(config);
+        dataplane.SetDriverClient(std::move(fake));
+        std::string start_error;
+        CHECK(dataplane.Start(start_error));
+        if (!start_error.empty()) {
+            std::fprintf(stderr, "p206 start error: %s\n", start_error.c_str());
+        }
+
+        // Warm the neighbour table so the SYNs are routed to the relay accept
+        // path rather than dropped on a MAC miss.
+        raw->InjectNow(BuildArpRequest());
+        CHECK(WaitFor([&] { return dataplane.GetStats().rx_frames.load() > 0; },
+                      3000));
+
+        // Park the single worker thread inside its dial-completion body. The
+        // worker drains pending_accepts at the TOP of every loop pass, so a
+        // free-running worker empties the queue each pass and the cap can only
+        // be hit in a narrow scheduling window; parking it makes the RX
+        // thread's pushes accumulate until the hard cap fires deterministically.
+        //
+        // The dial target is a loopback port with no listener: the connect
+        // fails quickly, so the completion body runs promptly. It is retried
+        // until the probe actually observes a completion (the first SYN may
+        // still be answered by the host stack or dropped pre-accept).
+        // A closed loopback port: every dial fails fast, so flows leave the
+        // backlog quickly and the queue only ever holds what ONE batch enqueued
+        // since the worker's last DrainAccepts pass.
+        uint16_t dead_port = 0;
+        {
+            asio::io_context io;
+            asio::ip::tcp::acceptor probe(io);
+            std::error_code ec;
+            probe.open(asio::ip::tcp::v4(), ec);
+            probe.bind(asio::ip::tcp::endpoint(
+                           asio::ip::address_v4::loopback(), 0),
+                       ec);
+            if (!ec) {
+                dead_port = probe.local_endpoint().port();
+            }
+            probe.close(ec);
+        }
+        CHECK(0 != dead_port);
+
+        // One batch worth of distinct 4-tuples: with rx_batch > cap the accept
+        // callbacks alone overflow the backlog in a single pass.
+        const int kSyns = static_cast<int>(config.perf.rx_batch);
+        for (int s = 0; s < kSyns; ++s) {
+            raw->InjectNow(
+                BuildSyn(static_cast<uint16_t>(54000 + s), dead_port));
+        }
+
+        // Keep injecting while waiting: the RX thread polls on a cadence and
+        // xtcp de-duplicates a repeated 4-tuple, so the source ports must stay
+        // distinct across the whole run (a wrapped port would be treated as a
+        // retransmission of an existing connection and never reach the accept
+        // callback).
+        const uint64_t rejected = [&] {
+            uint64_t seen = 0;
+            uint32_t sport_base = 55000;
+            for (int round = 0; round < 400; ++round) {
+                for (int s = 0; s < 8; ++s) {
+                    raw->InjectNow(BuildSyn(
+                        static_cast<uint16_t>(sport_base), dead_port));
+                    sport_base = (sport_base + 1 > 65000) ? 55000
+                                                           : sport_base + 1;
+                }
+                seen = dataplane.GetStats().tcp_accept_rejected.load();
+                if (seen > 0) {
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            }
+            return seen;
+        }();
+        std::printf("P206 syns=%d cap=%zu rx_batch=%u accepted=%llu "
+                    "rejected=%llu pending=%zu\n",
+                    kSyns, cap, config.perf.rx_batch,
+                    static_cast<unsigned long long>(
+                        dataplane.GetStats().tcp_accepted.load()),
+                    static_cast<unsigned long long>(rejected),
+                    dataplane.PendingAcceptDepthForTest());
+        CHECK(rejected > 0);
+
+        std::string stop_error;
+        CHECK(dataplane.Stop(stop_error));
+    }
+
+    /// P203: the TX path must reuse a frame buffer across frames instead of
+    /// allocating one per frame. The pool-hit counter is incremented once for
+    /// every frame taken from the idle pool, so after several UDP replies have
+    /// been produced and drained it must be strictly greater than zero. The
+    /// first reply allocates a fresh buffer; every later reply recycles one.
+    void RunTxFramePoolReuseScenario() {
+        vgww::core::Config config;
+        config.adapter = "TestNIC";
+        config.gateway.ipv4 = kGatewayIp;
+        config.gateway.mask = (0u) | (0u << 8) | (255u << 16) | (255u << 24);
+        config.gateway.mac = kGatewayMac;
+        config.perf.workers = 1;  // all TX frames share worker 0's pool
+        config.perf.ring_capacity = 256;
+        config.perf.max_conns = 64;
+
+        const uint16_t kUdpPort = UniqueUdpPort(false);
+        CHECK(0 != kUdpPort);
+
+        std::atomic<bool> stop{false}, ready{false}, bound{false};
+        std::thread echo([&] {
+            RunUdpEchoServer(kUdpPort, stop, ready, bound);
+        });
+        while (!ready.load()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        CHECK(bound.load());
+
+        auto fake = std::make_unique<TestDriverClient>();
+        TestDriverClient* raw = fake.get();
+        vgww::runtime::Dataplane dataplane(config);
+        dataplane.SetDriverClient(std::move(fake));
+        std::string start_error;
+        CHECK(dataplane.Start(start_error));
+        if (!start_error.empty()) {
+            std::fprintf(stderr, "tx-pool start error: %s\n",
+                         start_error.c_str());
+        }
+        // Zero before Start(): no pool exists yet.
+        CHECK(0 == dataplane.TxFramePoolHitsForTest());
+
+        raw->InjectNow(BuildArpRequest());
+        // Drive SEVERAL UDP round-trips on ONE flow. The first reply must
+        // allocate a fresh buffer; every later reply recycles the previous
+        // one, so once the ring has carried at least two replies the hit count
+        // is >= 1 deterministically - no dependence on which exact frame the
+        // counter happens to observe.
+        //
+        // Each reply is waited for individually: a bare count probe can race
+        // with the recycle (the pool hit is bumped by the producer AFTER the
+        // consumer recycled), which made an earlier version of this check
+        // flaky under ctest load. Waiting for the replies themselves makes the
+        // "at least two replies were produced" premise explicit before the
+        // pool assertion reads the counter.
+        bool two_replies = false;
+        const char peace[] = "POOL";
+        for (int attempt = 0; attempt < 60 && !two_replies; ++attempt) {
+            raw->InjectNow(BuildUdpRequest(51071, kUdpPort, peace));
+            // The FIRST warm reply may mac-miss and trigger an ARP probe; it
+            // still counts as a produced frame. Two observed replies on the
+            // wire prove the worker pushed twice through the pool.
+            if (WaitFor(
+                    [&] {
+                        return ContainsUdpReply(raw->SentDown(), kUdpPort,
+                                                peace);
+                    },
+                    150)) {
+                two_replies = true;
+            }
+        }
+        CHECK(two_replies);
+        // One more round-trip: with the neighbor entry already learned this
+        // cannot mac-miss, so the third reply is guaranteed to be built from a
+        // pooled buffer (the second reply's buffer was recycled).
+        bool third = false;
+        for (int attempt = 0; attempt < 20 && !third; ++attempt) {
+            raw->InjectNow(BuildUdpRequest(51072, kUdpPort, peace));
+            third = WaitFor(
+                [&] {
+                    return ContainsUdpReply(raw->SentDown(), kUdpPort, peace);
+                },
+                150);
+        }
+        CHECK(third);
+        // Let the RX/TX thread drain/recycle the last batch before reading.
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        const uint64_t hits = dataplane.TxFramePoolHitsForTest();
+        std::printf("P203tx-pool hits=%llu\n",
+                    static_cast<unsigned long long>(hits));
+        CHECK(hits >= 1);
+
+        stop.store(true);
+        if (echo.joinable()) {
+            echo.join();
+        }
+        std::string stop_error;
+        CHECK(dataplane.Stop(stop_error));
+        // After Stop() the pools are released and the counter resets, so a
+        // restart starts from a clean pool again.
+        CHECK(0 == dataplane.TxFramePoolHitsForTest());
+    }
+
     /// drop must be COUNTED. The TX path already does this
     /// (the TX ring Push path: false -> ++stats->rx_dropped), but the four RX
     /// enqueue sites ignored the return value, so a full ring silently capped
@@ -3337,6 +3571,8 @@ int main() {
     RunRateTableBoundedUnderForgedMacFloodScenario();
     RunClientLanFlagScenario();
     RunTxRingOrderedBatchScenario();
+    RunTxFramePoolReuseScenario();
+    RunTcpAcceptRejectCountedScenario();
     vgww::core::Config config;
     config.adapter = "TestNIC";
     config.gateway.ipv4 = kGatewayIp;
@@ -3540,16 +3776,23 @@ int main() {
     // ----- IPv6 ban: a banned v6 source must be dropped ----------------
     // The ip ban comparator only checked IPv4 before the parsed-snapshot
     // fix; a banned v6 client used to pass right through. Ban the synthetic
-    // v6 client and verify its frame is counted as dropped.
+    // v6 client and verify its frame is refused.
+    // P263: a ban hit is a POLICY refusal, so it must land on
+    // policy_dropped and leave rx_dropped alone (that counter's remedy is a
+    // bigger ring, which cannot help a ban).
     vgww::web::RuleStore::Instance().AddBan(
         {"ip", "fe80::aabb:ccdd:eeff:1"});
     // The control loop rebuilds the parsed snapshot once per iteration.
     std::this_thread::sleep_for(std::chrono::milliseconds(1200));
-    const auto dropped_before = dataplane.GetStats().rx_dropped.load();
+    const auto rx_before_ban6 = dataplane.GetStats().rx_dropped.load();
+    const auto policy_before_ban6 =
+        dataplane.GetStats().policy_dropped.load();
     raw->ScriptInbound(BuildV6TcpSegment(5000, 0, 0x02, 51003, kEchoPort), 0);
     CHECK(WaitFor(
-        [&] { return dataplane.GetStats().rx_dropped.load() >= dropped_before + 1; },
+        [&] { return dataplane.GetStats().policy_dropped.load() >
+                     policy_before_ban6; },
         5000));
+    CHECK(dataplane.GetStats().rx_dropped.load() == rx_before_ban6);
 
     // UDP NAT round trip: the echoed datagram must come back toward the
     // client with the server's source port.
@@ -3599,10 +3842,17 @@ int main() {
         CHECK(dataplane.GetStats().icmp_replies.load() == icmp2);
     }
 
-    // Dial failure: the refused upstream must surface as RST to the client.
+    // Dial failure: the refused upstream must surface as RST to the client,
+    // and P210 requires it to be COUNTED - before that, an unreachable LAN
+    // host produced an RST with no field anywhere (the port-map manager has
+    // its own dial_failed, but this is the NAT path).
+    const uint64_t dial_failed_before =
+        dataplane.GetStats().tcp_dial_failed.load();
     raw->InjectNow(BuildSynTo({127, 0, 0, 1}, 51004, dead_port));
     CHECK(WaitFor(
         [&] { return ContainsRst(raw->SentDown(), dead_port); }, 5000));
+    CHECK(dataplane.GetStats().tcp_dial_failed.load() ==
+          dial_failed_before + 1);
 
     // A THROWING dial completion must cost only that connection. Before the
     // guard, the exception unwound the worker thread, RunGuarded counted it

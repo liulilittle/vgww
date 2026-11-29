@@ -23,6 +23,7 @@
 #include "driver/idriver_client.h"
 #include "driver/ndisrd_client.h"
 #include "ndisapi/Common.h"
+#include "net/checksum.h"
 #include "net/eth.h"
 #include "proto/arp.h"
 #include "proto/udp.h"
@@ -69,6 +70,11 @@ namespace {
             inbound_.push_back(std::move(bytes));
         }
 
+        void EnableLoopback(bool enabled) {
+            std::lock_guard<std::mutex> lock(mutex_);
+            loopback_ = enabled;
+        }
+
         size_t PendingInbound() const {
             std::lock_guard<std::mutex> lock(mutex_);
             return inbound_.size();
@@ -77,6 +83,29 @@ namespace {
         uint64_t SentDownCount() const {
             std::lock_guard<std::mutex> lock(mutex_);
             return sent_down_;
+        }
+
+        /// Re-queues every captured downstream frame as a fresh inbound one,
+        /// giving the closed RX -> relay -> TX -> loopback loop that the
+        /// standalone harness needs (P217). Counted, never stored: the corpus
+        /// of replies must not grow memory under sustained load.
+        void LoopBackCaptured(uint32_t count) {
+            (void)count;   // drain whatever was captured this tick
+            std::deque<std::vector<uint8_t>> copies;
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                copies.swap(sent_frames_);
+            }
+            if (copies.empty()) {
+                return;
+            }
+            std::lock_guard<std::mutex> lock(mutex_);
+            for (const std::vector<uint8_t>& frame : copies) {
+                if (inbound_.size() >= 8192) {
+                    break;   // bound the queue: an echo storm is not a soak
+                }
+                inbound_.push_back(frame);
+            }
         }
 
         const std::vector<AdapterEntry>& Adapters() const noexcept override {
@@ -136,10 +165,20 @@ namespace {
             return count;
         }
 
-        bool SendPacketsToAdapter(void*, INTERMEDIATE_BUFFER*,
+        bool SendPacketsToAdapter(void*, INTERMEDIATE_BUFFER* buffers,
                                   uint32_t count, std::string&) override {
             std::lock_guard<std::mutex> lock(mutex_);
             sent_down_ += count;   // counters only: soak must not grow memory
+            if (loopback_) {
+                for (uint32_t i = 0; i < count; ++i) {
+                    const uint32_t len = buffers[i].m_Length;
+                    if (len <= sizeof(buffers[i].m_IBuffer)) {
+                        sent_frames_.emplace_back(
+                            buffers[i].m_IBuffer,
+                            buffers[i].m_IBuffer + len);
+                    }
+                }
+            }
             return true;
         }
 
@@ -160,6 +199,9 @@ namespace {
         std::vector<AdapterEntry> adapters_;
         mutable std::mutex mutex_;
         std::deque<std::vector<uint8_t>> inbound_;
+        /// Captured downstream frames awaiting loopback (bounded drain).
+        std::deque<std::vector<uint8_t>> sent_frames_;
+        bool loopback_ = false;
         uint64_t sent_down_ = 0;
     };
 
@@ -184,11 +226,15 @@ namespace {
 
     std::vector<uint8_t> BuildUdp(uint32_t sender_ip, const WireMac& mac,
                                   uint16_t sport) {
+        // P255: wire order (big-endian) - BuildUdpFrame memcpy's these.
+        // The old little-endian split made 192.168.1.10 travel as
+        // 192.1.168.10, so every relayed flow was NAT'd toward a host
+        // that does not exist.
         const uint8_t src_ip[4] = {
-            static_cast<uint8_t>(sender_ip & 0xFF),
-            static_cast<uint8_t>((sender_ip >> 8) & 0xFF),
+            static_cast<uint8_t>((sender_ip >> 24) & 0xFF),
             static_cast<uint8_t>((sender_ip >> 16) & 0xFF),
-            static_cast<uint8_t>((sender_ip >> 24) & 0xFF)};
+            static_cast<uint8_t>((sender_ip >> 8) & 0xFF),
+            static_cast<uint8_t>(sender_ip & 0xFF)};
         const uint8_t dst_ip[4] = {192, 0, 2, 1};   // RFC 5737 TEST-NET-1
         std::vector<uint8_t> f;
         BuildUdpFrame(f, kGatewayMac, mac, src_ip, sport, dst_ip, 9, nullptr,
@@ -196,10 +242,66 @@ namespace {
         return f;
     }
 
+    /// P217: a local UDP sink that answers every datagram, so the RX ->
+    /// relay -> host socket -> TX path stays closed inside one process.
+    void RunUdpEcho(uint16_t port, std::atomic<bool>& stop,
+                    std::atomic<bool>& ready) {
+        asio::io_context io;
+        asio::ip::udp::socket sock(io);
+        std::error_code err;
+        sock.open(asio::ip::udp::v4(), err);
+        sock.bind(asio::ip::udp::endpoint(
+                      asio::ip::make_address("127.0.0.1"), port), err);
+        if (err) {
+            std::fprintf(stderr, "[soak] udp_echo BIND FAILED: %s\n",
+                         err.message().c_str());
+            return;
+        }
+        sock.non_blocking(true);
+        ready.store(true);
+        while (!stop.load()) {
+            char buf[2048];
+            asio::ip::udp::endpoint peer;
+            std::error_code recv_err;
+            const size_t n = sock.receive_from(asio::buffer(buf), peer, 0,
+                                               recv_err);
+            if (recv_err == asio::error::would_block) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                continue;
+            }
+            if (recv_err || 0 == n) {
+                continue;
+            }
+            std::error_code send_err;
+            sock.send_to(asio::buffer(buf, n), peer, 0, send_err);
+        }
+    }
+
+    /// A client->upstream UDP frame aimed at the in-process echo sink: the
+    /// dataplane relays it to 127.0.0.1:port through its per-flow socket and
+    /// rebuilds the reply toward the LAN client.
+    std::vector<uint8_t> BuildUdpEcho(uint32_t sender_ip, const WireMac& mac,
+                                      uint16_t sport, uint16_t dport) {
+        // P255: wire order (big-endian) - BuildUdpFrame memcpy's these
+        const uint8_t src_ip[4] = {
+            static_cast<uint8_t>((sender_ip >> 24) & 0xFF),
+            static_cast<uint8_t>((sender_ip >> 16) & 0xFF),
+            static_cast<uint8_t>((sender_ip >> 8) & 0xFF),
+            static_cast<uint8_t>(sender_ip & 0xFF)};
+        const uint8_t dst_ip[4] = {127, 0, 0, 1};
+        const uint8_t payload[16] = {0x76, 0x67, 0x77, 0x77, 0x65, 0x63, 0x68,
+                                     0x6F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                     0x00, 0x00};
+        std::vector<uint8_t> f;
+        BuildUdpFrame(f, kGatewayMac, mac, src_ip, sport, dst_ip, dport,
+                      payload, sizeof(payload));
+        return f;
+    }
+
     void PrintUsage() {
         std::printf(
             "vgww_soak --seconds=N --flows=N --pps=N --workers=N\n"
-            "          --driver=fake|real --adapter=NAME --out=FILE\n");
+            "          --ring=N --driver=fake|real --adapter=NAME --out=FILE\n");
     }
 
 }  // namespace
@@ -215,14 +317,22 @@ int main(int argc, char** argv) {
     const std::string flows_arg = ArgValue(argc, argv, "--flows", "256");
     const std::string pps_arg = ArgValue(argc, argv, "--pps", "500");
     const std::string workers_arg = ArgValue(argc, argv, "--workers", "2");
+    // P277: ring_capacity is a real, operator-tunable config key
+    // (config.cpp:1050, [1, 1048576]). Pinning it here made every drop curve
+    // report only "the hardcoded 4096 was too small", so the harness could not
+    // separate a capacity limit from a defect. Exposing it is what makes the
+    // drop attribution testable: raising the ring must reduce the drops.
+    const std::string ring_arg = ArgValue(argc, argv, "--ring", "4096");
+    const bool echo_mode = ArgValue(argc, argv, "--mode", "churn") == "echo";
     const int seconds = std::atoi(seconds_arg.c_str());
     const int flows = std::atoi(flows_arg.c_str());
     const int pps = std::atoi(pps_arg.c_str());
     const int workers = std::atoi(workers_arg.c_str());
+    const int ring = std::atoi(ring_arg.c_str());
     const bool use_real = ArgValue(argc, argv, "--driver", "fake") == "real";
     const std::string out_path = ArgValue(argc, argv, "--out", "soak.csv");
     const std::string adapter = ArgValue(argc, argv, "--adapter", "");
-    if (seconds <= 0 || flows <= 0 || pps <= 0 || workers <= 0) {
+    if (seconds <= 0 || flows <= 0 || pps <= 0 || workers <= 0 || ring <= 0) {
         PrintUsage();
         return 2;
     }
@@ -234,7 +344,7 @@ int main(int argc, char** argv) {
     cfg.gateway.mac = kGatewayMac;
     cfg.perf.workers = static_cast<uint32_t>(workers);
     cfg.perf.rx_batch = 512;
-    cfg.perf.ring_capacity = 4096;
+    cfg.perf.ring_capacity = static_cast<uint32_t>(ring);
     cfg.perf.max_conns = 4096;
     cfg.perf.udp_flow_cap = 8192;
     cfg.perf.dial_timeout_ms = 400;
@@ -257,6 +367,38 @@ int main(int argc, char** argv) {
 
     // Pre-build the per-flow corpus: steady state must not allocate.
     std::vector<std::vector<uint8_t>> corpus;
+    uint16_t echo_port = 0;
+    std::thread echo_thread;
+    std::atomic<bool> echo_stop{false};
+    std::atomic<bool> echo_ready{false};
+    if (nullptr != fake && echo_mode) {
+        asio::io_context probe_io;
+        asio::ip::udp::socket probe(probe_io);
+        std::error_code err;
+        probe.open(asio::ip::udp::v4(), err);
+        if (!err) {
+            probe.bind(asio::ip::udp::endpoint(
+                           asio::ip::make_address("127.0.0.1"), 0), err);
+            if (!err) {
+                echo_port = probe.local_endpoint(err).port();
+            }
+        }
+        // The probe socket is closed BEFORE the echo server binds: Windows
+        // without SO_REUSEADDR refuses a second bind to the same port, and a
+        // held probe would make the harness report "BIND FAILED".
+        probe.close();
+        if (echo_port == 0) {
+            std::fprintf(stderr, "soak: cannot allocate echo port\n");
+            return 3;
+        }
+        echo_thread = std::thread([&] {
+            RunUdpEcho(echo_port, echo_stop, echo_ready);
+        });
+        while (!echo_ready.load()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        fake->EnableLoopback(true);
+    }
     if (nullptr != fake) {
         for (int i = 0; i < flows; ++i) {
             const uint32_t ip =
@@ -264,7 +406,11 @@ int main(int argc, char** argv) {
             const WireMac mac{0x02, 0x00, 0x00, 0x00,
                               static_cast<uint8_t>((i >> 8) & 0xFF),
                               static_cast<uint8_t>(i & 0xFF)};
-            if (i % 4 == 0) {
+            if (echo_mode) {
+                corpus.push_back(BuildUdpEcho(
+                    ip, mac, static_cast<uint16_t>(20000 + (i % 40000)),
+                    echo_port));
+            } else if (i % 4 == 0) {
                 corpus.push_back(BuildArp(ip, mac));
             } else {
                 corpus.push_back(BuildUdp(
@@ -313,6 +459,12 @@ int main(int argc, char** argv) {
                 ++cursor;
             }
         }
+        if (nullptr != fake && echo_mode) {
+            // Drain captured TX frames back into RX so the relay's reply is
+            // consumed by the data plane itself (bounded: never beyond the
+            // inbound cap, so an echo storm cannot grow memory).
+            fake->LoopBackCaptured(frames_per_tick * 4);
+        }
         if (now >= next_sample) {
             PROCESS_MEMORY_COUNTERS pmc{};
             pmc.cb = sizeof(pmc);
@@ -342,11 +494,18 @@ int main(int argc, char** argv) {
     std::fclose(csv);
 
     dp.Stop();
+    if (echo_mode) {
+        echo_stop.store(true);
+        if (echo_thread.joinable()) {
+            echo_thread.join();
+        }
+    }
     std::printf(
-        "soak: %ds flows=%d pps=%d workers=%d driver=%s\n"
+        "soak: %ds flows=%d pps=%d workers=%d driver=%s mode=%s\n"
         "soak: ws delta=%lld bytes, handle delta=%lld\n"
         "soak: rx=%llu tx=%llu dropped=%llu rate_limited=%llu\n",
         seconds, flows, pps, workers, use_real ? "real" : "fake",
+        echo_mode ? "echo" : "churn",
         static_cast<long long>(last_ws) - static_cast<long long>(first_ws),
         static_cast<long long>(last_handles) -
             static_cast<long long>(first_handles),

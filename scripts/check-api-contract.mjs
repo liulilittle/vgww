@@ -255,7 +255,11 @@ const PATH_ALIASES = {
 
 function backendType(path) {
   path = PATH_ALIASES[path] || path;
-  const re = new RegExp(`config\\.${escapeRe(path)}\\s*[=,)]`);
+  // P258: an ARRAY field is only ever appended to on the load path
+  // (`config.ipv6.dns.push_back(addr)`), so the assignment shapes alone
+  // reported it as missing - which is how dhcp.dns slipped through (it also
+  // appears as an argument, `FillDefaultDns(config.dhcp.dns, ...)`).
+  const re = new RegExp(`config\\.${escapeRe(path)}\\s*(?:[=,)]|\\.push_back\\s*\\(|\\.emplace_back\\s*\\()`);
   const m = re.exec(cfgCpp);
   if (!m) return 'missing';
   const lineStart = cfgCpp.lastIndexOf('\n', m.index) + 1;
@@ -447,6 +451,14 @@ if (!usesNumber) fieldIssues.push('saveSettings never calls Number(...) - numeri
 const RANGE_PATHS = [
   ['perf.workers', 'perf.workers'],
   ['perf.max_conns', 'perf.max_conns'],
+  // P236: these five perf fields were persisted, validated and emitted by GET
+  // /api/config, yet absent from this list - a backend bound could tighten while
+  // the form still offered the old one and the gate stayed green.
+  ['perf.rx_batch', 'perf.rx_batch'],
+  ['perf.udp_flow_cap', 'perf.udp_flow_cap'],
+  ['perf.ring_capacity', 'perf.ring_capacity'],
+  ['perf.dial_timeout_ms', 'perf.dial_timeout_ms'],
+  ['perf.rx_poll_ms', 'perf.rx_poll_ms'],
   ['bridge.mac_table_size', 'bridge.mac_table_size'],
   ['web.port', 'web.port'],
   ['vlan.id', 'vlan.id'],
@@ -454,6 +466,12 @@ const RANGE_PATHS = [
   ['ipv6.ra_lifetime_s', 'ipv6.ra_lifetime_s'],
   ['dhcp.lease_hours', 'dhcp.lease_seconds'],
   ['ipv6.dhcpv6.lease_seconds', 'ipv6.dhcpv6.lease_seconds'],
+  // P238: the portmap budget knobs were parsed, validated and emitted by
+  // GET /api/config but absent from this list - the same coverage gap P236
+  // closed for the perf fields.
+  ['portmap.max_relays', 'portmap.max_relays'],
+  ['portmap.max_relays_per_rule', 'portmap.max_relays_per_rule'],
+  ['portmap.idle_timeout_s', 'portmap.idle_timeout_s'],
 ];
 function backendRange(key) {
   const at = cfgCpp.indexOf(`"${key} must be`);

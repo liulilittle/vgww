@@ -3,6 +3,8 @@
 // ============================================================================
 #include "proto/ndp.h"
 
+#include "core/limits.h"
+
 #include <algorithm>
 
 namespace vgww {
@@ -52,9 +54,12 @@ namespace vgww {
             // RA body per RFC 4861 section 4.2/4.6: ICMPv6 header + flags (16)
             // + prefix information option (32) + MTU option when requested
             // (8) + optional RDNSS option (RFC 8106, 8+16*n) + SLLA option
-            // (8). RDNSS carries at most 3 servers; a longer configured list
-            // is clamped (capped window, never truncated mid-option).
-            const size_t dns_count = std::min<size_t>(dns_servers.size(), 3);
+            // (8). RDNSS carries at most kMaxRdnssServers servers (a frame-size
+            // budget shared with the config validator); a longer configured
+            // list is clamped (capped window, never truncated mid-option).
+            const size_t dns_count =
+                std::min<size_t>(dns_servers.size(),
+                                 ::vgww::core::limits::kMaxRdnssServers);
             const size_t dns_bytes = dns_count ? 8 + 16 * dns_count : 0;
             const bool with_mtu = 0 != mtu;
             const size_t icmp_len = 16 + 32 + (with_mtu ? 8 : 0) + dns_bytes + 8;

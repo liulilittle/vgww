@@ -73,6 +73,8 @@ namespace vgww {
                 Text* rules_hint_ = nullptr;
                 /// batch118: invalid entries skipped at load (stderr-only).
                 Text* discarded_hint_ = nullptr;
+                /// P253: the store healed a corrupt/paused rule document.
+                Text* recovered_hint_ = nullptr;
                 std::string menu_row_;
                 Str pending_error_ = Str::_Count;  ///< shown on the next Update
             };
@@ -107,6 +109,14 @@ namespace vgww {
                 discarded->visible = false;
                 discarded_hint_ =
                     static_cast<Text*>(host.Add(std::move(discarded)));
+
+                auto recovered = std::make_unique<Text>(
+                    I18n::Instance().T(Str::RulesRecovered),
+                    FontToken::Small, ColorToken::Warning, true);
+                recovered->id = "firewall.rules_recovered_hint";
+                recovered->visible = false;
+                recovered_hint_ =
+                    static_cast<Text*>(host.Add(std::move(recovered)));
 
                 // R4a: table + empty inside a FillPanel so an empty table
                 // shows a centred placeholder instead of a thin band.
@@ -348,8 +358,15 @@ namespace vgww {
                     add_->SetLabel(i18n.T(Str::CommonAdd));
                 }
                 if (rules_hint_ != nullptr) {
+                    // P275: a BLOCKED store never attempts a write, so
+                    // `rules_persist_failures` can stay 0 while the rule list on
+                    // disk is already stale. The Web console tests
+                    // `persist_failures > 0 || persist_blocked`
+                    // (www/index.html:4922); the native page tested only the
+                    // counter, so a paused rule document read as "saved".
                     const bool failed =
-                        snapshot.rules_persist_failures > 0;
+                        snapshot.rules_persist_failures > 0 ||
+                        snapshot.rules_persist_paused;
                     if (rules_hint_->visible != failed) {
                         rules_hint_->visible = failed;
                         RelayoutHost(*host_);
@@ -368,6 +385,19 @@ namespace vgww {
                     if (dropped) {
                         discarded_hint_->SetText(
                             i18n.T(Str::RulesDiscarded));
+                    }
+                }
+
+                if (recovered_hint_ != nullptr) {
+                    const bool healed = snapshot.rules_recoveries > 0;
+                    if (recovered_hint_->visible != healed) {
+                        recovered_hint_->visible = healed;
+                        RelayoutHost(*host_);
+                    }
+                    if (healed) {
+                        recovered_hint_->SetText(i18n.Format(
+                            Str::RulesRecovered,
+                            {std::to_wstring(snapshot.rules_recoveries)}));
                     }
                 }
                 if (pending_error_ != Str::_Count) {

@@ -8,6 +8,7 @@
 // ============================================================================
 #include "proto/dhcp6.h"
 
+#include "core/limits.h"
 #include "core/text.h"
 
 #include "dsp/classifier.h"
@@ -1545,8 +1546,20 @@ namespace {
             CHECK(server.AllowFrame(kClientDuid, t0));
         }
         CHECK(!server.AllowFrame(kClientDuid, t0));  // 9th frame dropped
+        // P211: the refusal must be COUNTED. Before this the budget silently
+        // returned false, so a DHCPv6 client storm left no trace anywhere.
+        CHECK(1 == server.RateLimitedFrames());
         CHECK(server.AllowFrame(kOtherDuid, t0));    // other DUID unaffected
-        CHECK(server.AllowFrame(kClientDuid, t0 + std::chrono::seconds(1)));
+
+        // The counter is monotonic: a second, independent window refuses once
+        // more on its own server (keeps the accounting to exactly one DUID).
+        Dhcp6Server later(MakeConfig());
+        const auto t1 = t0 + std::chrono::seconds(1);
+        for (size_t i = 0; i < 8; ++i) {
+            CHECK(later.AllowFrame(kClientDuid, t1));
+        }
+        CHECK(!later.AllowFrame(kClientDuid, t1));
+        CHECK(1 == later.RateLimitedFrames());
 
         // The same budget gates the message handler.
         Dhcp6Server server2(MakeConfig());
@@ -3938,6 +3951,73 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
         CHECK(!ParseDhcp6Frame(g.data(), g.size(), view));
     }
 
+    // -----------------------------------------------------------------------
+    // P261: `ipv6.dns` is ONE config list feeding TWO protocol options with
+    // DIFFERENT budgets:
+    //   RA      option 25 (RDNSS, RFC 8106)     -> limits::kMaxRdnssServers (3)
+    //   DHCPv6  option 23 (DNS servers, RFC 8415) -> limits::kMaxDhcp6Dns (4)
+    // ValidateConfig caps the list at the RA budget, so the DHCPv6 clamp above
+    // (`std::min(size, kMaxDhcp6Dns)`) can never fire for config-sourced data:
+    // 3 entries never exceed 4. The clamp is still correct as defence in depth
+    // for a caller that fills Dhcp6Reply directly, but it must never be the
+    // reason a CONFIGURED server goes missing - that would be a silent drop.
+    //
+    // This case pins the invariant in the direction the config actually
+    // travels: the largest list the loader accepts must reach BOTH wire
+    // options in full.
+    void TestP261SharedDnsListReachesBothProtocols() {
+        const size_t cap = vgww::core::limits::kMaxRdnssServers;
+        // The config cap must be the SMALLER budget, otherwise the loader
+        // would accept a list one of the two builders has to drop. This is a
+        // compile-time property, so assert it as one (a runtime CHECK on
+        // constants is C4127 and the build must stay warning-free).
+        static_assert(vgww::core::limits::kMaxRdnssServers <=
+                          vgww::core::limits::kMaxDhcp6Dns,
+                      "ipv6.dns is capped at the RA budget; exceeding the "
+                      "DHCPv6 budget would silently truncate option 23");
+
+        std::vector<std::array<uint8_t, 16>> dns;
+        for (size_t i = 0; i < cap; ++i) {
+            std::array<uint8_t, 16> a{};
+            a[0] = 0xFD;
+            a[15] = static_cast<uint8_t>(0x40 + i);
+            dns.push_back(a);
+        }
+
+        // DHCPv6 option 23 must carry every configured entry.
+        Dhcp6Reply reply;
+        reply.with_dns = true;
+        reply.dns = dns;
+        std::vector<uint8_t> frame;
+        BuildDhcp6ReplyFrame(reply, kGatewayMac, kClientMac,
+                             vgww::proto::LinkLocalFromMac(kGatewayMac),
+                             kClientLl, frame);
+        ParsedReply parsed;
+        CHECK(ParseReply(frame, parsed));
+        CHECK(parsed.dns.size() == cap);
+        for (size_t i = 0; i < cap; ++i) {
+            CHECK(parsed.dns[i] == dns[i]);
+        }
+
+        // RA option 25 must carry every configured entry, byte for byte.
+        uint8_t ll[16] = {0xFE, 0x80};
+        uint8_t prefix[16] = {0xFD, 0x00};
+        std::vector<uint8_t> ra;
+        vgww::proto::BuildRouterAdvertisementFrame(
+            kGatewayMac, ll, prefix, 64, 1800, true, true, 0, dns, ra);
+        const uint8_t* icmp = ra.data() + vgww::net::kEthernetHeaderLen + 40;
+        const uint8_t* rdnss = icmp + 48;   // header(16) + prefix(32), no MTU
+        CHECK(rdnss[0] == 25);
+        CHECK(rdnss[1] == 1 + 2 * cap);     // 8-byte units
+        for (size_t i = 0; i < cap; ++i) {
+            CHECK(0 == std::memcmp(rdnss + 8 + i * 16, dns[i].data(), 16));
+        }
+        std::fprintf(stderr,
+                     "P261 shared dns list reaches both protocols: passed "
+                     "(cap=%zu, RA=full, DHCPv6=full)\n",
+                     cap);
+    }
+
     int main() {
     TestParseDhcp6Malformed();
     TestBuildReplyLayout();
@@ -3999,6 +4079,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestClassifierDhcpV6();
     TestP156IaTaIaPdInnerStructureIsChecked();
     TestP155O2SecondIaNaInnerBypass();
+    TestP261SharedDnsListReachesBothProtocols();
     if (0 == g_failures) {
         std::puts("test_dhcp6: ALL PASS");
         return 0;

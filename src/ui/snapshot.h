@@ -48,6 +48,10 @@ namespace vgww {
         struct Counters {
             uint64_t rx_frames = 0;
             uint64_t rx_dropped = 0;
+            /// P263: inbound frames refused by an explicit rule (ban hit,
+            /// foreign 802.1Q VLAN, bridge refusal). Separate from rx_dropped
+            /// so a working ban is never displayed as ring exhaustion.
+            uint64_t policy_dropped = 0;
             uint64_t tx_frames = 0;
             uint64_t arp_replies = 0;
             uint64_t icmp_replies = 0;
@@ -57,6 +61,10 @@ namespace vgww {
             uint64_t rate_limited = 0;
             uint64_t rx_vlan_frames = 0;
             uint64_t thread_errors = 0;
+            /// P215: completion bodies that threw on the dial/attach path and
+            /// were swallowed at their own boundary. Published to
+            /// /api/status but never summed by the native dashboard.
+            uint64_t handler_errors = 0;
             uint64_t icmp_tag_exhausted = 0;
             uint64_t tx_vlan_frames = 0;
             /// batch34a: WAN->LAN queue over its hard cap (port-map relay).
@@ -73,6 +81,20 @@ namespace vgww {
             /// because it was saturated. Counted by the data plane but mirrored
             /// here so the dashboard can show it.
             uint64_t rate_table_dropped = 0;
+            /// P206: SYNs refused because a worker's pending-accept backlog hit
+            /// kMaxPendingAccepts. Non-zero means clients were reset by the
+            /// flood bound, not by a policy rule.
+            uint64_t tcp_accept_rejected = 0;
+            /// P210: accepted NAT flows whose UPSTREAM dial failed and were
+            /// RST to the client. The gateway acting as a client failing to
+            /// reach the LAN host used to leave no field at all.
+            uint64_t tcp_dial_failed = 0;
+            /// P212: ICMP echo replies that WERE ours (tag consumed) but
+            /// could not be rebuilt for the client.
+            uint64_t icmp_reply_build_failed = 0;
+            /// P213: relay send-side losses (dead UDP socket / dead raw ICMP).
+            uint64_t udp_relay_send_failures = 0;
+            uint64_t icmp_relay_send_failures = 0;
         };
 
         /// Immutable copy of the effective configuration (formatted strings).
@@ -100,7 +122,22 @@ namespace vgww {
             /// batch28: upstream dial timeout (ms); the advanced settings row
             /// for it needs the current value to show and validate.
             uint32_t perf_dial_timeout_ms = 10000;
+            /// P237: the remaining PerfConfig knobs, mirrored so the native
+            /// settings rows can show and edit them. Defaults are
+            /// core::PerfConfig's own, so a snapshot that omits them still
+            /// describes a valid configuration.
+            uint32_t perf_rx_batch = 64;
+            uint32_t perf_udp_flow_cap = 8192;
+            uint32_t perf_ring_capacity = 4096;
+            uint32_t perf_rx_poll_ms = 10;
+            bool perf_rx_flush_eager = true;
             uint16_t web_port = 0;
+            /// P238: the portmap budget knobs, mirrored so the native
+            /// settings rows can show and edit them. Defaults are
+            /// core::PortMapConfig's own.
+            uint32_t pm_max_relays = 2048;
+            uint32_t pm_max_relays_per_rule = 1024;
+            uint32_t pm_idle_timeout_s = 300;
             std::string web_bind;
             bool web_enabled = false;
             uint16_t vlan_id = 0;
@@ -117,10 +154,16 @@ namespace vgww {
         /// One published, immutable view of the whole runtime state.
         struct UiSnapshot {
             uint64_t seq = 0;       ///< strictly monotonic (publisher is the only writer)
-            uint64_t rules_rev = 0; ///< web::RuleStore::Rev() sample (monotonic anchor)
             std::chrono::steady_clock::time_point published_at{};
             ConfigView config;
             bool dataplane_running = false;
+            /// P265: whether each DHCP server was actually CONSTRUCTED, which
+            /// is not `config.dhcp*.enabled`. dataplane.cpp:1216 builds the v4
+            /// server only when mode == kMain AND dhcp.enabled, so a bypass
+            /// gateway with the box ticked serves nothing - and until now
+            /// nothing on screen could tell that apart from "serving".
+            bool dhcp_active = false;
+            bool dhcp6_active = false;
             std::string dataplane_error;
             /// P2-9: the adapter the data plane actually bound (read-only).
             /// `bound` is false on failure, so the error text stays
@@ -130,8 +173,6 @@ namespace vgww {
             std::vector<vgww::runtime::Dataplane::AdapterInfo> adapters;
             bool driver_running = false;
             uint64_t uptime_s = 0;
-            bool dhcp_active = false;
-            bool dhcp6_active = false;
             /// batch33z: cumulative DHCPv4 faults. Both used to be counted
             /// and logged to stderr but never surfaced: a client silently
             /// got no address (pool full) or the lease file silently failed
@@ -168,6 +209,19 @@ namespace vgww {
             /// batch118: invalid entries skipped when the rule document was
             /// loaded (they never took effect); monotonic since attach.
             uint64_t rules_discarded = 0;
+    /// P253: successful recoveries of a corrupt / unwritable rule document.
+    /// Published to /api/status.rules and read by neither console.
+    uint64_t rules_recoveries = 0;
+            /// P275: "persistence is PAUSED" is a distinct state from "a write
+            /// failed". A blocked store never attempts a write, so its failure
+            /// counter stays 0 while nothing on disk reflects the in-memory
+            /// state - and a restart silently loses it. Both consoles must say
+            /// so. The Web console has read these three since batch85/86
+            /// (`persistence_paused` / `persist_blocked`); the native side had
+            /// no field to read, so a paused store looked healthy there.
+            bool dhcp_persist_paused = false;
+            bool dhcp6_persist_paused = false;
+            bool rules_persist_paused = false;
             Counters counters;
 
             vgww::runtime::Dataplane::Throughput throughput;
@@ -196,12 +250,19 @@ namespace vgww {
             /// the bridge is at capacity and older devices keep losing their
             /// port mapping (their traffic floods until they speak again).
             uint64_t bridge_mac_evictions = 0;
+            /// P210: frames the bridge decided to forward but could NOT put on
+            /// the peer adapter (send failure, or the control queue over its
+            /// cap). Non-zero means bridged traffic was lost while the bridge
+            /// still reported running.
+            uint64_t bridge_dropped_frames = 0;
             /// batch34i: neighbour learns refused by the flood guard. While
             /// saturated, new devices cannot resolve at all.
             uint64_t neighbor_rejections = 0;
             /// batch34j: capacity-boundary faults that used to be silent.
             uint64_t dhcp_rate_limit_resets = 0;
             uint64_t dhcp6_rate_limit_resets = 0;
+            /// P211: DHCPv6 frames refused by the per-DUID anti-storm budget.
+            uint64_t dhcp6_rate_limited_frames = 0;
             uint64_t udp_flow_evictions = 0;
         };
 

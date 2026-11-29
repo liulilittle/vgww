@@ -117,6 +117,8 @@ namespace vgww {
                 out.rx_frames = stats.rx_frames.load(std::memory_order_relaxed);
                 out.rx_dropped =
                     stats.rx_dropped.load(std::memory_order_relaxed);
+                out.policy_dropped =
+                    stats.policy_dropped.load(std::memory_order_relaxed);
                 out.tx_frames = stats.tx_frames.load(std::memory_order_relaxed);
                 out.arp_replies =
                     stats.arp_replies.load(std::memory_order_relaxed);
@@ -147,6 +149,12 @@ namespace vgww {
                 // P145-D: see Counters::icmp_too_big.
                 out.icmp_too_big =
                     stats.icmp_too_big.load(std::memory_order_relaxed);
+                out.tcp_accept_rejected =
+                    stats.tcp_accept_rejected.load(std::memory_order_relaxed);
+                out.tcp_dial_failed =
+                    stats.tcp_dial_failed.load(std::memory_order_relaxed);
+                out.icmp_reply_build_failed =
+                    stats.icmp_reply_build_failed.load(std::memory_order_relaxed);
             }
 
             // --- command bodies (validation first, then mutate) -----------
@@ -992,8 +1000,22 @@ namespace vgww {
             view.dhcp6_lease_s = config_.ipv6.dhcpv6.lease_seconds;
             view.perf_workers = config_.perf.workers;
             view.perf_max_conns = config_.perf.max_conns;
-            view.perf_dial_timeout_ms = config_.perf.dial_timeout_ms;
+                view.perf_dial_timeout_ms = config_.perf.dial_timeout_ms;
+                // P237: the remaining perf knobs reach the native settings rows.
+                view.perf_rx_batch = config_.perf.rx_batch;
+                view.perf_udp_flow_cap = config_.perf.udp_flow_cap;
+                view.perf_ring_capacity = config_.perf.ring_capacity;
+                view.perf_rx_poll_ms = config_.perf.rx_poll_ms;
+                view.perf_rx_flush_eager = config_.perf.rx_flush_eager;
             view.web_port = config_.web.port;
+            view.pm_max_relays = config_.portmap.max_relays;
+            view.pm_max_relays_per_rule =
+                config_.portmap.max_relays_per_rule;
+            view.pm_idle_timeout_s = config_.portmap.idle_timeout_s;
+            view.pm_max_relays = config_.portmap.max_relays;
+            view.pm_max_relays_per_rule =
+                config_.portmap.max_relays_per_rule;
+            view.pm_idle_timeout_s = config_.portmap.idle_timeout_s;
             view.web_bind = flags_.web_bind;
             view.web_enabled =
                 flags_.web_enabled_live != nullptr
@@ -1043,8 +1065,6 @@ namespace vgww {
                 std::chrono::duration_cast<std::chrono::seconds>(
                     snapshot->published_at - started_)
                     .count());
-            snapshot->dhcp_active = dataplane_.DhcpActive();
-            snapshot->dhcp6_active = dataplane_.Dhcp6Active();
             // batch33z: surface the two DHCPv4 faults the counters already
             // tracked but nothing displayed.
             snapshot->dhcp_pool_exhausted =
@@ -1064,12 +1084,24 @@ namespace vgww {
             snapshot->dhcp_leases_corrupt = dataplane_.DhcpLeaseFileCorrupt();
             snapshot->dhcp6_leases_corrupt =
                 dataplane_.Dhcp6LeaseFileCorrupt();
+            // P275: a PAUSED store writes nothing, so its failure counter can
+            // stay zero while the in-memory state is already unsavable. The Web
+            // console tests these flags directly; without them the native
+            // consoles reported a paused store as healthy.
+            snapshot->dhcp_persist_paused = dataplane_.DhcpPersistBlocked();
+            snapshot->dhcp6_persist_paused = dataplane_.Dhcp6PersistBlocked();
+            snapshot->rules_persist_paused =
+                vgww::web::RuleStore::Instance().PersistBlocked();
             snapshot->dhcp_parse_rejected = dataplane_.DhcpParseRejectedCount();
             snapshot->dhcp6_parse_rejected =
                 dataplane_.Dhcp6ParseRejectedCount();
             snapshot->console_dropped = console_log::DroppedLineCount();
+            // P265: the runtime half of the DHCP state. `dhcp_enabled` above is
+            // the config checkbox; these two say whether a server object
+            // actually exists (dataplane.cpp:1216 gates it on mode == kMain).
+            snapshot->dhcp_active = dataplane_.DhcpActive();
+            snapshot->dhcp6_active = dataplane_.Dhcp6Active();
             LoadCounters(dataplane_.GetStats(), snapshot->counters);
-            snapshot->rules_rev = web::RuleStore::Instance().Rev();
             // batch115: rule write failures used to be stderr-only; carry the
             // counter so the firewall page can warn before a restart loses
             // in-memory changes.
@@ -1077,6 +1109,8 @@ namespace vgww {
                 web::RuleStore::Instance().PersistFailureCount();
             snapshot->rules_discarded =
                 web::RuleStore::Instance().DiscardedOnLastLoad();
+            snapshot->rules_recoveries =
+                web::RuleStore::Instance().RecoveryCount();
             snapshot->throughput = dataplane_.ThroughputBps();
             snapshot->system = dataplane_.GetSystem();
             snapshot->clients = dataplane_.ClientRates();
@@ -1094,10 +1128,18 @@ namespace vgww {
             snapshot->bridge_error = dataplane_.GetBridgeError();
             snapshot->bridge_mac_count = dataplane_.GetBridgeMacCount();
             snapshot->bridge_mac_evictions = dataplane_.GetBridgeMacEvictions();
+            snapshot->bridge_dropped_frames =
+                dataplane_.GetBridgeDroppedFrames();
+            snapshot->counters.udp_relay_send_failures =
+                dataplane_.UdpRelaySendFailures();
+            snapshot->counters.icmp_relay_send_failures =
+                dataplane_.IcmpRelaySendFailures();
             snapshot->neighbor_rejections = dataplane_.GetNeighborRejections();
             snapshot->dhcp_rate_limit_resets = dataplane_.DhcpRateLimitResets();
             snapshot->dhcp6_rate_limit_resets =
                 dataplane_.Dhcp6RateLimitResets();
+            snapshot->dhcp6_rate_limited_frames =
+                dataplane_.Dhcp6RateLimitedFrames();
             snapshot->udp_flow_evictions = dataplane_.UdpFlowEvictions();
             return snapshot;
         }

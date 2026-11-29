@@ -37,7 +37,16 @@ jobs:
           $gates = @(
             "js-syntax", "i18n", "web-a11y", "html-safety", "api-contract",
             "web-css", "web-logic", "native-i18n", "source-hygiene",
-            "gates-selftest"
+            "gates-selftest", "web-contrast", "ci-gate-coverage", "snapshot-consumption",
+            "stats-surface-coverage",
+            "dashboard-parity",
+            "memory-integrity",
+            "config-surface-parity",
+            "limits-liveness",
+            "portmap-status-parity",
+            "persistence-paused-parity",
+            "route-key-consumption",
+            "web-logic-runner-guards"
           )
           $failed = @()
           foreach ($gate in $gates) {

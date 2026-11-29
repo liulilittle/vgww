@@ -349,6 +349,36 @@ namespace vgww {
             std::vector<std::unique_ptr<dsp::SpscRing<RxItem>>> rx_rings;
             std::vector<std::unique_ptr<dsp::SpscRing<TxFrame>>> tx_rings;
 
+            // P203: per-worker idle TxFrame pool. Every frame pushed on a TX
+            // ring is built by its worker and drained (then released) by the
+            // single RX/TX thread, so each frame crosses between exactly those
+            // two threads once. Instead of allocating a fresh std::vector per
+            // frame, the worker takes an idle frame with its capacity already
+            // reserved and the RX/TX thread returns it after the batch has
+            // been copied into the driver batch. A vector's move keeps its
+            // capacity, so the pool reuses the same heap block instead of
+            // paying one allocation + one free per frame (memory.md:97).
+            // Bounded by the ring depth: a worker pushes at most one frame per
+            // ring slot, and every popped frame is recycled, so no more than
+            // ring_capacity frames can be outstanding per worker.
+            struct TxFramePool {
+                std::vector<TxFrame> idle;
+                std::mutex mutex;
+
+                TxFramePool() = default;
+                // A vector resize needs the move, and the mutex makes the
+                // copy deleted: move the buffers and leave the source empty.
+                TxFramePool(TxFramePool&& other) noexcept {
+                    std::lock_guard<std::mutex> lock(other.mutex);
+                    idle.swap(other.idle);
+                }
+                TxFramePool& operator=(TxFramePool&&) = delete;
+                TxFramePool(const TxFramePool&) = delete;
+                TxFramePool& operator=(const TxFramePool&) = delete;
+            };
+            std::vector<TxFramePool> tx_pools;
+            std::atomic<uint64_t> tx_pool_hits_{0};
+
             // Per-worker upstream I/O: each worker owns one io_context so
             // relay socket completions fire on the flow's own thread.
             std::vector<std::unique_ptr<asio::io_context>> io_contexts;
@@ -1023,6 +1053,13 @@ namespace vgww {
                 // single allocation failure left a running bridge thread and an
                 // open rx_event behind, and StateIsEmpty() then refused every
                 // later Start for the life of the process.
+                // P203: one idle-frame pool per worker, sized to the ring depth
+                // so a worker can never need more buffers than it can have
+                // outstanding frames. Filled lazily on first use; the mutex is
+                // only touched when the pool is actually reused.
+                tx_pools.clear();
+                tx_pools.resize(worker_count);
+                tx_pool_hits_.store(0, std::memory_order_relaxed);
                 for (uint32_t i = 0; i < worker_count; ++i) {
                     rx_rings.push_back(
                         dsp::SpscRing<RxItem>::Create(config.perf.ring_capacity));
@@ -1141,6 +1178,10 @@ namespace vgww {
                         // above sizes pending_accepts for exactly this bound.
                         if (pending_accepts[idx].size() >=
                             Dataplane::kMaxPendingAccepts) {
+                            // P206: the refusal is by design, but it must be
+                            // visible - a saturated backlog would otherwise be
+                            // indistinguishable from an idle plane.
+                            ++stats->tcp_accept_rejected;
                             flow->Close();
                             return;
                         }
@@ -1490,6 +1531,12 @@ namespace vgww {
                     registry_mutexes.clear();
                     rx_rings.clear();
                     tx_rings.clear();
+                    // P203: the pools hold the recycled frame buffers; they must
+                    // be freed AFTER the rings (a ring destructor still runs the
+                    // destructors of any frames left inside it) and before the
+                    // next Start re-creates them.
+                    tx_pools.clear();
+                    tx_pool_hits_.store(0, std::memory_order_relaxed);
                     worker_events.clear();
                     portmap_send_queue_.reset();
                     worker_count = 0;
@@ -1529,6 +1576,7 @@ namespace vgww {
             /// so a Stop->Start cycle can never append onto stale state (H3).
             bool StateIsEmpty() const noexcept {
                 return rx_rings.empty() && tx_rings.empty() &&
+                       tx_pools.empty() &&
                        io_contexts.empty() && udp_tables.empty() &&
                        icmp_relays.empty() && relay_registry_.empty() &&
                        relay_index_.empty() && registry_dirty.empty() &&
@@ -2253,7 +2301,8 @@ namespace vgww {
                     proto::BuildArpFrame(req.data(), proto::ArpOperation::kRequest,
                                          config.gateway.mac, config.gateway.ipv4,
                                          net::kBroadcastMac, probe_ip);
-                    TxFrame frame(req.begin(), req.end());
+                    TxFrame frame = AcquireTxFrame(t_worker_index);
+                    frame.assign(req.begin(), req.end());
                     if (!tx_rings[t_worker_index]->Push(std::move(frame))) {
                         ++stats->rx_dropped;  // ring full: probe dropped
                     }
@@ -2275,7 +2324,8 @@ namespace vgww {
                 std::vector<uint8_t> ns;
                 proto::BuildNeighborSolicitationFrame(
                     dst_ip.bytes.data(), config.gateway.mac, ll.data(), ns);
-                TxFrame frame(std::move(ns));
+                TxFrame frame = AcquireTxFrame(t_worker_index);
+                frame.assign(ns.begin(), ns.end());
                 if (!tx_rings[t_worker_index]->Push(std::move(frame))) {
                     ++stats->rx_dropped;  // ring full: probe dropped
                 }
@@ -2287,6 +2337,38 @@ namespace vgww {
                 } catch (...) {
                     ++stats->rx_dropped;  // probe dropped: the next miss retries
                 }
+            }
+
+            /// P203: takes a frame buffer for `index`'s TX ring. A pooled
+            /// frame keeps its heap block across frames (the builders assign /
+            /// resize the whole contents, so a stale buffer is never read). The
+            /// caller is the ring's producer; ownership returns to this pool
+            /// via RecycleTxFrame after the RX/TX thread has consumed it.
+            /// Runs on the worker thread; `index` is validated by the caller.
+            TxFrame AcquireTxFrame(uint32_t index) {
+                TxFrame frame;
+                if (index < tx_pools.size()) {
+                    std::lock_guard<std::mutex> lock(tx_pools[index].mutex);
+                    if (!tx_pools[index].idle.empty()) {
+                        TxFrame& pooled = tx_pools[index].idle.back();
+                        frame.swap(pooled);
+                        tx_pools[index].idle.pop_back();
+                        tx_pool_hits_.fetch_add(1, std::memory_order_relaxed);
+                    }
+                }
+                return frame;
+            }
+
+            /// P203: returns a consumed frame to its worker's idle pool. The
+            /// frame was pushed by worker `index` and popped by the RX/TX
+            /// thread; the move preserves its capacity so the next frame on
+            /// that worker reuses the same block.
+            void RecycleTxFrame(uint32_t index, TxFrame&& frame) {
+                if (index >= tx_pools.size()) {
+                    return;
+                }
+                std::lock_guard<std::mutex> lock(tx_pools[index].mutex);
+                tx_pools[index].idle.push_back(std::move(frame));
             }
 
             /// Builds a full Ethernet frame around a stack-emitted IP packet
@@ -2320,12 +2402,13 @@ namespace vgww {
                     return true;  // drop: TCP retransmits once ARP resolves
                 }
 
-                TxFrame frame(net::kEthernetHeaderLen + packet.len);
+                TxFrame frame = AcquireTxFrame(t_worker_index);
+                frame.resize(net::kEthernetHeaderLen + packet.len);
                 net::BuildEthHeader(frame.data(), entry->mac, config.gateway.mac,
                                     packet.eth_type);
                 std::memcpy(frame.data() + net::kEthernetHeaderLen, ip, packet.len);
 
-                if (tx_rings[t_worker_index]->Push(TxFrame(std::move(frame)))) {
+                if (tx_rings[t_worker_index]->Push(std::move(frame))) {
                     ++stats->tx_frames;
                 } else {
                     ++stats->rx_dropped;  // ring full: frame vanished uncounted
@@ -2518,6 +2601,14 @@ namespace vgww {
                                 }
                                 AppendDown(*egress, frame.data(), frame.size());
                             }
+                            // P203: every popped frame's contents have been
+                            // copied into a PortBatch (AppendDown) or dropped
+                            // (rate-limited), so the buffer goes back to the
+                            // worker that produced it. The move keeps the
+                            // vector's capacity for the next frame.
+                            for (size_t b = 0; b < count; ++b) {
+                                RecycleTxFrame(i, std::move(tx_buf[b]));
+                            }
                         }
                     }
                     FlushPortBatch(down.primary, true);
@@ -2643,7 +2734,7 @@ namespace vgww {
                         ib.m_Length = static_cast<DWORD>(len);
                         ++stats->rx_vlan_frames;
                     } else {
-                        ++stats->rx_dropped;  // other VLAN: isolated
+                        ++stats->policy_dropped;  // other VLAN: isolated
                         return;
                     }
                 }
@@ -2753,7 +2844,7 @@ namespace vgww {
                     if (!bans->Empty()) {
                         if (!bans->macs.empty() &&
                             0 != bans->macs.count(view.eth.src)) {
-                            ++stats->rx_dropped;
+                            ++stats->policy_dropped;
                             return;
                         }
                         if (len >= net::kEthernetHeaderLen + 20) {
@@ -2769,7 +2860,7 @@ namespace vgww {
                                     (static_cast<uint32_t>(ip[15]) << 24);
                                 if (!bans->ipv4.empty() &&
                                     0 != bans->ipv4.count(src4)) {
-                                    ++stats->rx_dropped;
+                                    ++stats->policy_dropped;
                                     return;
                                 }
                             } else if (6 == (ip[0] >> 4) &&
@@ -2778,7 +2869,7 @@ namespace vgww {
                                     const auto v6src =
                                         net::IpAddress::FromV6(ip + 8);
                                     if (0 != bans->ipv6.count(v6src)) {
-                                        ++stats->rx_dropped;
+                                        ++stats->policy_dropped;
                                         return;
                                     }
                                 }
@@ -3453,13 +3544,17 @@ namespace vgww {
                 // (RelayEchoReplyToClient): it takes the ICMP segment length
                 // from the IP total length, so the driver's Ethernet padding
                 // is never forwarded to the client as ICMP payload.
-                std::vector<uint8_t> frame;
+                TxFrame frame = AcquireTxFrame(index);
                 if (!proto::RelayEchoReplyToClient(
                         pkt, len, client_wire.data(), config.gateway.mac,
                         entry.client_mac, entry.original_id, frame)) {
+                    // The tag was already consumed above: this reply WAS ours
+                    // and now cannot reach the client. Count it - otherwise a
+                    // client ping is lost with no trace and no retry.
+                    ++stats->icmp_reply_build_failed;
                     return;  // malformed or not a reply
                 }
-                if (tx_rings[index]->Push(TxFrame(std::move(frame)))) {
+                if (tx_rings[index]->Push(std::move(frame))) {
                     ++stats->tx_frames;
                 } else {
                     ++stats->rx_dropped;  // ring full: reply vanished uncounted
@@ -3505,7 +3600,7 @@ namespace vgww {
                 if (!relay->on_remote_data) {
                     relay->on_remote_data =
                         [this, index, key](const uint8_t* payload, size_t plen) {
-                            TxFrame frame;
+                            TxFrame frame = AcquireTxFrame(index);
                             auto snap = neighbors.Snapshot();
                             const tables::NeighborEntry* entry =
                                 snap->Find(key.client_ip);
@@ -3519,7 +3614,7 @@ namespace vgww {
                                 key.remote_ip.bytes.data(), key.remote_port,
                                 key.client_ip.bytes.data(), key.client_port, payload,
                                 plen);
-                            if (tx_rings[index]->Push(TxFrame(std::move(frame)))) {
+                            if (tx_rings[index]->Push(std::move(frame))) {
                                 ++stats->tx_frames;
                             } else {
                                 ++stats->rx_dropped;  // ring full: reply vanished
@@ -3598,7 +3693,7 @@ namespace vgww {
                 if (!relay->on_remote_data) {
                     relay->on_remote_data =
                         [this, index, key](const uint8_t* payload, size_t plen) {
-                            TxFrame frame;
+                            TxFrame frame = AcquireTxFrame(index);
                             auto snap = neighbors.Snapshot();
                             const tables::NeighborEntry* entry =
                                 snap->Find(key.client_ip);
@@ -3625,7 +3720,7 @@ namespace vgww {
                                     key.client_ip.bytes.data(), key.client_port,
                                     payload, plen);
                             }
-                            if (tx_rings[index]->Push(TxFrame(std::move(frame)))) {
+                            if (tx_rings[index]->Push(std::move(frame))) {
                                 ++stats->tx_frames;
                             } else {
                                 ++stats->rx_dropped;  // ring full: reply vanished
@@ -3789,6 +3884,7 @@ namespace vgww {
                                     }
                                     timer->cancel();
                                     if (err) {
+                                        ++stats->tcp_dial_failed;
                                         QueueTeardown(index, flow->ConnId(),
                                                       false);  // RST client
                                         return;
@@ -3877,6 +3973,16 @@ namespace vgww {
                                               return true;
                                           }),
                            list.end());
+            }
+
+            /// P206 test seam: sum of every worker's pending-accept depth.
+            size_t PendingAcceptDepthForTest() {
+                size_t total = 0;
+                for (std::size_t i = 0; i < pending_accepts.size(); ++i) {
+                    std::lock_guard<std::mutex> lock(accept_mutexes[i]);
+                    total += pending_accepts[i].size();
+                }
+                return total;
             }
 
             /// batch311 diagnostics: total conn_id -> relay index entries.
@@ -4337,6 +4443,13 @@ namespace vgww {
             return impl_->bridge_table_.Size();
         }
 
+        uint64_t Dataplane::GetBridgeDroppedFrames() const {
+            if (!impl_) {
+                return 0;
+            }
+            return impl_->bridge_dropped_.load(std::memory_order_relaxed);
+        }
+
         uint64_t Dataplane::GetNeighborRejections() const {
             if (!impl_) {
                 return 0;
@@ -4485,11 +4598,23 @@ namespace vgww {
             return batch.items.size();
         }
 
+        uint64_t Dataplane::TxFramePoolHitsForTest() const noexcept {
+            return impl_ ? impl_->tx_pool_hits_.load(std::memory_order_relaxed)
+                         : 0;
+        }
+
         size_t Dataplane::PendingAcceptReserveForTest() const noexcept {
             if (!impl_) {
                 return 0;
             }
             return impl_->PendingAcceptReserveForTest();
+        }
+
+        size_t Dataplane::PendingAcceptDepthForTest() {
+            if (!impl_) {
+                return 0;
+            }
+            return impl_->PendingAcceptDepthForTest();
         }
 
         void Dataplane::SetIcmpRelayPoolExhaustedForTest(bool exhausted) {
@@ -4756,6 +4881,18 @@ namespace vgww {
             out.rearm_errors = s.rearm_errors.load(std::memory_order_relaxed);
             out.escaped_handler_errors =
                 s.escaped_handler_errors.load(std::memory_order_relaxed);
+            // P209: the two capacity refusals. See PortmapStats.
+            out.relay_cap_refused =
+                s.relay_cap_refused.load(std::memory_order_relaxed);
+            out.rule_cap_refused =
+                s.rule_cap_refused.load(std::memory_order_relaxed);
+            // P257: the two runtime numbers that were maintained but never
+            // published. `live_relays` is the only way to tell "3 rules exist"
+            // from "3 connections are forwarding"; `idle_reaped` shows clients
+            // opening mappings and abandoning them.
+            out.live_relays = static_cast<uint64_t>(mgr.RelayCountForTest());
+            out.idle_reaped =
+                s.idle_reaped.load(std::memory_order_relaxed);
             out.failed_ports = mgr.FailedPorts();
             return out;
         }
@@ -4845,6 +4982,22 @@ namespace vgww {
             }
         }
 
+        uint64_t Dataplane::Dhcp6RateLimitedFrames() const noexcept {
+            if (!impl_) {
+                return 0;
+            }
+            try {
+                std::shared_lock<std::shared_mutex> life_lock(
+                    impl_->dhcp_lifecycle_mu_);
+                if (!impl_->dhcp6_) {
+                    return 0;
+                }
+                return impl_->dhcp6_->RateLimitedFrames();
+            } catch (...) {
+                return 0;
+            }
+        }
+
         uint64_t Dataplane::RuleSnapshotRefreshCount() const noexcept {
             if (!impl_) {
                 return 0;
@@ -4896,8 +5049,37 @@ namespace vgww {
             return total;
         }
 
-        uint64_t Dataplane::DhcpPersistFailureCount() const noexcept {
+        uint64_t Dataplane::UdpRelaySendFailures() const {
             if (!impl_) {
+                return 0;
+            }
+            std::shared_lock<std::shared_mutex> life_lock(
+                impl_->dhcp_lifecycle_mu_);
+            uint64_t total = 0;
+            for (const auto& table : impl_->udp_tables) {
+                if (table) {
+                    total += table->SendFailures();
+                }
+            }
+            return total;
+        }
+
+        uint64_t Dataplane::IcmpRelaySendFailures() const {
+            if (!impl_) {
+                return 0;
+            }
+            std::shared_lock<std::shared_mutex> life_lock(
+                impl_->dhcp_lifecycle_mu_);
+            uint64_t total = 0;
+            for (const auto& relay : impl_->icmp_relays) {
+                if (relay) {
+                    total += relay->SendFailures();
+                }
+            }
+            return total;
+        }
+
+        uint64_t Dataplane::DhcpPersistFailureCount() const noexcept {            if (!impl_) {
                 return 0;
             }
             try {

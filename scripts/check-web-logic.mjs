@@ -18,8 +18,10 @@
 //
 // Usage: node scripts/check-web-logic.mjs <repo-root>
 // Exit:  0 = OK, 1 = FAIL (or unreadable input).
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
 const NAME = 'web_logic';
@@ -39,6 +41,344 @@ const root = process.argv[2];
 if (!root) {
   console.error(`FAIL ${NAME}: missing <repo-root> argument (usage: node scripts/check-web-logic.mjs <repo-root>)`);
   process.exit(1);
+}
+
+function replaceExactlyOnce(source, before, after, label) {
+  const first = source.indexOf(before);
+  if (first < 0 || source.indexOf(before, first + before.length) >= 0) {
+    throw new Error(`${label}: expected one source anchor, found ${first < 0 ? 0 : 'multiple'}`);
+  }
+  return source.slice(0, first) + after + source.slice(first + before.length);
+}
+
+function p278Mutations() {
+  return [
+    {
+      id: 'tip_empty',
+      expectedFailures: [
+        'the drops tile names its six sources, not one of them',
+        'P278 drops total and tooltip use the bridge API source and exact source labels',
+        'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        'tip: dashboardTooltip("dash.drops.tip", dropTotal, dropParts) },',
+        'tip: "" },', 'empty drops tooltip'),
+    },
+    {
+      id: 'neighbor_wrong_path',
+      expectedFailures: [
+        'the Web console counts every loss source the native UI sums',
+        'the Web console has a separate limits-and-faults tile matching the native set',
+        'the drops tile names its six sources, not one of them',
+        'P278 drops total and tooltip use the bridge API source and exact source labels',
+        'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        '{ path: "bridge.neighbor_rejections", slot: 5 }',
+        '{ path: "neighbor_rejections", slot: 5 }', 'neighbor counter path'),
+    },
+    {
+      id: 'source_slots_swapped',
+      expectedFailures: [
+        'P278 drops total and tooltip use the bridge API source and exact source labels',
+        'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+      ],
+      mutate: (source) => replaceExactlyOnce(
+        replaceExactlyOnce(source,
+          '{ path: "bridge.neighbor_rejections", slot: 5 }',
+          '{ path: "bridge.neighbor_rejections", slot: 6 }', 'neighbor slot'),
+        '{ path: "udp_flow_evictions", slot: 6 }',
+        '{ path: "udp_flow_evictions", slot: 5 }', 'UDP slot'),
+    },
+    {
+      id: 'total_constant',
+      expectedFailures: [
+        'the drops tile counts only the loss family; accept refusals move to faults',
+        'the Web console counts every loss source the native UI sums',
+        'the Web console has a separate limits-and-faults tile matching the native set',
+        'P278 drops total and tooltip use the bridge API source and exact source labels',
+        'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+        'every dashboard counter uses the same number formatting',
+        'a missing counter shows a number, never the word undefined',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        'const dropTotal = dashboardTotal(dropParts);',
+        'const dropTotal = "1";', 'drops total'),
+    },
+    {
+      id: 'numeric_string_concatenation',
+      expectedFailures: [
+        'the drops tile counts only the loss family; accept refusals move to faults',
+        'the Web console counts every loss source the native UI sums',
+        'the Web console faults tile matches the native faults total',
+        'the Web console has a separate limits-and-faults tile matching the native set',
+        'the faults tile exposes the same twelve-source breakdown as the native',
+        'P278 drops total and tooltip use the bridge API source and exact source labels',
+        'P278 faults total and tooltip use the same twelve named sources',
+        'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+        'P278 preserves quoted unsafe uint64 fault sources in both total and tooltip',
+        'every dashboard counter uses the same number formatting',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        'return parts.reduce((total, part) => addDashboardCounters(total, part.value), "0");',
+        'return parts.reduce((total, part) => total + part.value, "0");', 'decimal sum'),
+    },
+    {
+      id: 'unsafe_parse_rounding',
+      expectedFailures: [
+        'P278 preserves a quoted unsafe uint64 counter through the real status API parser',
+        'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+        'P278 preserves quoted unsafe uint64 fault sources in both total and tooltip',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        'JSON.parse(quoteUnsafeIntegers(bodyText))',
+        'JSON.parse(bodyText)', 'unsafe integer parser'),
+    },
+    {
+      id: 'malformed_counter_stale',
+      expectedFailures: [
+        'P278 malformed counter refresh replaces stale dashboard cards',
+      ],
+      mutate: (source) => replaceExactlyOnce(
+        replaceExactlyOnce(source,
+          'if (!/^\\d+$/.test(text)) throw new Error("err.network");',
+          'if (!/^\\d+$/.test(text)) throw new Error("err.counter");', 'counter validation'),
+        'if (!statusReady) {',
+        'if (!statusReady && e.message !== "err.counter") {', 'counter error render'),
+    },
+    {
+      id: 'http_error_stale',
+      expectedFailures: [
+        'P278 HTTP error refresh replaces stale dashboard cards',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        'if (!statusReady) {',
+        'if (!statusReady && e.message !== "err.offline") {', 'HTTP error render'),
+    },
+    {
+      id: 'refresh_stale_cards',
+      expectedFailures: [
+        'P278 HTTP error refresh replaces stale dashboard cards',
+        'P278 malformed JSON refresh replaces stale dashboard cards',
+        'P278 malformed counter refresh replaces stale dashboard cards',
+      ],
+      mutate: (source) => replaceExactlyOnce(source,
+        'if (!statusReady) {',
+        'if (!statusReady && false) {', 'refresh stale-card repaint'),
+    },
+  ];
+}
+
+async function runWebLogicOnceInWorker(repoRoot, runnerPath) {
+  const source = readFileSync(runnerPath, 'utf8');
+  const marker = 'const NAME =';
+  const bodyStart = source.indexOf(marker);
+  if (bodyStart < 0) throw new Error('worker: web_logic source marker moved');
+  const sourceBody = `(async () => {
+${source.slice(bodyStart).replace('const root = process.argv[2];', `const root = ${JSON.stringify(repoRoot)};`)}
+})()`.replaceAll(
+    'new URL(import.meta.url)',
+    `new URL(${JSON.stringify(pathToFileURL(runnerPath).href)})`,
+  ).replaceAll(
+    "if (process.argv.includes('--p278-mutations')) {",
+    "if (false && process.argv.includes('--p278-mutations')) {",
+  ).replaceAll(
+    "if (process.argv.includes('--p278-worker')) {",
+    "if (false && process.argv.includes('--p278-worker')) {",
+  );
+  const output = [];
+  const unhandledRejectionListeners = [];
+  const workerProcess = {
+    argv: { 2: repoRoot, includes: () => false },
+    execPath: process.execPath,
+    exitCode: 0,
+    on(type, listener) {
+      if (type === 'unhandledRejection') {
+        process.on(type, listener);
+        unhandledRejectionListeners.push(listener);
+      }
+      return this;
+    },
+    removeListener(type, listener) {
+      if (type === 'unhandledRejection') process.removeListener(type, listener);
+      return this;
+    },
+    exit(code) {
+      const error = new Error(`web_logic exited ${code}`);
+      error.__webLogicExitCode = code;
+      throw error;
+    },
+  };
+  const workerConsole = {
+    log(...args) { output.push(args.join(' ')); },
+    error(...args) { output.push(args.join(' ')); },
+    warn(...args) { output.push(args.join(' ')); },
+  };
+  const context = vm.createContext({
+    console: workerConsole,
+    process: workerProcess,
+    root: repoRoot,
+    vm,
+    readFileSync,
+    mkdtempSync,
+    mkdirSync,
+    rmSync,
+    writeFileSync,
+    tmpdir,
+    join,
+    resolve,
+    pathToFileURL,
+    URL,
+    setImmediate,
+    clearImmediate,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    Buffer,
+  });
+  try {
+    await vm.runInContext(sourceBody, context, { filename: runnerPath });
+    return { code: 0, output: output.join('\n') };
+  } catch (e) {
+    const didExit = e && e.__webLogicExitCode !== undefined;
+    const code = didExit ? e.__webLogicExitCode : 1;
+    if (!didExit) output.push(`FAIL worker: ${e && e.stack ? e.stack : e}`);
+    return { code, output: output.join('\n') };
+  } finally {
+    for (const listener of unhandledRejectionListeners) {
+      workerProcess.removeListener('unhandledRejection', listener);
+    }
+  }
+}
+
+async function runP278MutationWorker(repoRoot, repositoryRoot) {
+  function canonicalRoot(candidate) {
+    let canonical = realpathSync.native(resolve(candidate));
+    if (canonical.startsWith('\\\\?\\UNC\\')) canonical = `\\\\${canonical.slice(8)}`;
+    else if (canonical.startsWith('\\\\?\\')) canonical = canonical.slice(4);
+    return canonical;
+  }
+  function isContained(parent, child) {
+    const rel = relative(parent, child);
+    return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`));
+  }
+  function assertTempRoot(candidate, repository) {
+    let candidateReal;
+    let tempReal;
+    let repositoryReal;
+    try {
+      candidateReal = canonicalRoot(candidate);
+      tempReal = canonicalRoot(tmpdir());
+      repositoryReal = canonicalRoot(repository);
+    } catch (error) {
+      throw new Error(`worker: cannot resolve mutation root ${resolve(candidate)}: ${error.message}`);
+    }
+    if (isContained(repositoryReal, candidateReal)) {
+      throw new Error(`worker: refusing repository root ${candidateReal}`);
+    }
+    if (!isContained(tempReal, candidateReal)) {
+      throw new Error(`worker: refusing non-temporary root ${candidateReal}`);
+    }
+    return candidateReal;
+  }
+  const root = assertTempRoot(repoRoot, repositoryRoot);
+  const productPath = join(root, REL);
+  const product = readFileSync(productPath, 'utf8');
+  const runnerPath = new URL(import.meta.url);
+  const runnerFile = runnerPath.protocol === 'file:' ? runnerPath : pathToFileURL(resolve(process.argv[1]));
+  const mutations = p278Mutations();
+  const failures = [];
+  for (const mutation of mutations) {
+    try {
+      const mutatedProduct = mutation.mutate(product);
+      writeFileSync(productPath, mutatedProduct, 'utf8');
+      const result = await runWebLogicOnceInWorker(root, fileURLToPath(runnerFile));
+      const failureLines = result.output.split(/\r?\n/).filter((line) => line.startsWith('  - '));
+      const expectedFailures = Array.isArray(mutation.expectedFailures)
+        ? mutation.expectedFailures
+        : [];
+      const actualFailures = failureLines.map((line) => {
+        const matchingCases = expectedFailures.filter((name) =>
+          line.startsWith(`  - ${name}:`));
+        return matchingCases.length === 1 ? matchingCases[0] : null;
+      });
+      const expectedIsValid = expectedFailures.length > 0 &&
+        expectedFailures.every((name) => typeof name === 'string' && name.length > 0) &&
+        new Set(expectedFailures).size === expectedFailures.length;
+      const expectedSorted = [...expectedFailures].sort();
+      const actualSorted = [...actualFailures].sort();
+      const killed = result.code === 1 && expectedIsValid &&
+        actualFailures.every((name) => name !== null) &&
+        actualSorted.length === expectedSorted.length &&
+        actualSorted.every((name, index) => name === expectedSorted[index]);
+      if (!killed) failures.push(mutation.id);
+      console.log(`${killed ? 'OK' : 'FAIL'} MUTATION ${mutation.id} EXIT=${result.code} EXPECTED_FAIL=${expectedFailures[0]}`);
+      console.log(`EXPECTED_FAILURES ${mutation.id} ${JSON.stringify(expectedSorted)}`);
+      console.log(`ACTUAL_FAILURES ${mutation.id} ${JSON.stringify(failureLines.map((line) => line.slice(4)))}`);
+      if (!killed) console.log(result.output.trim());
+    } catch (e) {
+      throw e;
+    } finally {
+      writeFileSync(productPath, product, 'utf8');
+    }
+  }
+  if (failures.length) console.error(`FAIL web_logic: P278 worker killed ${mutations.length - failures.length}/${mutations.length}; failed=${failures.join(',')}`);
+  else console.log(`OK web_logic: P278 isolated mutation matrix (${mutations.length}/${mutations.length} killed by named FAIL cases)`);
+  return { failures, total: mutations.length };
+}
+
+function runP278MutationMatrix(repoRoot) {
+  return (async () => {
+  const productPath = join(repoRoot, REL);
+  const product = readFileSync(productPath, 'utf8');
+  const runner = readFileSync(new URL(import.meta.url));
+  const mutations = p278Mutations();
+
+  const tempRoot = mkdtempSync(join(tmpdir(), 'vgww-p278-mutations-'));
+  let failed = false;
+  try {
+    const scriptsDir = join(tempRoot, 'scripts');
+    const wwwDir = join(tempRoot, 'www');
+    mkdirSync(scriptsDir, { recursive: true });
+    mkdirSync(wwwDir, { recursive: true });
+    const runnerPath = join(scriptsDir, 'check-web-logic.mjs');
+    writeFileSync(runnerPath, runner);
+    writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
+    const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
+    const baselineBeforeOk = baselineBefore.code === 0 &&
+      baselineBefore.output.includes('OK web_logic (145 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '145/145 GREEN' : 'FAIL'}`);
+    if (!baselineBeforeOk) {
+      console.error(baselineBefore.output.trim());
+      failed = true;
+    } else {
+  const matrix = await runP278MutationWorker(tempRoot, repoRoot);
+      if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
+      const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
+      const baselineAfterOk = baselineAfter.code === 0 &&
+        baselineAfter.output.includes('OK web_logic (145 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '145/145 GREEN' : 'FAIL'}`);
+      if (!baselineAfterOk) {
+        console.error(baselineAfter.output.trim());
+        failed = true;
+      }
+    }
+  } catch (e) {
+    console.error(`FAIL ${NAME}: P278 isolated mutation matrix could not run: ${e && e.message ? e.message : e}`);
+    failed = true;
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+
+  if (failed) process.exitCode = 1;
+  else console.log(`OK ${NAME}: P278 isolated mutation matrix (${mutations.length}/${mutations.length} killed by named FAIL cases)`);
+  })();
+}
+
+if (process.argv.includes('--p278-mutations')) {
+  await runP278MutationMatrix(resolve(root));
+  process.exit(process.exitCode || 0);
 }
 
 let html;
@@ -1280,6 +1620,89 @@ cases.push(['the bridge page reads a top-level bridge object', async () => {
   eq(nodeFor('#br-up').textContent, '', 'nested upstream must not be shown');
 }]);
 
+cases.push(['the bridge page shows the failure reason the native banner shows', async () => {
+  // P247: when the bridge halts (port vanished / read error) the native UI
+  // swaps its banner text to LocalizeBridgeError(bridge_error) (app.cpp:912-914).
+  // The Web console rendered only the bare state word, so an operator had to
+  // guess WHY forwarding stopped. /api/status.bridge now carries `error`; this
+  // pins the consumer half so the row cannot go back to being unfed.
+  statusPayload.bridge = {
+    enabled: true, upstream: 'eth0', downstream: 'eth1',
+    mac_count: 0, state: 'failed',
+    error: 'bridge port disappeared',
+  };
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-state').textContent, 'failed', 'state row');
+  eq(nodeFor('#br-error').textContent, 'bridge port disappeared',
+     'the failure reason must be shown');
+
+  // Healthy: an empty reason must render blank, never "undefined"/"null".
+  statusPayload.bridge = {
+    enabled: true, upstream: 'eth0', downstream: 'eth1',
+    mac_count: 3, state: 'running', error: '',
+  };
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-error').textContent, '', 'a healthy bridge has no reason');
+}]);
+
+cases.push(['the bridge page shows every diagnostic the native bridge page shows', async () => {
+  // P220: the native bridge page surfaces three counters a bridge operator
+  // needs when traffic stops flowing - frames lost in transit (dropped_frames),
+  // MAC-table evictions and neighbour-table refusals. The Web console's bridge
+  // table stopped at state/enabled/upstream/downstream/mac_count, so the same
+  // outage read differently in the two consoles and these three left no trace.
+  statusPayload.bridge = {
+    enabled: true, upstream: 'eth0', downstream: 'eth1',
+    mac_count: 3, state: 'running',
+    dropped_frames: 7, mac_evictions: 2, neighbor_rejections: 1,
+  };
+  await sandbox.loadBridge();
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  eq(nodeFor('#br-dropped').textContent, fmt(7),
+     'the bridge page must show dropped frames');
+  eq(nodeFor('#br-macev').textContent, fmt(2),
+     'the bridge page must show MAC-table evictions');
+  eq(nodeFor('#br-neighborrej').textContent, fmt(1),
+     'the bridge page must show neighbour-table refusals');
+
+  // Older /api/status without the counters must degrade to blank, never NaN.
+  statusPayload.bridge = {
+    enabled: false, upstream: '', downstream: '',
+    mac_count: 0, state: 'stopped',
+  };
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-dropped').textContent, '', 'no dropped_frames key must stay blank');
+  eq(nodeFor('#br-macev').textContent, '', 'no mac_evictions key must stay blank');
+}]);
+
+cases.push(['the bridge page shows the MAC table capacity the native page shows', async () => {
+  // P234: the native bridge page carries a CONFIGURATION row beside the live
+  // count - "MAC table size" (bridge_page.cpp:87/133, from
+  // config.bridge.mac_table_size). The Web console had only the live entry
+  // count, so an operator could not tell "the table is full" from "the table is
+  // configured small": 3 entries out of 4096 and 3 out of 8 read identically.
+  // /api/config has published bridge.mac_table_size since batch38; /api/status
+  // carried neither it nor any reader.
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  statusPayload.bridge = {
+    enabled: true, upstream: 'eth0', downstream: 'eth1',
+    mac_count: 3, state: 'running', table_size: 8,
+  };
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-tablesize').textContent, fmt(8),
+     'the bridge page must show the configured MAC table capacity');
+
+  // An absent table_size (older /api/status) must stay blank, never NaN.
+  statusPayload.bridge = {
+    enabled: false, upstream: '', downstream: '',
+    mac_count: 0, state: 'stopped',
+  };
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-tablesize').textContent, '',
+     'a missing table_size key must stay blank, got: ' +
+       JSON.stringify(nodeFor('#br-tablesize').textContent));
+}]);
+
 // batch153: the console page is the one page that repaints every 3 s WHILE the
 // operator is looking at it. Assigning textContent replaces the text node, and
 // a replaced node takes the operator's selection with it - so selecting a log
@@ -1313,6 +1736,49 @@ cases.push(['the console is not repainted when the snapshot did not change', asy
   await sandbox.loadConsole();
   eq(out.__writes, afterEmpty, 'the placeholder is not rewritten either');
 }]);
+cases.push(['the console page names the lines the ring buffer evicted', async () => {
+  // P227: batch126 made /api/console report `dropped` because evicted log lines
+  // are a silent loss, and the native console page shows it. The Web console
+  // read only `text`, so an operator looking at a truncated log had no idea it
+  // was truncated.
+  let consoleDropped = 3;
+  const realPayload = payloadFor('/api/console');
+  const originalStub = sandbox.fetch;
+  // Re-stub just this path with the dropped field; other paths unchanged.
+  const prevPayloadFor = null;
+  void prevPayloadFor;
+  const baseFetch = sandbox.fetch;
+  sandbox.fetch = async (p, o) => {
+    const r = await baseFetch(p, o);
+    if (String(p) === '/api/console' && r && typeof r.json === 'function') {
+      return {
+        ok: r.ok, status: r.status,
+        async json() { return { text: consoleText, count: 1, available: true, dropped: consoleDropped }; },
+        async text() { return JSON.stringify({ text: consoleText, dropped: consoleDropped }); },
+      };
+    }
+    return r;
+  };
+  try {
+    consoleText = 'line one';
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadConsole();
+    const hint = nodeFor('#cl-dropped');
+    ok(hint != null, 'the console page must expose a dropped-lines element');
+    const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+    eq(hint.textContent.indexOf(fmt(3)) >= 0, true,
+       'the dropped count must be visible, got: ' + JSON.stringify(hint.textContent));
+
+    consoleDropped = 0;
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadConsole();
+    eq(hint.textContent, '', 'no drops must leave the line blank');
+  } finally {
+    sandbox.fetch = originalStub;
+    void realPayload;
+  }
+}]);
+
 // batch154: the "Devices" table is the one place the Web UI and the native UI
 // show the same data with the same three controls, and the labels promise the
 // same meaning ("all/lan/wan, rate/up/down/activity, asc/desc"). The activity
@@ -1630,7 +2096,14 @@ cases.push(['the dashboard tiles are patched, not rebuilt', async () => {
   const statusCards = nodeFor('#cards');
   const hostCards = nodeFor('#host-cards');
   await sandbox.refreshStatus();
-  eq(statusCards.children.length, 9, 'nine status tiles');
+  // P231: the adapter tile was added to this same list, so the fixed count moved
+  // from 9 to 10. The tile is appended AFTER the counters (before the dataplane
+  // error tile), so index 0 is still the gateway.
+  // P252: ARP and ICMP reply tiles were added (two counters that were published
+  // and rendered nowhere), so the fixed count moved from 11 to 13.
+  // P265: the DHCP runtime tile (dhcp_active / dhcp6_active) was added, so the
+  // fixed count moves from 13 to 14.
+  eq(statusCards.children.length, 14, 'fourteen status tiles (P265: + DHCP runtime state)');
   eq(hostCards.children.length, 7, 'seven host tiles');
 
   const gwCard = statusCards.children[0];
@@ -2877,6 +3350,15 @@ cases.push(['DHCP DNS entries and DHCPv6 pool bounds are checked against the loa
   eq(posts(), before + 1, 'a pool inside the ULA prefix must save');
 
   // Both bounds blank is the documented default range (config.cpp:1207-1208).
+  // P268: "blank" is the FORM spelling of the default, not the WIRE spelling.
+  // The loader reads each present bound with ParseIpv6Address, which rejects
+  // the empty string outright (config.cpp:1101-1103), so a literal "" in the
+  // body is a 400 that names no field - the operator clears both boxes, the
+  // save is refused, and nothing on the page says why. The default range is
+  // spelled with the all-zero address (config.cpp:1349-1354 treats both-zero
+  // as "derive ::1000-::1fff"). Assert the BODY, not just that a POST left:
+  // "a request was sent" stays true when the request is one the server
+  // refuses, which is exactly how this survived.
   await setup();
   before = posts();
   nodeFor('#set-ipv6-enabled').checked = true;
@@ -2887,6 +3369,44 @@ cases.push(['DHCP DNS entries and DHCPv6 pool bounds are checked against the loa
   nodeFor('#set-dhcp6-poolend').value = '';
   await sandbox.saveSettings();
   eq(posts(), before + 1, 'both pool bounds blank is the default range and must save');
+
+  // P268: clearing a pool that WAS set is the case the operator actually hits.
+  // The blank-boxes case above starts from a config with no pool, so the field
+  // is absent and the loop skips it - the empty string never reaches the wire.
+  // A pool that is configured and then cleared DOES reach it, because the key
+  // is present in the loaded config.
+  {
+    resetSettingsForm();
+    configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+    configPayload.ipv6 = {
+      enabled: true,
+      ula_prefix: 'fdaa:0:0::',
+      prefix_len: 64,
+      ra_lifetime_s: 1800,
+      dhcpv6: {
+        enabled: true,
+        pool_start: 'fdaa:0:0::1000',
+        pool_end: 'fdaa:0:0::1fff',
+        lease_seconds: 3600,
+        static_bindings: [],
+      },
+    };
+    await sandbox.loadSettings(true);
+    eq(nodeFor('#set-dhcp6-poolstart').value, 'fdaa:0:0::1000',
+       'the configured pool start must load into its box');
+    nodeFor('#set-dhcp6-poolstart').value = '';
+    nodeFor('#set-dhcp6-poolend').value = '';
+    const beforeClear = posts();
+    await sandbox.saveSettings();
+    eq(posts(), beforeClear + 1,
+       'clearing a configured DHCPv6 pool must save, not be refused on the wire');
+    const cleared = JSON.parse(requests.filter(
+      (r) => r.method === 'POST' && r.path === '/api/config').pop().body);
+    eq(cleared.ipv6.dhcpv6.pool_start, '::',
+       'a cleared pool start must post the zero address');
+    eq(cleared.ipv6.dhcpv6.pool_end, '::',
+       'a cleared pool end must post the zero address');
+  }
 
   // DHCPv6 off: bounds are parsed but the ordering/prefix rules do not run
   // (config.cpp:1209 gates them on the service actually running). A reversed
@@ -3095,7 +3615,8 @@ registerList('#dev-table thead th', ['ip', 'mac', 'up', 'down', 'seen', 'lan']);
 registerList('#pm-table thead th', ['proto', 'wan', 'lan', 'del']);
 registerList('#ban-table thead th', ['kind', 'value', 'unblock']);
 registerList('#rl-table thead th', ['mac', 'up', 'down', 'remove']);
-registerList('#le-v6 thead th', ['duid', 'ip6', 'expires', 'host']);
+registerList('#le-v6 thead th', ['duid', 'ip6', 'expires', 'static', 'host']);
+registerList('#le-table thead th', ['mac', 'ip', 'expires', 'static', 'host']);
 
 // batch165: focus must survive the repaint that follows a delete.
 // The three mutable tables are repainted after every CRUD action. The focused
@@ -3362,7 +3883,7 @@ cases.push(['an omitted DHCP pool is not resurrected as two empty strings', asyn
   configPayload = {
     adapter: 'eth0',
     gateway: { ipv4: '192.168.0.1', mask: '255.255.255.0', mac: '02:00:00:00:00:01' },
-    perf: { workers: 8, max_conns: 4096 },
+  perf: { workers: 8, max_conns: 4096, dial_timeout_ms: 10000 },
     vlan: {},
     mode: 'main',
     web: { port: 8080 },
@@ -3761,6 +4282,553 @@ cases.push(['Copy confirms on success and reports a rejected promise', async () 
      'a browser without the clipboard API must report failure, got: ' + JSON.stringify(texts));
 
   vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+cases.push(['the drops tile counts only the loss family; accept refusals move to faults', async () => {
+  // P207: tcp_accept_rejected is a connection the gateway REFUSED (its accept
+  // backlog hit kMaxPendingAccepts). It is not a policy drop, but it IS a
+  // service loss the operator must see - and before this case the WebUI tile
+  // summed only rx_dropped, so a saturated backlog looked identical to an idle
+  // gateway. The native UI folds it into its "limits and faults" summary; the
+  // WebUI must not silently omit it.
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: { rx_dropped: 5, tcp_accept_rejected: 7 },
+    bridge: {},
+  };
+  await sandbox.refreshStatus();
+  const cards = nodeFor('#cards');
+  const label = vm.runInContext('t("dash.drops")', context);
+  let shown = null;
+  for (const card of cards.children) {
+    if (card.children.length === 2 && card.children[0].textContent === label) {
+      const v = card.children[1];
+      shown = v.children.length ? v.children[0].textContent : null;
+      break;
+    }
+  }
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  eq(shown, fmt(5) + ' ',
+     'the drops tile must count ONLY the loss sources (rx_dropped=5), got: ' +
+        JSON.stringify(shown));
+
+  // Absent key (older build / truncated body) must degrade to rx_dropped alone,
+  // never to undefined and never to NaN.
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: { rx_dropped: 9 },
+    bridge: {},
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.refreshStatus();
+  let shownAlone = null;
+  for (const card of nodeFor('#cards').children) {
+    if (card.children.length === 2 && card.children[0].textContent === label) {
+      const v = card.children[1];
+      shownAlone = v.children.length ? v.children[0].textContent : null;
+      break;
+    }
+  }
+  eq(shownAlone, String(fmt(9)) + ' ',
+     'without tcp_accept_rejected the tile must show rx_dropped alone, got: ' + JSON.stringify(shownAlone));
+}]);
+
+cases.push(['the Web console counts every loss source the native UI sums', async () => {
+  // P208: the native dashboard's "dropped packets" is the SUM of five
+  // sources (rx_dropped, port-map queue overruns, no neighbour entry,
+  // neighbour-table refusals, UDP flow evictions). The Web console summed only
+  // two, so the same outage read a different number in the two consoles and
+  // three real losses left no trace at all. Same family as P207.
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {
+      rx_dropped: 1, tcp_accept_rejected: 2,
+      portmap_send_dropped: 4, mac_misses: 8,
+    },
+    bridge: { neighbor_rejections: 16 },
+    udp_flow_evictions: 32,
+  };
+  await sandbox.refreshStatus();
+  const cards = nodeFor('#cards');
+  const label = vm.runInContext('t("dash.drops")', context);
+  let shown = null;
+  for (const card of cards.children) {
+    if (card.children.length === 2 && card.children[0].textContent === label) {
+      const v = card.children[1];
+      shown = v.children.length ? v.children[0].textContent : null;
+      break;
+    }
+  }
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  // P241: the accept-backlog refusal moved to the faults tile, so the loss
+  // family is 1 + 4 + 8 + 16 + 32 = 61.
+  eq(shown, fmt(61) + ' ',
+     'the drop tile must sum ALL five native-UI loss sources, got: ' +
+       JSON.stringify(shown));
+
+  // A response from an older build (only the original keys) must degrade to
+  // those keys, never to NaN/undefined.
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: { rx_dropped: 5, tcp_accept_rejected: 7 },
+    bridge: {},
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.refreshStatus();
+  let shownOld = null;
+  for (const card of nodeFor('#cards').children) {
+    if (card.children.length === 2 && card.children[0].textContent === label) {
+      const v = card.children[1];
+      shownOld = v.children.length ? v.children[0].textContent : null;
+      break;
+    }
+  }
+  eq(shownOld, fmt(5) + ' ',
+     'older /api/status without the extra counters must keep working on the drops tile, got: ' +
+       JSON.stringify(shownOld));
+}]);
+
+cases.push(['the Web console faults tile matches the native faults total', async () => {
+  // P219/P241: the native dashboard's "limits and faults" is a wider set than
+  // the packet-loss sources. Since P210-A/P212/P215/P216 it also counts
+  // upstream dial failures, failed ICMP reply rebuilds, UDP/ICMP relay send
+  // failures, completion-body errors and worker-thread escapes. P241 split
+  // the WebUI into two tiles; this pins the fault family.
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {
+      tcp_accept_rejected: 2, tcp_dial_failed: 128,
+      icmp_reply_build_failed: 256, udp_relay_send_failures: 512,
+      icmp_relay_send_failures: 1024, handler_errors: 2048,
+      thread_errors: 4096, rate_limited: 8192, icmp_tag_exhausted: 16384,
+      icmp_too_big: 32768, rate_table_dropped: 65536,
+      tx_send_failed_frames: 131072,
+    },
+    bridge: {},
+  };
+  await sandbox.refreshStatus();
+  const label = vm.runInContext('t("dash.faults")', context);
+  let shown = null;
+  for (const card of nodeFor('#cards').children) {
+    if (card.children.length === 2 && card.children[0].textContent === label) {
+      const v = card.children[1];
+      shown = v.children.length ? v.children[0].textContent : null;
+      break;
+    }
+  }
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  // 2+128+256+512+1024+2048+4096+8192+16384+32768+65536+131072 = 262022.
+  eq(shown, fmt(262022) + ' ',
+     'the faults tile must sum every source the native faults total sums, got: ' +
+       JSON.stringify(shown));
+}]);
+cases.push(['the Web console has a separate limits-and-faults tile matching the native set', async () => {
+  // P241: the native dashboard publishes TWO tiles with disjoint sets -
+  // "drops" (packet-loss sources) and "limits and faults" (capacity,
+  // driver, dial and thread failures). The WebUI has ONE tile that folds
+  // both families into `dash.drops`, so a capacity refusal (tag pool
+  // exhausted, driver send failure) reads as a packet loss and a reply the
+  // client never received has no surface of its own.
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {
+      rx_dropped: 1, portmap_send_dropped: 2, mac_misses: 4,
+      tcp_accept_rejected: 8, tcp_dial_failed: 16, icmp_reply_build_failed: 32,
+      handler_errors: 64, thread_errors: 128, udp_relay_send_failures: 256,
+      icmp_relay_send_failures: 512, rate_limited: 1024,
+      icmp_tag_exhausted: 2048, icmp_too_big: 4096,
+      rate_table_dropped: 8192, tx_send_failed_frames: 16384,
+    },
+    bridge: { neighbor_rejections: 32768 }, udp_flow_evictions: 65536,
+  };
+  await sandbox.refreshStatus();
+  const dropLabel = vm.runInContext('t("dash.drops")', context);
+  const faultLabel = vm.runInContext('t("dash.faults")', context);
+  const readTile = (label) => {
+    for (const card of nodeFor('#cards').children) {
+      if (card.children.length === 2 && card.children[0].textContent === label) {
+        const v = card.children[1];
+        return v.children.length ? v.children[0].textContent : null;
+      }
+    }
+    return undefined;
+  };
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  const dropsShown = readTile(dropLabel);
+  const faultsShown = readTile(faultLabel);
+  // Loss family only: 1+2+4 + 32768+65536 = 98311.
+  eq(dropsShown, fmt(98311) + ' ',
+     'the drops tile must count ONLY the loss sources, got: ' +
+       JSON.stringify(dropsShown));
+  // Fault family: 8+16+32+64+128+256+512+1024+2048+4096+8192+16384 = 32752.
+  eq(faultsShown, fmt(32752) + ' ',
+     'a dedicated faults tile must exist and sum the native fault set, got: ' +
+       JSON.stringify(faultsShown));
+}]);
+cases.push(['the drops tile names its six sources, not one of them', async () => {
+  // P278: the drops tile sums six families (rx_dropped, policy_dropped,
+  // portmap_send_dropped, mac_misses, neighbor_rejections,
+  // udp_flow_evictions) but its hint said "rx dropped" - the name of ONE
+  // family. An operator reading "1.2 K rx dropped" concludes every one of
+  // those frames failed to arrive, when most of them were policy refusals
+  // (P263 says those need the OPPOSITE response: check the ban list, do not
+  // raise ring_capacity). The native tile carries a seven-slot breakdown
+  // tooltip; the Web tile carried none, so the only text on screen was the
+  // wrong half-name.
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {
+      rx_dropped: 1, policy_dropped: 2, portmap_send_dropped: 4,
+      mac_misses: 8,
+    },
+    bridge: { neighbor_rejections: 16 }, udp_flow_evictions: 32,
+  };
+  await sandbox.refreshStatus();
+  const label = vm.runInContext('t("dash.drops")', context);
+  let card = null;
+  for (const c of nodeFor('#cards').children) {
+    if (c.children.length === 2 && c.children[0].textContent === label) card = c;
+  }
+  ok(card, 'the dashboard must still render a "' + label + '" tile');
+  const hint = card.children[1].children[1].textContent;
+  // The hint must not name a single family. `dash.rxdrp` is the rx-only name.
+  const rxOnly = vm.runInContext('t("dash.rxdrp")', context);
+  ok(hint !== rxOnly,
+     'the drops tile sums six families but its hint is still the rx-only name ' +
+     JSON.stringify(rxOnly) + ' - an operator reads "rx dropped" and cannot ' +
+     'tell a policy refusal (check the ban list) from ring pressure ' +
+     '(raise ring_capacity); the two need opposite responses');
+  // And the full breakdown must be reachable from the tile: the native tile
+  // exposes all six sources on hover, so the Web tile must too.
+  const tip = card.children[1].attrs.title;
+  ok(typeof tip === 'string' && tip.length > 0,
+     'the drops tile must carry a title breakdown like the native ' +
+     'SetValueTooltip - got ' + JSON.stringify(tip));
+  // Compare WHOLE digit tokens: a substring test would let "1" match "16".
+  const tokens = tip.split(/\D+/).filter((t) => t !== '');
+  for (const want of ['1', '2', '4', '8', '16', '32']) {
+    ok(tokens.includes(want),
+       'the drops breakdown must name every source; ' + want + ' is missing ' +
+       'from ' + JSON.stringify(tip));
+  }
+}]);
+cases.push(['the faults tile exposes the same twelve-source breakdown as the native', async () => {
+  // P272 fixed a native template that carried six %s slots for thirteen
+  // values, silently discarding seven counters. The Web faults tile had no
+  // breakdown at all, so there was nothing to compare - and the same
+  // "total exceeds the sum of the visible parts" reading was available there.
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {
+      rate_limited: 11, icmp_tag_exhausted: 22, icmp_too_big: 33,
+      rate_table_dropped: 44, tx_send_failed_frames: 55,
+      tcp_accept_rejected: 66, tcp_dial_failed: 77,
+      icmp_reply_build_failed: 88, handler_errors: 99,
+      thread_errors: 111, udp_relay_send_failures: 222,
+      icmp_relay_send_failures: 333,
+    },
+    bridge: {},
+  };
+  await sandbox.refreshStatus();
+  const label = vm.runInContext('t("dash.faults")', context);
+  let card = null;
+  for (const c of nodeFor('#cards').children) {
+    if (c.children.length === 2 && c.children[0].textContent === label) card = c;
+  }
+  ok(card, 'the dashboard must still render a "' + label + '" tile');
+  const tip = card.children[1].attrs.title;
+  ok(typeof tip === 'string' && tip.length > 0,
+     'the faults tile must carry a title breakdown like the native ' +
+     'SetValueTooltip - got ' + JSON.stringify(tip));
+  // Every value stays below 1000, so fmt() renders plain digits and each
+  // source is one whole token - "111" and "11" stay distinguishable.
+  const tokens = tip.split(/\D+/).filter((t) => t !== '');
+  for (const want of ['11', '22', '33', '44', '55', '66', '77', '88', '99',
+                      '111', '222', '333']) {
+    ok(tokens.includes(want),
+       'the faults breakdown must name every source; ' + want + ' is missing ' +
+       'from ' + JSON.stringify(tip));
+  }
+}]);
+
+cases.push(['P278 drops total and tooltip use the bridge API source and exact source labels', async () => {
+  const priorLang = vm.runInContext('currentLang', context);
+  vm.runInContext('currentLang = "en";', context);
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    const counts = {
+      rx_dropped: 5,
+      policy_dropped: 7,
+      portmap_send_dropped: 11,
+      mac_misses: 13,
+      neighbor_rejections: 17,
+      udp_flow_evictions: 19,
+    };
+    const realFetch = sandbox.fetch;
+    const rawStatus = JSON.stringify({
+      gateway: { ip: '192.0.2.1', ipv6: '' },
+      stats: {
+        rx_dropped: counts.rx_dropped,
+        policy_dropped: counts.policy_dropped,
+        portmap_send_dropped: counts.portmap_send_dropped,
+        mac_misses: counts.mac_misses,
+      },
+      bridge: { neighbor_rejections: String(counts.neighbor_rejections) },
+      udp_flow_evictions: counts.udp_flow_evictions,
+    });
+    sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+      ? rawTextResponse(rawStatus, 200)
+      : realFetch(path, opts);
+    try {
+      await sandbox.refreshStatus();
+    } finally {
+      sandbox.fetch = realFetch;
+    }
+
+    const label = vm.runInContext('t("dash.drops")', context);
+    const card = nodeFor('#cards').children.find((c) =>
+      c.children.length === 2 && c.children[0].textContent === label);
+    ok(card, 'the drops card must be rendered');
+    const total = counts.rx_dropped + counts.policy_dropped +
+      counts.portmap_send_dropped + counts.mac_misses +
+      counts.neighbor_rejections + counts.udp_flow_evictions;
+    const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+    const shown = card.children[1].children[0].textContent;
+    eq(shown, fmt(total) + ' ', 'the drops total must sum the six API sources');
+
+    const expectedTip = `Drops: ${fmt(total)} total (rx dropped ${fmt(counts.rx_dropped)}, ` +
+      `policy refusals ${fmt(counts.policy_dropped)}, port-map queue ${fmt(counts.portmap_send_dropped)}, ` +
+      `no neighbour ${fmt(counts.mac_misses)}, neighbour-table refusals ${fmt(counts.neighbor_rejections)}, ` +
+      `UDP flows evicted ${fmt(counts.udp_flow_evictions)})`;
+    const tip = card.children[1].attrs.title;
+    eq(tip, expectedTip,
+       'the tooltip must bind every exact source label/value and repeat the card total');
+  } finally {
+    vm.runInContext('currentLang = ' + JSON.stringify(priorLang) + ';', context);
+  }
+}]);
+
+cases.push(['P278 faults total and tooltip use the same twelve named sources', async () => {
+  const priorLang = vm.runInContext('currentLang', context);
+  vm.runInContext('currentLang = "en";', context);
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    const sources = [
+      ['rate_limited', 11], ['icmp_tag_exhausted', 23], ['icmp_too_big', 37],
+      ['rate_table_dropped', 41], ['tx_send_failed_frames', 53],
+      ['tcp_accept_rejected', 67], ['tcp_dial_failed', 71],
+      ['icmp_reply_build_failed', 83], ['handler_errors', 89],
+      ['thread_errors', 97], ['udp_relay_send_failures', 101],
+      ['icmp_relay_send_failures', 107],
+    ];
+    const stats = Object.fromEntries(sources);
+    statusPayload = {
+      gateway: { ip: '192.0.2.1', ipv6: '' }, stats,
+      bridge: { neighbor_rejections: 0 }, udp_flow_evictions: 0,
+    };
+    await sandbox.refreshStatus();
+
+    const label = vm.runInContext('t("dash.faults")', context);
+    const card = nodeFor('#cards').children.find((c) =>
+      c.children.length === 2 && c.children[0].textContent === label);
+    ok(card, 'the faults card must be rendered');
+    const total = sources.reduce((sum, [, value]) => sum + value, 0);
+    const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+    eq(card.children[1].children[0].textContent, fmt(total) + ' ',
+       'the faults total must sum all twelve sources');
+
+    const labels = [
+      'rate limited', 'ICMP tag pool exhausted', 'reply too large',
+      'source-rate-table refusals', 'driver send failures', 'accept refusals',
+      'upstream dial failures', 'ICMP reply rebuild failures', 'handler errors',
+      'worker thread escapes', 'UDP relay send failures', 'ICMP relay send failures',
+    ];
+    const parts = sources.map(([, value], i) => `${labels[i]} ${fmt(value)}`);
+    const expectedTip = `Limits and faults: ${fmt(total)} total (${parts.join(', ')})`;
+    eq(card.children[1].attrs.title, expectedTip,
+       'the tooltip must bind all twelve exact labels/values and repeat the card total');
+  } finally {
+    vm.runInContext('currentLang = ' + JSON.stringify(priorLang) + ';', context);
+  }
+}]);
+
+cases.push(['P278 preserves a quoted unsafe uint64 counter through the real status API parser', async () => {
+  const realFetch = sandbox.fetch;
+  const raw = '{"gateway":{"ip":"192.0.2.1","ipv6":""},' +
+    '"stats":{"rx_dropped":0},' +
+    '"bridge":{"neighbor_rejections":9007199254740993},' +
+    '"udp_flow_evictions":0}';
+  sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+    ? rawTextResponse(raw, 200)
+    : realFetch(path, opts);
+  try {
+    const parsed = await sandbox.api('/api/status');
+    eq(parsed.bridge.neighbor_rejections, '9007199254740993',
+       'the unsafe uint64 must survive quoteUnsafeIntegers without Number rounding');
+    eq(typeof parsed.bridge.neighbor_rejections, 'string',
+       'an unsafe uint64 must be represented as its exact decimal string');
+    ok(!Object.prototype.hasOwnProperty.call(parsed, 'neighbor_rejections'),
+       'the parsed fixture must use bridge.neighbor_rejections, not a legacy top-level field');
+  } finally {
+    sandbox.fetch = realFetch;
+  }
+}]);
+
+cases.push(['P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation', async () => {
+  const realFetch = sandbox.fetch;
+  const unsafe = '9007199254740993';
+  const raw = '{"gateway":{"ip":"192.0.2.1","ipv6":""},' +
+    '"stats":{"rx_dropped":5,"policy_dropped":7,"portmap_send_dropped":11,"mac_misses":13},' +
+    '"bridge":{"neighbor_rejections":' + unsafe + '},"udp_flow_evictions":17}';
+  sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+    ? rawTextResponse(raw, 200)
+    : realFetch(path, opts);
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.refreshStatus();
+    const label = vm.runInContext('t("dash.drops")', context);
+    const card = nodeFor('#cards').children.find((c) =>
+      c.children.length === 2 && c.children[0].textContent === label);
+    ok(card, 'the drops card must be rendered for a quoted uint64 source');
+    const fmtExact = (decimal) => decimal;
+    const exactTotal = (BigInt(unsafe) + 5n + 7n + 11n + 13n + 17n).toString();
+    eq(card.children[1].children[0].textContent, fmtExact(exactTotal) + ' ',
+       'the total must add an exact quoted uint64 to the numeric sibling sources');
+    const tip = card.children[1].attrs.title;
+    ok(tip.includes(`neighbour-table refusals ${fmtExact(unsafe)}`),
+       'the tooltip must retain the quoted uint64 source value, got: ' + JSON.stringify(tip));
+    ok(tip.includes(`Drops: ${fmtExact(exactTotal)} total`),
+       'the tooltip total must equal the exact source sum, got: ' + JSON.stringify(tip));
+  } finally {
+    sandbox.fetch = realFetch;
+  }
+}]);
+
+cases.push(['P278 preserves quoted unsafe uint64 fault sources in both total and tooltip', async () => {
+  const realFetch = sandbox.fetch;
+  const unsafe = '9007199254740993';
+  const raw = '{"gateway":{"ip":"192.0.2.1","ipv6":""},' +
+    '"stats":{"rate_limited":5,"icmp_tag_exhausted":7,' +
+    '"icmp_too_big":11,"rate_table_dropped":13,' +
+    '"tx_send_failed_frames":17,"tcp_accept_rejected":19,' +
+    '"tcp_dial_failed":23,"icmp_reply_build_failed":29,' +
+    '"handler_errors":31,"thread_errors":37,"udp_relay_send_failures":41,' +
+    '"icmp_relay_send_failures":' + unsafe + '},' +
+    '"bridge":{"neighbor_rejections":0},"udp_flow_evictions":0}';
+  sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+    ? rawTextResponse(raw, 200)
+    : realFetch(path, opts);
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.refreshStatus();
+    const label = vm.runInContext('t("dash.faults")', context);
+    const card = nodeFor('#cards').children.find((c) =>
+      c.children.length === 2 && c.children[0].textContent === label);
+    ok(card, 'the faults card must be rendered for a quoted uint64 source');
+    const fmtExact = (decimal) => decimal;
+    const exactTotal = (BigInt(unsafe) + 5n + 7n + 11n + 13n + 17n + 19n +
+      23n + 29n + 31n + 37n + 41n).toString();
+    eq(card.children[1].children[0].textContent, fmtExact(exactTotal) + ' ',
+       'the faults total must add an exact quoted uint64 to its numeric sources');
+    const tip = card.children[1].attrs.title;
+    ok(tip.includes(`ICMP relay send failures ${fmtExact(unsafe)}`),
+       'the faults tooltip must preserve the quoted uint64 source value, got: ' +
+         JSON.stringify(tip));
+    ok(tip.includes(`Limits and faults: ${fmtExact(exactTotal)} total`),
+       'the faults tooltip total must equal the exact source sum, got: ' +
+         JSON.stringify(tip));
+  } finally {
+    sandbox.fetch = realFetch;
+  }
+}]);
+
+async function p278SeedStaleCards(realFetch) {
+  statusPayload = {
+    gateway: { ip: '198.51.100.77', ipv6: '' },
+    stats: { rx_frames: 123, tx_frames: 45, tcp_accepted: 6,
+      rx_dropped: 7654321, policy_dropped: 0,
+      portmap_send_dropped: 0, mac_misses: 0 },
+    bridge: { neighbor_rejections: 0 }, udp_flow_evictions: 0,
+  };
+  sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+    ? rawTextResponse(JSON.stringify(statusPayload), 200)
+    : realFetch(path, opts);
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.refreshStatus();
+  ok(nodeFor('#cards').textContent.includes('198.51.100.77'),
+     'the successful seed must paint the old gateway: ' +
+       JSON.stringify(nodeFor('#cards').textContent));
+  ok(!nodeFor('#cards').textContent.includes('err.network'),
+     'the successful seed must not paint a dashboard error, got: ' +
+       JSON.stringify(nodeFor('#cards').textContent));
+}
+
+function p278AssertCardsCleared(kind) {
+  const cards = nodeFor('#cards').textContent;
+  ok(!cards.includes('198.51.100.77'),
+     kind + ' status failure left the previous gateway card visible: ' +
+       JSON.stringify(cards));
+  ok(!cards.includes('7.7 M'),
+     kind + ' status failure left the previous counter card visible: ' +
+       JSON.stringify(cards));
+  ok(cards.includes(vm.runInContext('t("err.network")', context)),
+     kind + ' status failure must paint the translated error placeholder, got: ' +
+       JSON.stringify(cards));
+}
+
+cases.push(['P278 HTTP error refresh replaces stale dashboard cards', async () => {
+  const realFetch = sandbox.fetch;
+  try {
+    await p278SeedStaleCards(realFetch);
+    sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+      ? rawTextResponse('{"error":"offline"}', 500)
+      : realFetch(path, opts);
+    await sandbox.refreshStatus();
+    p278AssertCardsCleared('HTTP error');
+  } finally {
+    sandbox.fetch = realFetch;
+    vm.runInContext('renderTicket.clear();', context);
+  }
+}]);
+
+cases.push(['P278 malformed JSON refresh replaces stale dashboard cards', async () => {
+  const realFetch = sandbox.fetch;
+  try {
+    await p278SeedStaleCards(realFetch);
+    sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+      ? rawTextResponse('{"gateway":{"ip":"198.51.100.77"', 200)
+      : realFetch(path, opts);
+    await sandbox.refreshStatus();
+    p278AssertCardsCleared('malformed JSON');
+  } finally {
+    sandbox.fetch = realFetch;
+    vm.runInContext('renderTicket.clear();', context);
+  }
+}]);
+
+cases.push(['P278 malformed counter refresh replaces stale dashboard cards', async () => {
+  const realFetch = sandbox.fetch;
+  try {
+    await p278SeedStaleCards(realFetch);
+    sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+      ? rawTextResponse(JSON.stringify({
+          gateway: { ip: '198.51.100.77', ipv6: '' },
+          stats: { rx_dropped: 'not-a-counter' },
+          bridge: { neighbor_rejections: 0 }, udp_flow_evictions: 0,
+        }), 200)
+      : realFetch(path, opts);
+    await sandbox.refreshStatus();
+    p278AssertCardsCleared('malformed counter');
+  } finally {
+    sandbox.fetch = realFetch;
+    vm.runInContext('renderTicket.clear();', context);
+  }
 }]);
 
 cases.push(['every dashboard counter uses the same number formatting', async () => {
@@ -4649,7 +5717,7 @@ cases.push(['an empty/error row spans every column of its table', async () => {
   eq(sandbox.tableSpan('pm-table'), 4, 'pm-table span');
   eq(sandbox.tableSpan('ban-table'), 3, 'ban-table span');
   eq(sandbox.tableSpan('rl-table'), 4, 'rl-table span');
-  eq(sandbox.tableSpan('le-v6'), 4, 'le-v6 span');
+  eq(sandbox.tableSpan('le-v6'), 5, 'le-v6 span');
 
   // Drive the real failure path: /api/clients refuses, renderDevices writes the
   // network-error row. Its colspan must come from the header, not a stale
@@ -5658,6 +6726,72 @@ cases.push(['D10: the rate-limit cap accepts the whole uint32 range', async () =
 // D11 (P2) - /api/status carries dataplane_running / dataplane_error and the
 // console ignored both. A --web-only run (README.md:64) has the dataplane OFF
 // as its NORMAL state, and the dashboard painted "RX 0 / TX 0" all the same.
+cases.push(['the dashboard shows the adapter line the native dashboard shows', async () => {
+  // P231: /api/status has published adapter_name / adapter_link_up since
+  // batch130 and (since P230-adjacent work) adapter_ipv4 / adapter_ipv6 /
+  // adapter_if_type, but the Web console read none of them: the dashboard
+  // could not say which NIC the plane bound, nor whether its link was up. The
+  // native page reads "adapter · ethernet · ip/prefix · v6".
+  statusPayload.adapter_name = 'Intel I211';
+  statusPayload.adapter_link_up = true;
+  statusPayload.adapter_ipv4 = ['192.168.0.24/24'];
+  statusPayload.adapter_ipv6 = ['fd00::1'];
+  statusPayload.adapter_if_type = 6;   // IF_TYPE_ETHERNET_CSMACD
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.refreshStatus();
+  const text = tableText(nodeFor('#cards'));
+  ok(text.indexOf('Intel I211') >= 0,
+     'the bound adapter must be named, got: ' + JSON.stringify(text));
+  ok(text.indexOf('192.168.0.24/24') >= 0,
+     'the bound IPv4 with prefix must be shown, got: ' + JSON.stringify(text));
+  ok(text.indexOf('Ethernet') >= 0,
+     'the connection type must be shown, got: ' + JSON.stringify(text));
+
+  // An adapter whose link is down is exactly the failure this line exists for:
+  // it must be visible, not silently green.
+  statusPayload.adapter_link_up = false;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.refreshStatus();
+  ok(tableText(nodeFor('#cards')).indexOf('Intel I211') >= 0,
+     'a down adapter must still be named');
+
+  delete statusPayload.adapter_name;
+  delete statusPayload.adapter_link_up;
+  delete statusPayload.adapter_ipv4;
+  delete statusPayload.adapter_ipv6;
+  delete statusPayload.adapter_if_type;
+}]);
+
+
+// P265: /api/status publishes dhcp_active / dhcp6_active - whether the DHCP
+// servers were actually CONSTRUCTED, which is not the same as the config
+// checkbox. `dhcp_` is only built when mode == kMain AND dhcp.enabled
+// (dataplane.cpp:1216), so a bridge-mode gateway with DHCP ticked serves
+// nothing while every settings page says it is on. Neither console read the
+// flag, so that divergence had no symptom anywhere.
+cases.push(['P265: the dashboard shows whether each DHCP server is actually running', async () => {
+  vm.runInContext('renderTicket.clear();', context);
+  statusPayload.dhcp_active = true;
+  statusPayload.dhcp6_active = false;
+  await sandbox.refreshStatus();
+  const onText = tableText(nodeFor('#cards'));
+  ok(onText.indexOf('DHCP') >= 0,
+     'the DHCP runtime state must appear on the dashboard, got: ' + JSON.stringify(onText));
+
+  // Both off must read differently from both on - a flag that never changes
+  // the output is not rendered.
+  statusPayload.dhcp_active = false;
+  statusPayload.dhcp6_active = false;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.refreshStatus();
+  const offText = tableText(nodeFor('#cards'));
+  ok(offText !== onText,
+     'switching the DHCP flags must change the dashboard, got identical text: ' + JSON.stringify(offText));
+
+  delete statusPayload.dhcp_active;
+  delete statusPayload.dhcp6_active;
+}]);
+
 cases.push(['D11: a stopped dataplane is visible on the dashboard', async () => {
   vm.runInContext('renderTicket.clear();', context);
   clientList = [];
@@ -5763,6 +6897,607 @@ cases.push(['D14: the port-map table holds no write-only cache', async () => {
   clearToasts();
 }]);
 
+cases.push(['the port-map page shows the runtime health line the native page shows', async () => {
+  // P221: a rule in the table does NOT prove an acceptor exists, and the native
+  // page has carried that warning since batch34f (portmap.status): accepted /
+  // dial_failed while live, and the summed forwarding faults when non-zero.
+  // The Web console never read /api/status.portmap_health, so "no traffic"
+  // stayed indistinguishable from "traffic was dropped" here.
+  statusPayload.portmap_health = {
+    accepted: 5, dial_failed: 2, accept_errors: 1,
+    handler_errors: 4, loop_errors: 8, rearm_errors: 16,
+    escaped_handler_errors: 32, relay_cap_refused: 64, rule_cap_refused: 128,
+  };
+  portmapRules = [{ id: 1, proto: 'tcp', wan_port: 1001,
+                    lan_ip: '10.9.9.1', lan_port: 80 }];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const text = nodeFor('#pm-status').textContent;
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  // The fault summary must list the five counters the native template carries.
+  ok(text.indexOf(fmt(1)) >= 0 && text.indexOf(fmt(4)) >= 0 &&
+     text.indexOf(fmt(8)) >= 0 && text.indexOf(fmt(16)) >= 0 &&
+     text.indexOf(fmt(32)) >= 0,
+     'the fault summary must carry all five counters, got: ' + JSON.stringify(text));
+
+  // Both capacity refusals are PART of the fault condition even though the
+  // native template has no slot for them: a WAN connection closed because
+  // max_relays / max_relays_per_rule was reached is exactly the case that looks
+  // like a rule forwarding fine. With ONLY the two refusals set (all five other
+  // counters zero) the line must still appear - not fall through to "live".
+  statusPayload.portmap_health = {
+    accepted: 0, dial_failed: 0, accept_errors: 0,
+    handler_errors: 0, loop_errors: 0, rearm_errors: 0,
+    escaped_handler_errors: 0, relay_cap_refused: 64, rule_cap_refused: 128,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const capText = nodeFor('#pm-status').textContent;
+  ok(capText.indexOf('Forwarding faults') >= 0,
+     'capacity refusals alone must surface a fault line, got: ' + JSON.stringify(capText));
+
+  // P264: the capacity refusals used to be part of the fault CONDITION with no
+  // slot in the summary - so the only symptom of a WAN connection closed by
+  // max_relays was a line reading "Forwarding faults: accept errors 0,
+  // completion failures 0, loop errors 0, re-arm failures 0, escaped 0".
+  // Claiming a fault while printing five zeros is worse than staying silent:
+  // it tells the operator something is wrong and then hides what. The two
+  // numbers must appear on the line that counts them.
+  {
+    statusPayload.portmap_health = {
+      accepted: 0, dial_failed: 0, accept_errors: 0,
+      handler_errors: 0, loop_errors: 0, rearm_errors: 0,
+      escaped_handler_errors: 0, relay_cap_refused: 64, rule_cap_refused: 128,
+    };
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadPortMap();
+    const capOnly = nodeFor('#pm-status').textContent;
+    ok(capOnly.indexOf('64') >= 0 && capOnly.indexOf('128') >= 0,
+       'a capacity-only fault line must show the refusal counts it is counting, got: ' +
+       JSON.stringify(capOnly));
+  }
+  // A single capacity refusal on its own must also count. If either term is
+  // dropped from the fault condition this flips to the live summary.
+  statusPayload.portmap_health = { accepted: 3, dial_failed: 1,
+                                   relay_cap_refused: 9 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  ok(nodeFor('#pm-status').textContent.indexOf('Forwarding faults') >= 0,
+     'a lone relay_cap_refused must count as a fault');
+
+  // No faults and at least one rule -> the live summary (accepted / dial_failed).
+  statusPayload.portmap_health = { accepted: 5, dial_failed: 2 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const liveText = nodeFor('#pm-status').textContent;
+  ok(liveText.indexOf(fmt(5)) >= 0 && liveText.indexOf(fmt(2)) >= 0,
+     'the live summary must carry accepted and dial_failed, got: ' + JSON.stringify(liveText));
+
+  // Older /api/status without portmap_health must degrade to blank, not NaN.
+  // `delete` is required: assigning a fresh object replaces the binding for
+  // later cases, and restoring it here re-copies the old reference.
+  const savedHealth = statusPayload;
+  delete statusPayload.portmap_health;
+  portmapRules = [];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const blankText = nodeFor('#pm-status').textContent;
+  statusPayload = savedHealth;
+  eq(blankText, '', 'no portmap_health key must leave the line blank');
+}]);
+
+cases.push(['the port-map page names the ports that failed to bind', async () => {
+  // P229: batch34f made the native page name the exact WAN ports whose bind
+  // failed (and append the fault summary), so a rule sitting in the table
+  // while nothing is forwarded is diagnosable. /api/status.portmap_health has
+  // published bind_failed + failed_ports for a long time; the Web console's
+  // health line only rendered faults / live, so an operator saw a silently
+  // dead rule with no reason.
+  statusPayload.portmap_health = {
+    accepted: 0, dial_failed: 0, accept_errors: 0,
+    handler_errors: 0, loop_errors: 0, rearm_errors: 0,
+    escaped_handler_errors: 0, relay_cap_refused: 0, rule_cap_refused: 0,
+    bind_failed: 2, failed_ports: [8080, 443],
+  };
+  portmapRules = [{ id: 1, proto: 'tcp', wan_port: 8080,
+                    lan_ip: '10.9.9.1', lan_port: 80 }];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const text = nodeFor('#pm-status').textContent;
+  ok(text.indexOf('8080') >= 0 && text.indexOf('443') >= 0,
+     'both busy ports must be named, got: ' + JSON.stringify(text));
+
+  // A bind failure alone (no forwarding faults) must still surface the line;
+  // otherwise the two conditions would mask each other.
+  statusPayload.portmap_health = {
+    accepted: 0, dial_failed: 0, accept_errors: 0,
+    handler_errors: 0, loop_errors: 0, rearm_errors: 0,
+    escaped_handler_errors: 0, relay_cap_refused: 0, rule_cap_refused: 0,
+    bind_failed: 1, failed_ports: [22],
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  ok(nodeFor('#pm-status').textContent.indexOf('22') >= 0,
+     'a lone bind failure must name its port, got: ' +
+       JSON.stringify(nodeFor('#pm-status').textContent));
+
+  // No bind failure -> no port list (a stale list must not survive).
+  statusPayload.portmap_health = { accepted: 5, dial_failed: 0 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  eq(nodeFor('#pm-status').textContent.indexOf('8080'), -1,
+     'a recovered port must not keep being named as busy');
+}]);
+
+cases.push(['the settings form can edit the IPv6 DNS servers the native page edits', async () => {
+  // P258: the native settings page has edited ipv6.dns (RDNSS servers) since
+  // batch119 and GET /api/config has always published it, but the Web form had
+  // no field. A value set natively was invisible here and could never be
+  // changed; because the form round-trips the whole object the key survived a
+  // save, so the gap was silent rather than destructive.
+  const posts = () => requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').length;
+  // nodeFor() CREATES a stub for any selector, so reaching the field through
+  // the sandbox proves nothing about the shipped markup. The real contract is
+  // that the control exists in www/index.html - assert the source directly.
+  ok(/id="set-ipv6-dns"/.test(html),
+     'www/index.html must ship an input with id="set-ipv6-dns"');
+  ok(/SET_FIELDS[\s\S]*?path:\s*"ipv6\.dns"/.test(html),
+     'SET_FIELDS must list ipv6.dns so the form loads and saves it');
+  resetSettingsForm();
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.ipv6 = configPayload.ipv6 || {};
+  configPayload.ipv6.dns = ['2001:4860:4860::8888', '2001:4860:4860::8844'];
+  await sandbox.loadSettings(true);
+
+  // The field must exist and carry the published values, comma-joined.
+  const el = nodeFor('#set-ipv6-dns');
+  ok(el != null, 'the settings form must have an IPv6 DNS field');
+  ok(String(el.value).indexOf('2001:4860:4860::8888') >= 0,
+     'the published RDNSS servers must load into the field, got: ' + JSON.stringify(el.value));
+
+  // Editing it must reach the wire as an ARRAY (the server stores a list).
+  const before = posts();
+  el.value = '2001:db8::53, 2001:db8::54';
+  await sandbox.saveSettings();
+  eq(posts(), before + 1, 'a legal IPv6 DNS edit must save');
+  const sent = JSON.parse(requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop().body);
+  ok(Array.isArray(sent.ipv6.dns),
+     'ipv6.dns must be posted as an array, got: ' + JSON.stringify(sent.ipv6.dns));
+  eq(sent.ipv6.dns.length, 2, 'both servers are posted');
+  eq(sent.ipv6.dns[0], '2001:db8::53', 'the first server is posted verbatim');
+
+  // Emptying the field must CLEAR the list, not post [''] - an empty string
+  // is not a usable address and the loader would refuse the whole config.
+  resetSettingsForm();
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.ipv6 = configPayload.ipv6 || {};
+  configPayload.ipv6.dns = ['2001:db8::53'];
+  await sandbox.loadSettings(true);
+  const clearBefore = posts();
+  nodeFor('#set-ipv6-dns').value = '';
+  await sandbox.saveSettings();
+  eq(posts(), clearBefore + 1, 'clearing the field must still save');
+  const cleared = JSON.parse(requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop().body);
+  ok(!cleared.ipv6 || !Array.isArray(cleared.ipv6.dns) ||
+     cleared.ipv6.dns.length === 0,
+     'an emptied field must clear the list, got: ' +
+       JSON.stringify(cleared.ipv6 && cleared.ipv6.dns));
+}]);
+cases.push(['the settings form can turn the web console off (web.enabled)', async () => {
+  // P259: Config::ToJsonString persists web.enabled, the native settings page
+  // edits it and GET /api/config publishes it - but SET_FIELDS had no entry, so
+  // the Web console could never be disabled from the browser (P147 P2-4 fixed
+  // only the GET half). The value round-trips, so nothing was lost and nothing
+  // crashed: the gap is only visible as "this switch does not exist here".
+  const posts = () => requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').length;
+  // nodeFor() fabricates a stub for any selector, so the shipped markup must be
+  // asserted directly (the same lesson as the ipv6.dns case).
+  ok(/id="set-web-enabled"/.test(html),
+     'www/index.html must ship a checkbox with id="set-web-enabled"');
+  ok(/SET_FIELDS[\s\S]*?path:\s*"web\.enabled"/.test(html),
+     'SET_FIELDS must list web.enabled so the form loads and saves it');
+
+  resetSettingsForm();
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.web = configPayload.web || {};
+  configPayload.web.enabled = true;
+  await sandbox.loadSettings(true);
+  const box = nodeFor('#set-web-enabled');
+  ok(box != null, 'the settings form must have a web.enabled checkbox');
+  eq(box.checked, true, 'a published enabled=true must load as checked');
+
+  const before = posts();
+  box.checked = false;
+  await sandbox.saveSettings();
+  eq(posts(), before + 1, 'clearing the switch must save');
+  const sent = JSON.parse(requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop().body);
+  eq(sent.web && sent.web.enabled, false,
+     'an unchecked box must post web.enabled=false, got: ' +
+       JSON.stringify(sent.web && sent.web.enabled));
+
+  // ...and the other direction must not get stuck off.
+  resetSettingsForm();
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.web = configPayload.web || {};
+  configPayload.web.enabled = false;
+  await sandbox.loadSettings(true);
+  eq(nodeFor('#set-web-enabled').checked, false, 'a published false must load unchecked');
+  const reBefore = posts();
+  nodeFor('#set-web-enabled').checked = true;
+  await sandbox.saveSettings();
+  eq(posts(), reBefore + 1, 're-enabling must save');
+  const reSent = JSON.parse(requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop().body);
+  eq(reSent.web && reSent.web.enabled, true,
+     'a checked box must post web.enabled=true, got: ' +
+       JSON.stringify(reSent.web && reSent.web.enabled));
+}]);
+cases.push(['the port-map page shows how many relays are live right now', async () => {
+  // P257: /api/status.portmap_health carried accepted (cumulative) but not the
+  // live relay count, and the rules come from a different endpoint. So 'the
+  // table has 3 rules' and '3 connections are actually being forwarded'
+  // rendered identically - the page could not tell a working mapping from an
+  // idle one. idle_reaped covers the mirror case: clients opening mappings
+  // and abandoning them left no trace either.
+  statusPayload.portmap_health = { accepted: 7, dial_failed: 0,
+                                   live_relays: 4, idle_reaped: 0 };
+  portmapRules = [{ id: 1, proto: 'tcp', wan_port: 8080,
+                    lan_ip: '10.9.9.1', lan_port: 80 }];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const t1 = nodeFor('#pm-status').textContent;
+  ok(t1.indexOf('4') >= 0,
+     'live_relays must appear in the status line, got: ' + JSON.stringify(t1));
+
+  // Zero live relays with rules present is the diagnostic case: the mapping is
+  // configured but nothing is being forwarded. It must NOT claim anything is
+  // live, so the live-relays line is omitted rather than printing '0'.
+  statusPayload.portmap_health = { accepted: 7, dial_failed: 0,
+                                   live_relays: 0, idle_reaped: 0 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const t2 = nodeFor('#pm-status').textContent;
+  ok(t2.indexOf('Live relays') === -1,
+     'zero live relays must not print a live-relays line, got: ' + JSON.stringify(t2));
+
+  // Idle reaps are cumulative; any non-zero value is reportable.
+  statusPayload.portmap_health = { accepted: 7, dial_failed: 0,
+                                   live_relays: 2, idle_reaped: 13 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const t3 = nodeFor('#pm-status').textContent;
+  ok(t3.indexOf('13') >= 0,
+     'idle_reaped must appear in the status line, got: ' + JSON.stringify(t3));
+
+  // An older /api/status without these keys must not print NaN or 'undefined'.
+  statusPayload.portmap_health = { accepted: 7, dial_failed: 0 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadPortMap();
+  const t4 = nodeFor('#pm-status').textContent;
+  ok(t4.indexOf('NaN') === -1 && t4.indexOf('undefined') === -1,
+     'missing live_relays/idle_reaped must not leak NaN/undefined, got: ' + JSON.stringify(t4));
+}]);
+cases.push(['the leases page surfaces the DHCPv6 silent drops the native page surfaces', async () => {
+  // P223: the native leases page has carried four per-family hints since
+  // batch119-121 (dropped / corrupt / parse-rejected) plus, since P222, the v6
+  // rate-budget refusal. The Web console rendered four tables and NO hint, so a
+  // client whose DHCPv6 solicitations were being refused by the rate budget -
+  // or whose persisted leases were dropped - looked identical to an idle LAN.
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 7,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  const text = nodeFor('#le-hint').textContent;
+  ok(text.indexOf(fmt(7)) >= 0,
+     'the v6 rate-budget drop must be named with its counter, got: ' + JSON.stringify(text));
+
+  // Zero counter -> no fault line. The element falls back to the neutral
+  // runtime-binding note (P233), which is what the native page does too.
+  statusPayload.dhcp6.rate_limited_frames = 0;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const neutral = vm.runInContext('t("le.runtime")', context);
+  eq(nodeFor('#le-hint').textContent, neutral,
+     'no v6 drops must leave only the neutral note, got: ' +
+       JSON.stringify(nodeFor('#le-hint').textContent));
+}]);
+
+cases.push(['the leases page reports a failed stop-time lease write', async () => {
+  // P248: the native leases page treats `lease_persist_failed` as one of the
+  // two persist-failure conditions (leases.cpp:487-493), and that snapshot
+  // field is `StopPersistFailed() || dhcp6_persist_failures > 0`
+  // (controller.cpp:1077-1079). StopPersistFailed() covers BOTH families
+  // (dataplane.h:519-523: "v4 and/or v6"), so a Stop() that failed to write
+  // the lease document loses mappings the operator cannot recover - yet the
+  // Web console never read the flag and showed the neutral runtime note as if
+  // everything had been saved.
+  statusPayload.stop_persist_failed = true;
+  statusPayload.dhcp = {
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0,
+  };
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const want = vm.runInContext('t("le.persist_failed")', context);
+  eq(nodeFor('#le-hint').textContent, want,
+     'a failed stop-time lease write must be named');
+
+  // Clearing the flag must restore the neutral note, not leave the warning.
+  statusPayload.stop_persist_failed = false;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  eq(nodeFor('#le-hint').textContent, vm.runInContext('t("le.runtime")', context),
+     'a clean stop must not leave the persist warning behind');
+}]);
+
+cases.push(['the firewall page shows the rule-document health the native page shows', async () => {
+  // P228: batch115/118 made the native firewall page warn when the rule file
+  // could not be written (changes are memory-only and die on restart) and when
+  // invalid entries were skipped at load. /api/status.rules has published those
+  // three counters since; the Web console's ban table read only /api/bans, so a
+  // user who just unblocked an address had no way to see that the change was
+  // never persisted - identical to the leases hint gap P223 closed.
+  statusPayload.rules = {
+    persist_failures: 3, persist_blocked: true, recoveries: 0, discarded: 5,
+  };
+  await sandbox.loadBans();
+  const text = nodeFor('#fw-health').textContent;
+  ok(text.indexOf('rule file could not be written') >= 0,
+     'a failed rule write must be named, got: ' + JSON.stringify(text));
+  ok(text.indexOf('skipped and never took effect') >= 0,
+     'discarded entries must be named, got: ' + JSON.stringify(text));
+
+  // A clean document must leave the line blank, never a stale warning.
+  statusPayload.rules = {
+    persist_failures: 0, persist_blocked: false, recoveries: 0, discarded: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadBans();
+  eq(nodeFor('#fw-health').textContent, '',
+     'a healthy rule file must leave the line blank');
+
+
+  // P253: a recovery proves the document WAS broken (or its writes WERE
+  // paused). The count is published and neither console showed it, so the one
+  // event an operator must know about left no trace.
+  statusPayload.rules = {
+    persist_failures: 0, persist_blocked: false, recoveries: 2, discarded: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadBans();
+  ok(nodeFor('#fw-health').textContent.indexOf('recovered') >= 0,
+     'a recovered rule document must be named, got: ' +
+       JSON.stringify(nodeFor('#fw-health').textContent));
+  // persist_blocked without any failure is still a loss: writes are paused, so
+  // the operator must be told even when the counter is zero.
+  statusPayload.rules = {
+    persist_failures: 0, persist_blocked: true, recoveries: 0, discarded: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadBans();
+  ok(nodeFor('#fw-health').textContent.indexOf('rule file could not be written') >= 0,
+     'a blocked writer alone must warn, got: ' +
+       JSON.stringify(nodeFor('#fw-health').textContent));
+
+  statusPayload.rules = null;
+}]);
+
+cases.push(['the leases page surfaces the DHCP anti-storm window reset', async () => {
+  // P226: when the per-client rate-window map hits its entry cap it is cleared
+  // wholesale, so EVERY client loses rate protection for a moment. The native
+  // page now warns (P225); the Web console still had no trace of it.
+  statusPayload.dhcp = {
+    leases: 1, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 4,
+  };
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 6,
+    rate_limited_frames: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const text = nodeFor('#le-hint').textContent;
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  ok(text.indexOf(fmt(10)) >= 0,
+     'the storm reset must be named with the v4+v6 sum (4+6=10), got: ' +
+       JSON.stringify(text));
+
+  // Zero both -> the fault line is gone, leaving the neutral note (P233).
+  statusPayload.dhcp.rate_limit_resets = 0;
+  statusPayload.dhcp6.rate_limit_resets = 0;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const neutral2 = vm.runInContext('t("le.runtime")', context);
+  eq(nodeFor('#le-hint').textContent, neutral2,
+     'no resets must leave only the neutral note, got: ' +
+       JSON.stringify(nodeFor('#le-hint').textContent));
+}]);
+
+cases.push(['the leases page carries the neutral runtime-binding note the native page carries', async () => {
+  // P233 (P223's recorded leftover): the native leases page ALWAYS shows one of
+  // three sentences - pool exhausted / persist failed / the neutral
+  // "runtime bindings last for this session; save them on Settings to persist"
+  // (leases.cpp:494-506, re-applied on every language switch at :698-700).
+  // The WebUI's #le-hint only ever renders the FAULT branches (P223/P226); with
+  // no fault it stays empty, so a healthy page reads as "the page has nothing to
+  // say" instead of telling the operator that a binding added here dies with the
+  // process unless it is saved. That is the one sentence about this page that
+  // applies to EVERY row, and it was missing.
+  const runtimeNote = vm.runInContext('t("le.runtime")', context);
+  ok(runtimeNote && runtimeNote !== 'le.runtime',
+     'the runtime note key must resolve to text, got: ' + JSON.stringify(runtimeNote));
+
+  leaseList = [{ mac: 'AA:BB:CC:DD:EE:51', ip: '192.168.10.51',
+                 expires_in_s: 60, is_static: false, hostname: 'h' }];
+  lease6List = [];
+  bind4List = [];
+  bind6List = [];
+  statusPayload.dhcp = { leases: 1, persistence_paused: false,
+    persist_failures: 0, pool_exhausted: 0, leases_dropped: 0,
+    leases_corrupt: false, parse_rejected: 0, rate_limit_resets: 0 };
+  statusPayload.dhcp6 = { leases6_count: 0, persistence_paused: false,
+    persist_failures: 0, pool_exhausted: 0, leases_dropped: 0,
+    leases_corrupt: false, parse_rejected: 0, bindings6_count: 0,
+    rate_limit_resets: 0, rate_limited_frames: 0 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  eq(nodeFor('#le-hint').textContent, runtimeNote,
+     'a healthy leases page must carry the runtime-binding note');
+
+  // A fault outranks it, exactly as in the native page's if/else chain.
+  statusPayload.dhcp.pool_exhausted = 4;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  ok(nodeFor('#le-hint').textContent.indexOf(runtimeNote) < 0,
+     'pool exhaustion must replace the neutral note, got: ' +
+       JSON.stringify(nodeFor('#le-hint').textContent));
+  ok(nodeFor('#le-hint').textContent.length > 0,
+     'the fault line must not be empty');
+
+  statusPayload.dhcp = null;
+  statusPayload.dhcp6 = null;
+  leaseList = [];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+}]);
+
+cases.push(['the DHCPv6 lease table carries the static marker the native table carries', async () => {
+  // P232: the native leases page builds FIVE columns for BOTH families -
+  // mac|ip|hostname|expiry|type (leases.cpp:90-101), and fills the same five
+  // cells for v4 and v6 (:610-644). The WebUI's v4 table has all five, but the
+  // v6 table dropped "static": a DHCPv6 client with a runtime static binding
+  // (dhcp6.cpp SetDhcp6Binding -> is_static) read as an ordinary dynamic lease,
+  // and "which of my v6 addresses survive a restart" was answerable only in the
+  // native console. /api/dhcp6/leases has published is_static since batch152.
+  const staticLabel = vm.runInContext('t("le.static")', context);
+  // The column count is read from the PAGE MARKUP (not from a registered stub
+  // list): a fixture that hardcodes the columns would stay green when the page
+  // drops one - the exact fake-green this case exists to prevent.
+  const headerCount = (tableId) => {
+    const m = html.match(new RegExp('<table id="' + tableId + '"[\\s\\S]*?<\\/thead>', 'i'));
+    return m ? (m[0].match(/<th\b/gi) || []).length : -1;
+  };
+    eq(headerCount('le-table'), 5, 'the v4 lease table keeps its five columns');
+    // P276: the v6 table gained the IAID column (the lease map is keyed by
+    // (DUID, IAID), so one client holds one address per IAID and the DUID alone
+    // rendered several rows that read identically). The invariant that matters
+    // is "v6 = v4 plus IAID", not the absolute count.
+    eq(headerCount('le-v6'), 6,
+       'the v6 lease table must carry the v4 columns plus IAID, got ' +
+         headerCount('le-v6'));
+
+  lease6List = [
+    { duid: '00:03:00:01:aa:01', iaid: 1, ip: 'fd00::01',
+      expires_in_s: 3600, is_static: true, hostname: 'pinned' },
+    { duid: '00:03:00:01:aa:02', iaid: 2, ip: 'fd00::02',
+      expires_in_s: 3600, is_static: false, hostname: 'dynamic' },
+  ];
+  leaseList = [];
+  bind4List = [];
+  bind6List = [];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const t6 = nodeFor('#le-v6 tbody');
+  eq(t6.children.length, 2, 'two v6 lease rows');
+  const row0 = Array.from(t6.children[0].children).map((c) => c.textContent.trim());
+  eq(row0.length, 6, 'the v6 row carries six cells (v4 columns + IAID)');
+  ok(row0.includes(staticLabel),
+     'a runtime-static v6 lease must be marked static, got: ' + JSON.stringify(row0));
+  const row1 = Array.from(t6.children[1].children).map((c) => c.textContent.trim());
+  ok(!row1.includes(staticLabel),
+     'a dynamic v6 lease must NOT carry the static marker, got: ' + JSON.stringify(row1));
+
+  // An absent is_static (older /api/dhcp6/leases body) must degrade to the
+  // neutral marker, never to undefined.
+  lease6List = [{ duid: '00:03:00:01:aa:03', iaid: 3, ip: 'fd00::03',
+                  expires_in_s: 60, hostname: 'legacy' }];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const legacy = Array.from(nodeFor('#le-v6 tbody').children[0].children)
+                       .map((c) => c.textContent.trim());
+  ok(legacy.every((x) => x.indexOf('undefined') < 0),
+     'a missing is_static must not paint "undefined", got: ' + JSON.stringify(legacy));
+
+  lease6List = [];
+  leaseList = [];
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+}]);
+
+// P235: the native settings page exposes THREE performance fields (workers /
+// max connections / upstream dial timeout, settings.cpp:1147-1158). The Web
+// form carried only two, so the dial timeout - the timer that turns a slow
+// upstream connect into an RST instead of a silent hang (dataplane.cpp:
+// 3857-3867) - was unreachable here even though GET /api/config has emitted
+// perf.dial_timeout_ms since batch28 and the loader validates [1, 3600000].
+cases.push(['the settings page edits the dial timeout the native page edits', async () => {
+  // P235: the fixture synthesises a node for ANY selector, so a behavioural
+  // assertion alone cannot tell "the field exists" from "the page dropped it".
+  // The control is therefore read from the PAGE MARKUP, like the table-header
+  // cases - a hard-coded id list here would stay green when the markup loses it.
+  ok(/id="set-dialtimeout"/.test(html),
+     'the settings form markup must contain the dial-timeout input');
+  ok(/data-i18n-ph="set\.ph\.dialtimeout"/.test(html),
+     'the input must carry its own placeholder key');
+
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.perf.dial_timeout_ms = 10000;
+  resetSettingsForm();
+  await sandbox.loadSettings(true);
+  eq(nodeFor('#set-dialtimeout').value, '10000',
+     'the field must be filled from /api/config');
+
+  nodeFor('#set-dialtimeout').__focused = false;
+  nodeFor('#set-dialtimeout').value = '45000';
+  await sandbox.saveSettings();
+  const posted = requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop();
+  const body = JSON.parse(posted.body);
+  eq(body.perf.dial_timeout_ms, 45000,
+     'the posted value must be the number 45000 on perf.dial_timeout_ms');
+
+  for (const bad of ['0', '3600001']) {
+    resetSettingsForm();
+    await sandbox.loadSettings(true);
+    nodeFor('#set-dialtimeout').__focused = false;
+    const before = requests.filter(
+      (r) => r.method === 'POST' && r.path === '/api/config').length;
+    nodeFor('#set-dialtimeout').value = bad;
+    await sandbox.saveSettings();
+    eq(requests.filter((r) => r.method === 'POST' &&
+      r.path === '/api/config').length, before,
+      `${bad} is outside [1, 3600000] and must not be posted`);
+    const box = nodeFor('#toast');
+    const last = box.children.length
+      ? box.children[box.children.length - 1].textContent : '';
+    eq(last.replace(/ x\d+$/, ''), 'out of range: Dial timeout (ms)',
+       `the refusal must name the dial-timeout field for ${bad}, got: ` +
+         JSON.stringify(last));
+    ok(nodeFor('#set-dialtimeout').__focused === true,
+       'the offending field must take focus');
+  }
+}]);
+
 // D15 (P3) - the DHCPv6 lease field pointed at the key "set.dhcp6.lease",
 // which no language block defines (the blocks say "set.dhcpv6.lease"), so an
 // out-of-range lease refused with the raw key in the toast. Every SET_FIELDS
@@ -5781,6 +7516,243 @@ cases.push(['D15: every settings field label is a key the table defines', async 
   eq(lease.label, 'set.dhcpv6.lease', 'the DHCPv6 lease label must use the key the table defines');
   const text = vm.runInContext('t("set.dhcpv6.lease")', context);
   ok(text !== 'set.dhcpv6.lease', 't() must resolve it to real text, got the raw key');
+}]);
+
+// P236: five performance fields - rx_batch, udp_flow_cap, ring_capacity,
+// rx_poll_ms and rx_flush_eager - are persisted (config.cpp:1028-1070), range
+// validated (:1399-1434) and emitted by GET /api/config (web_api.cpp:3189-3206),
+// yet no surface edits them: not the Web form (SET_FIELDS 27 entries without
+// them), not the native settings page (settings.cpp has only workers/max_conns/
+// dial_timeout). The docs tell operators to raise ring_capacity when rx_dropped
+// climbs and to lower rx_poll_ms for latency (docs/en/performance.md:72,124;
+// docs/en/troubleshooting.md:93), but there is no way to do either without
+// hand-editing vgww.json. The bounds are the ones src/core/config.cpp enforces.
+cases.push(['the settings page edits the portmap budget knobs', async () => {
+  // P238: portmap.max_relays / max_relays_per_rule / idle_timeout_s are
+  // persisted (config.cpp:2306-2309), range-guarded (:1442-1461) and emitted
+  // by GET /api/config (web_api.cpp:3237-3242), but the form had no entry.
+  for (const [id, ph] of [
+    ['set-pmmax', 'set.ph.pmmax'],
+    ['set-pmperrule', 'set.ph.pmperrule'],
+    ['set-pmidle', 'set.ph.pmidle'],
+  ]) {
+    ok(html.includes(`id="${id}"`), `the settings form must contain #${id}`);
+    ok(html.includes(`data-i18n-ph="${ph}"`), `#${id} must carry its placeholder key`);
+  }
+
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.portmap = { max_relays: 2048, max_relays_per_rule: 1024,
+    idle_timeout_s: 300 };
+  resetSettingsForm();
+  await sandbox.loadSettings(true);
+  eq(nodeFor('#set-pmmax').value, '2048', 'max_relays loads from /api/config');
+  eq(nodeFor('#set-pmperrule').value, '1024',
+    'max_relays_per_rule loads from /api/config');
+  eq(nodeFor('#set-pmidle').value, '300',
+    'idle_timeout_s loads from /api/config');
+
+  nodeFor('#set-pmmax').value = '4096';
+  nodeFor('#set-pmperrule').value = '2048';
+  nodeFor('#set-pmidle').value = '900';
+  await sandbox.saveSettings();
+  const posted = requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop();
+  const body = JSON.parse(posted.body);
+  eq(body.portmap.max_relays, 4096, 'max_relays posts as the number 4096');
+  eq(body.portmap.max_relays_per_rule, 2048,
+    'max_relays_per_rule posts as the number 2048');
+  eq(body.portmap.idle_timeout_s, 900,
+    'idle_timeout_s posts as the number 900');
+
+
+  // P267: config.cpp:1297-1301 refuses `ipv6.dhcpv6.enabled && !ipv6.enabled`
+  // ("the DHCPv6 server only runs with IPv6 on") and names no field. The form
+  // must catch it here: otherwise ticking the DHCPv6 box while IPv6 is off
+  // reaches the loader and the whole save is refused with a message that does
+  // not say which checkbox is wrong.
+  {
+    resetSettingsForm();
+    await sandbox.loadSettings(true);
+    nodeFor('#set-ipv6-enabled').checked = false;
+    nodeFor('#set-dhcp6-enabled').checked = true;
+    const before = requests.filter(
+      (r) => r.method === 'POST' && r.path === '/api/config').length;
+    await sandbox.saveSettings();
+    eq(requests.filter((r) => r.method === 'POST' &&
+      r.path === '/api/config').length, before,
+      'DHCPv6 without IPv6 must not be posted');
+    const box = nodeFor('#toast');
+    ok(box.children.length > 0, 'the refusal must be shown to the operator');
+
+    // The same pair WITH IPv6 on must post - otherwise the check is a blanket
+    // refusal of DHCPv6 rather than a cross-field rule. Turning IPv6 on makes
+    // the loader demand a ULA prefix (config.cpp:1310), so supply one: this
+    // case is about the cross-field rule, not about the ULA guard.
+    nodeFor('#set-ipv6-enabled').checked = true;
+    nodeFor('#set-ipv6-ula').value = 'fd00:1234:5678::';
+    nodeFor('#set-dhcp6-enabled').checked = true;
+    await sandbox.saveSettings();
+    ok(requests.filter((r) => r.method === 'POST' &&
+      r.path === '/api/config').length > before,
+      'DHCPv6 with IPv6 on must be accepted');
+  }
+
+  // Out-of-range is refused locally AND names the field, with the backend bound.
+  for (const [id, bad] of [
+    ['#set-pmmax', '0'],
+    ['#set-pmperrule', '1048577'],
+    ['#set-pmidle', '315360001'],
+  ]) {
+    resetSettingsForm();
+    await sandbox.loadSettings(true);
+    nodeFor(id).__focused = false;
+    const before = requests.filter(
+      (r) => r.method === 'POST' && r.path === '/api/config').length;
+    nodeFor(id).value = bad;
+    await sandbox.saveSettings();
+    eq(requests.filter((r) => r.method === 'POST' &&
+      r.path === '/api/config').length, before,
+      `${bad} must not be posted`);
+  }
+}]);
+// P271: the native bridge page turns two cumulative counters into a WARNING
+// with an explanation (bridge_page.cpp:147-161):
+//   dropped_frames > 0  -> "Bridge frames could not be sent to the peer port."
+//   mac_evictions  > 0  -> "The MAC table is full; ... Raise the table size."
+//   otherwise           -> "Enable or change bridging on the Settings page"
+// The Web console rendered the same two numbers as bare digits in a table, so
+// an operator watching frames disappear had to already know which counter
+// mattered. The two consoles must describe the same condition the same way.
+cases.push(['the bridge page explains its counters like the native hint', async () => {
+  ok(html.includes('id="br-hint"'),
+     "the bridge page must carry a hint element (#br-hint)");
+  for (const key of ["br.hint_dropped", "br.hint_macev", "br.hint_restart"]) {
+    ok(html.includes(`"${key}"`), `the bridge hint needs its i18n key ${key}`);
+  }
+  // The loader must CHOOSE between them from the same two counters the native
+  // page uses, with the same precedence (a dropped frame outranks a full
+  // table). A hint element that is never filled is no better than none.
+  ok(/b\.dropped_frames/.test(html), "the hint must read dropped_frames");
+  ok(/b\.mac_evictions/.test(html), "the hint must read mac_evictions");
+  // Precedence, as source order: the dropped test must appear BEFORE the
+  // eviction test, or a full table would hide actual frame loss.
+  ok(html.indexOf("hint_dropped") < html.indexOf("hint_macev"),
+     "a dropped frame must outrank a full MAC table in the hint");
+  ok(html.indexOf("hint_macev") < html.indexOf("hint_restart"),
+     "the idle restart hint must be the last fallback");
+  // Drive it: the markup alone cannot prove the loader picks the right text.
+  // loadBridge() reads GET /api/status, i.e. the `statusPayload` stub.
+  const hintText = async (payload) => {
+    statusPayload = payload;
+    await sandbox.loadBridge();
+    return nodeFor("#br-hint").textContent;
+  };
+  const base = { bridge: { state: "running", enabled: true, upstream: "a",
+                            downstream: "b", table_size: 4096, mac_count: 3,
+                            dropped_frames: 0, mac_evictions: 0,
+                            neighbor_rejections: 0 } };
+  eq(await hintText(base), vm.runInContext('t("br.hint_restart")', context),
+     "a healthy bridge must show the restart hint");
+  const evict = JSON.parse(JSON.stringify(base));
+  evict.bridge.mac_evictions = 7;
+  eq(await hintText(evict), vm.runInContext('t("br.hint_macev")', context),
+     "a full MAC table must show its own explanation");
+  const both = JSON.parse(JSON.stringify(evict));
+  both.bridge.dropped_frames = 4;
+  eq(await hintText(both), vm.runInContext('t("br.hint_dropped")', context),
+     "actual frame loss must outrank a full MAC table");
+}]);
+
+cases.push(['the settings page edits the remaining performance knobs', async () => {
+  // Structure first: the fixture synthesises a node for ANY selector, so these
+  // ids must be read from the PAGE MARKUP (the same rule as the table headers).
+  for (const [id, ph] of [
+    ['set-rxbatch', 'set.ph.rxbatch'],
+    ['set-flowcap', 'set.ph.flowcap'],
+    ['set-ringcap', 'set.ph.ringcap'],
+    ['set-rxpoll', 'set.ph.rxpoll'],
+  ]) {
+    ok(html.includes(`id="${id}"`), `the settings form must contain #${id}`);
+    ok(html.includes(`data-i18n-ph="${ph}"`), `#${id} must carry its placeholder key`);
+  }
+  // The flush switch is a checkbox: its label names it, so it carries the label
+  // key instead of a placeholder.
+  ok(html.includes('id="set-flusheager"'), 'the settings form must contain #set-flusheager');
+  ok(/<input type="checkbox" id="set-flusheager">/.test(html),
+     'the eager-flush control must be a checkbox');
+
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  configPayload.perf.rx_batch = 64;
+  configPayload.perf.udp_flow_cap = 8192;
+  configPayload.perf.ring_capacity = 4096;
+  configPayload.perf.rx_poll_ms = 10;
+  configPayload.perf.rx_flush_eager = true;
+  resetSettingsForm();
+  await sandbox.loadSettings(true);
+  eq(nodeFor('#set-rxbatch').value, '64', 'rx_batch loads from /api/config');
+  eq(nodeFor('#set-flowcap').value, '8192', 'udp_flow_cap loads from /api/config');
+  eq(nodeFor('#set-ringcap').value, '4096', 'ring_capacity loads from /api/config');
+  eq(nodeFor('#set-rxpoll').value, '10', 'rx_poll_ms loads from /api/config');
+  eq(nodeFor('#set-flusheager').checked, true, 'rx_flush_eager loads from /api/config');
+
+  nodeFor('#set-rxbatch').value = '128';
+  nodeFor('#set-flowcap').value = '16384';
+  nodeFor('#set-ringcap').value = '8192';
+  nodeFor('#set-rxpoll').value = '5';
+  nodeFor('#set-flusheager').checked = false;
+  await sandbox.saveSettings();
+  const posted = requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').pop();
+  const body = JSON.parse(posted.body);
+  eq(body.perf.rx_batch, 128, 'rx_batch posts as the number 128');
+  eq(body.perf.udp_flow_cap, 16384, 'udp_flow_cap posts as the number 16384');
+  eq(body.perf.ring_capacity, 8192, 'ring_capacity posts as the number 8192');
+  eq(body.perf.rx_poll_ms, 5, 'rx_poll_ms posts as the number 5');
+  eq(body.perf.rx_flush_eager, false, 'rx_flush_eager posts as the boolean false');
+
+  // P239: config.cpp:1422 refuses rx_batch > ring_capacity (a full read batch
+  // must fit the ring) and names no field. The form must catch it here -
+  // otherwise the save reaches the loader and is refused wholesale.
+  {
+    resetSettingsForm();
+    await sandbox.loadSettings(true);
+    nodeFor('#set-rxbatch').value = '4096';
+    nodeFor('#set-ringcap').__focused = false;
+    const beforeX = requests.filter(
+      (r) => r.method === 'POST' && r.path === '/api/config').length;
+    nodeFor('#set-ringcap').value = '2048';
+    await sandbox.saveSettings();
+    eq(requests.filter((r) => r.method === 'POST' &&
+      r.path === '/api/config').length, beforeX,
+      'rx_batch above ring_capacity must not be posted');
+    const boxX = nodeFor('#toast');
+    ok(boxX.children.length > 0, 'the refusal must be shown to the operator');
+  }
+
+  // Out-of-range is refused locally AND names the field, with the backend bound.
+  for (const [id, bad, label] of [
+    ['#set-rxbatch', '4097', 'RX batch'],
+    ['#set-flowcap', '0', 'UDP flow cap'],
+    ['#set-ringcap', '1048577', 'Ring capacity'],
+    ['#set-rxpoll', '201', 'RX poll (ms)'],
+  ]) {
+    resetSettingsForm();
+    await sandbox.loadSettings(true);
+    nodeFor(id).__focused = false;
+    const before = requests.filter(
+      (r) => r.method === 'POST' && r.path === '/api/config').length;
+    nodeFor(id).value = bad;
+    await sandbox.saveSettings();
+    eq(requests.filter((r) => r.method === 'POST' &&
+      r.path === '/api/config').length, before,
+      `${bad} must not be posted`);
+    const box = nodeFor('#toast');
+    const last = box.children.length
+      ? box.children[box.children.length - 1].textContent : '';
+    eq(last.replace(/ x\d+$/, ''), 'out of range: ' + label,
+      `the refusal must name ${id}, got: ` + JSON.stringify(last));
+    ok(nodeFor(id).__focused === true, `${id} must take focus`);
+  }
 }]);
 
 // ===========================================================================
@@ -5999,7 +7971,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 110;
+const MIN_CASES = 145;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

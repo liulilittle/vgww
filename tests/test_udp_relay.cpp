@@ -151,6 +151,17 @@ namespace vgww {
         CHECK(2 == calls);                  // the chain re-armed
         CHECK(2 == last_len);
         CHECK(1 == flow->HandlerErrors());  // and counted exactly once
+
+        // P213: a send toward a CLOSED upstream socket must be counted. A dead
+        // UDP flow previously looked identical to an idle one. The counter is
+        // kept by the owning table, so the relay notes the failure upward.
+        relay::UdpFlowTable table(4, std::chrono::seconds(60));
+        auto owned = table.GetOrCreate(key, io);
+        CHECK(nullptr != owned);
+        owned->Shutdown();
+        const uint8_t third[2] = {7, 7};
+        owned->SendToRemote(third, sizeof(third));
+        CHECK(1 == table.SendFailures());
         return 0;
     }
 

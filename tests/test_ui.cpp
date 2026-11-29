@@ -539,6 +539,27 @@ static void TestI18n() {
     i.SetLang(Lang::ZhCN);
 }
 
+// W5: headless binary embeds the M1 resource (id 24002), so the damaged-block
+// branch in SetLangCode (i18n.cpp:1054-1060) cannot be triggered here. The
+// unknown-code path (i18n.cpp:1064-1078) shares the same fallback semantics
+// (return false, LangCode()=="en") and is the headless-reachable proxy.
+static void TestI18nLangBlockDamageFallback() {
+    using namespace vgww::ui;
+    I18n& i = I18n::Instance();
+
+    // Positive control: zh-CN switch succeeds when the resource is available.
+    CHECK(i.SetLangCode("zh-CN") == true);
+    CHECK(i.LangCode() == "zh-CN");
+
+    // P3-5 fallback proxy: unknown code falls back to en, returns false.
+    CHECK(i.SetLangCode("xx-xx") == false);
+    CHECK(i.LangCode() == "en");
+
+    // Restore the baseline TestI18n leaves behind (zh-CN): the singleton is
+    // process-wide and the later settings-page tests assert Chinese dialogs.
+    i.SetLang(vgww::ui::Lang::ZhCN);
+}
+
 static void TestFormatIpv6() {
     using namespace vgww;
     const std::array<uint8_t, 16> addr =
@@ -562,6 +583,73 @@ static void FixTextMetrics() {
     vgww::ui::SetTextMeasure([](const std::wstring&, vgww::ui::FontToken, float) {
         return vgww::ui::Size{100.0f, 20.0f};
     });
+}
+
+/// P246: WCAG contrast over the SHIPPED palette, in the pairs the renderer
+/// actually paints. `controls.cpp` computes ContrastRatio() internally but no
+/// test ever asserted a result, so a palette edit could push a label under AA
+/// silently. Two traps found while wiring this up:
+///   * Primary/Danger button labels are hard-coded white (controls.cpp:6136,
+///     6140) and are NOT drawn with ColorToken::Text - pairing them with Text
+///     produced a false red on the light theme.
+///   * Warm badges (Success/Warning/Danger) use WarmFillText() (dark ink in the
+///     dark theme, white in the light theme), not Text.
+static float WcagLuminance(const vgww::ui::Color& c) {
+    const auto lin = [](float v) {
+        return v <= 0.03928f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f);
+    };
+    return 0.2126f * lin(c.r) + 0.7152f * lin(c.g) + 0.0722f * lin(c.b);
+}
+static float WcagContrast(const vgww::ui::Color& a, const vgww::ui::Color& b) {
+    const float la = WcagLuminance(a);
+    const float lb = WcagLuminance(b);
+    const float hi = la > lb ? la : lb;
+    const float lo = la > lb ? lb : la;
+    return (hi + 0.05f) / (lo + 0.05f);
+}
+
+static void TestThemeContrast() {
+    using namespace vgww::ui;
+    const Color white = ParseHexColor("#FFFFFF");
+    const Color warm_ink = ParseHexColor("#141414");
+
+    for (const bool light : {false, true}) {
+        SetActiveTheme(light);
+        const Theme& t = light ? LightTheme() : DarkTheme();
+        const Color surfaces[] = {t.bg, t.panel, t.panel_alt};
+        for (const Color& s : surfaces) {
+            CHECK(WcagContrast(t.text, s) >= 4.5f);
+            CHECK(WcagContrast(t.text_dim, s) >= 4.5f);
+            CHECK(WcagContrast(t.accent_text, s) >= 4.5f);
+            CHECK(WcagContrast(t.range_text, s) >= 4.5f);
+        }
+        CHECK(WcagContrast(t.danger, t.panel) >= 4.5f);
+        CHECK(WcagContrast(t.success, t.panel) >= 4.5f);
+        CHECK(WcagContrast(t.warning, t.panel) >= 4.5f);
+
+        // Non-text separators: a border must be tellable from its surface.
+        CHECK(WcagContrast(t.border, t.bg) >= 1.15f);
+        CHECK(WcagContrast(t.border, t.panel) >= 1.15f);
+        CHECK(WcagContrast(t.input_border, t.panel) >= 1.15f);
+        CHECK(WcagContrast(t.grid_line, t.panel) >= 1.15f);
+
+        // Primary button label: hard-coded white on the accent fills.
+        CHECK(WcagContrast(white, t.accent) >= 4.5f);
+        CHECK(WcagContrast(white, t.accent_hover) >= 4.5f);
+
+        // Warm badges and Danger toasts use WarmFillText(): dark ink in the
+        // dark theme, white in the light theme. The Danger BUTTON style also
+        // hard-codes white (controls.cpp:6140), but no code ever constructs a
+        // Button with ButtonStyle::Danger - only the outline variant is used -
+        // so that pair is unreachable and is not asserted here. If a Danger
+        // button is ever instantiated, `white on danger` in the dark theme is
+        // 3.18:1 and this is the place it must be caught.
+        const Color badge_text = light ? white : warm_ink;
+        CHECK(WcagContrast(badge_text, t.success) >= 4.5f);
+        CHECK(WcagContrast(badge_text, t.warning) >= 4.5f);
+        CHECK(WcagContrast(badge_text, t.danger) >= 4.5f);
+    }
+    SetActiveTheme(false);
 }
 
 static void TestThemeTokens() {
@@ -3891,11 +3979,10 @@ static void TestLeasesValidation() {
 // ============================================================================
 
 /// Rules-only snapshot: the three rule pages refresh from `portmaps`/`bans`/
-/// `ratelimits` plus the `rules_rev` anchor.
-static vgww::ui::UiSnapshot MakeRulesSnapshot(uint64_t seq, uint64_t rules_rev) {
+/// `ratelimits`; `seq` is the refresh anchor the publisher bumps.
+static vgww::ui::UiSnapshot MakeRulesSnapshot(uint64_t seq) {
     vgww::ui::UiSnapshot snapshot;
     snapshot.seq = seq;
-    snapshot.rules_rev = rules_rev;
     snapshot.dataplane_running = true;
     return snapshot;
 }
@@ -3938,7 +4025,7 @@ static void TestW11CommandFailureBroadcastsToEveryBuiltPage() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = false;
     snap.config.adapter = "NIC 1";
     snap.adapter_binding.bound = true;
@@ -4037,7 +4124,7 @@ static void TestPortmapPage() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     // batch138: ids are stable identities, deliberately NOT the row index.
     snapshot.portmaps.push_back(
         vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.10", 80, 7});
@@ -4182,8 +4269,8 @@ static void TestPortmapPage() {
         CHECK(cmd != nullptr && cmd->index == 0);  // never populated
     }
 
-    // A new rules_rev with new data refreshes the table.
-    UiSnapshot updated = MakeRulesSnapshot(2, 2);
+    // A new seq with new data refreshes the table.
+    UiSnapshot updated = MakeRulesSnapshot(2);
     updated.portmaps.push_back(vgww::web::PortMappingRule{"tcp", 9000, "192.168.1.20", 90});
     app.Update(updated);
     CHECK(table != nullptr && table->row_count() == 1);
@@ -4192,7 +4279,7 @@ static void TestPortmapPage() {
     // table, so the page MUST say so - otherwise it looks active while
     // nothing is forwarded.
     {
-        UiSnapshot busy = MakeRulesSnapshot(10, 10);
+        UiSnapshot busy = MakeRulesSnapshot(10);
         busy.portmaps.push_back(
             vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.20", 80});
         busy.portmap_stats.bind_failed = 1;
@@ -4214,9 +4301,83 @@ static void TestPortmapPage() {
         }
     }
 
+    // P264: the capacity refusals were summed into the fault CONDITION with no
+    // slot in the summary template, so a WAN connection closed by `max_relays`
+    // surfaced as "forwarding faults" followed by five zeros. A line that
+    // claims a fault and then hides which counter fired is worse than silence.
+    {
+        UiSnapshot cap = MakeRulesSnapshot(12);
+        cap.portmaps.push_back(
+            vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.20", 80});
+        cap.portmap_stats.bind_failed = 1;
+        cap.portmap_stats.failed_ports = {8080};
+        cap.portmap_stats.relay_cap_refused = 64;
+        cap.portmap_stats.rule_cap_refused = 128;
+        app.Update(cap);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        auto* status = dynamic_cast<Text*>(
+            FindById(app.root(), "portmap.status"));
+        CHECK(status != nullptr);
+        if (status != nullptr) {
+            std::printf("P264 cap refused=%llu rule=%llu\n",
+                        (unsigned long long)cap.portmap_stats.relay_cap_refused,
+                        (unsigned long long)cap.portmap_stats.rule_cap_refused);
+            CHECK(status->text().find(L"64") != std::wstring::npos);
+            CHECK(status->text().find(L"128") != std::wstring::npos);
+        }
+    }
+
+    // P270: the fault line was only ever rendered INSIDE the busy-port branch
+    // (`bind_failed > 0 && !failed_ports.empty()`). A relay that swallows
+    // completion/loop/re-arm failures WITHOUT also failing a bind therefore
+    // produced an EMPTY status line on the native page, while the Web console
+    // renders the same seven counters from its own `else if (faults > 0)`
+    // branch. "No traffic is being forwarded and nothing says why" is exactly
+    // the state this line exists to prevent, so the two consoles must agree.
+    {
+        UiSnapshot faults_only = MakeRulesSnapshot(13);
+        faults_only.portmaps.push_back(
+            vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.20", 80});
+        // No bind failure at all: the only signal is the swallowed faults.
+        faults_only.portmap_stats.bind_failed = 0;
+        faults_only.portmap_stats.failed_ports.clear();
+        faults_only.portmap_stats.accept_errors = 7;
+        faults_only.portmap_stats.handler_errors = 9;
+        app.Update(faults_only);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        auto* fstatus = dynamic_cast<Text*>(
+            FindById(app.root(), "portmap.status"));
+        CHECK(fstatus != nullptr);
+        if (fstatus != nullptr) {
+            std::printf("P270 faults_only_len=%zu text=%ls\n",
+                        fstatus->text().size(), fstatus->text().c_str());
+            CHECK(!fstatus->text().empty());
+            CHECK(fstatus->text().find(L"7") != std::wstring::npos);
+            CHECK(fstatus->text().find(L"9") != std::wstring::npos);
+            CHECK(fstatus->color() == ColorToken::Warning);
+        }
+    }
+
+    // The same snapshot with NO faults and NO busy port must stay muted -
+    // otherwise the check above would pass on a line that always warns.
+    {
+        UiSnapshot quiet = MakeRulesSnapshot(14);
+        quiet.portmaps.push_back(
+            vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.20", 80});
+        quiet.portmap_stats.accepted = 1;
+        app.Update(quiet);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        auto* qstatus = dynamic_cast<Text*>(
+            FindById(app.root(), "portmap.status"));
+        CHECK(qstatus != nullptr);
+        if (qstatus != nullptr) {
+            CHECK(qstatus->color() == ColorToken::TextDim);
+        }
+    }
+
     // Healthy: the status line reports live forwarding, muted.
     {
-        UiSnapshot live = MakeRulesSnapshot(11, 11);
+        UiSnapshot live = MakeRulesSnapshot(11);
         live.portmaps.push_back(
             vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.20", 80});
         live.portmap_stats.accepted = 3;
@@ -4238,7 +4399,7 @@ static void TestPortmapPage() {
     }
 
     // Empty rules: the page empty state shows (zh/en).
-    UiSnapshot none = MakeRulesSnapshot(3, 3);
+    UiSnapshot none = MakeRulesSnapshot(3);
     app.Update(none);
     CHECK(table != nullptr && table->row_count() == 0);
     CHECK(empty != nullptr && empty->visible && !empty->text().empty());
@@ -4262,7 +4423,7 @@ static void TestFirewallPage() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     // batch138: stable ids, deliberately NOT the row index.
     snapshot.bans.push_back(
         vgww::web::BanEntry{"mac", "AA:BB:CC:DD:EE:FF", 21});
@@ -4378,7 +4539,7 @@ static void TestFirewallPage() {
     }
 
     // Empty bans: page empty state shows (zh/en).
-    UiSnapshot none = MakeRulesSnapshot(2, 2);
+    UiSnapshot none = MakeRulesSnapshot(2);
     app.Update(none);
     CHECK(table != nullptr && table->row_count() == 0);
     CHECK(empty != nullptr && empty->visible && !empty->text().empty());
@@ -4402,7 +4563,7 @@ static void TestRatelimitPage() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     vgww::runtime::Dataplane::ClientRate client;
     client.ip.family = vgww::net::Family::kV4;
     client.ip.bytes = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 1, 30};
@@ -4564,7 +4725,7 @@ static void TestRatelimitPage() {
     }
 
     // Empty rules: page empty state shows (zh/en).
-    UiSnapshot none = MakeRulesSnapshot(2, 2);
+    UiSnapshot none = MakeRulesSnapshot(2);
     app.Update(none);
     CHECK(table != nullptr && table->row_count() == 0);
     CHECK(empty != nullptr && empty->visible && !empty->text().empty());
@@ -4641,7 +4802,7 @@ static void TestSettingsEarlyEmptySnapshotHeals() {
     CHECK(text_value("settings.gateway_ip").empty());
 
     // The real snapshot arrives: /api/config true values from the report.
-    UiSnapshot real = MakeRulesSnapshot(1, 1);
+    UiSnapshot real = MakeRulesSnapshot(1);
     ConfigView& view = real.config;
     view.adapter = "Ethernet 2";
     view.mode = "main";
@@ -4751,7 +4912,7 @@ static void TestB39SettingsSaveDoubleClickGuard() {
     app.Update(empty);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 1000.0f});
 
-    UiSnapshot real = MakeRulesSnapshot(1, 1);
+    UiSnapshot real = MakeRulesSnapshot(1);
     ConfigView& view = real.config;
     view.adapter = "Ethernet 2";
     view.mode = "main";
@@ -4855,7 +5016,7 @@ static void TestA8TokenEdit() {
         }
     }
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "main";
@@ -4957,7 +5118,7 @@ static void TestA7DashboardCards() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.gateway_ip = "192.168.1.1";
     snapshot.config.ipv6_enabled = true;
     snapshot.counters.tcp_accepted = 1234;
@@ -5017,6 +5178,374 @@ static void TestA7DashboardCards() {
     I18n::Instance().SetLang(Lang::ZhCN);
 }
 
+// P272: `dash.faults` sums TWELVE counters, but its hover breakdown template
+// carried only six %s slots while the fill array carried thirteen entries
+// (twelve counters + the total). The replacement loop consumes slots until it
+// runs out and then silently discards the rest, so seven counters - accept
+// refusals, dial failures, ICMP reply build failures, handler errors, worker
+// thread escapes and both relay send-failure counters - were added into the
+// number and named nowhere.
+//
+// The invariant is arithmetic and needs no knowledge of the template's
+// wording: the named parts must add up to the total they are printed beside.
+// A counter the template never names is the sharpest probe - it can be the
+// ONLY source of the total, so every named part reads 0 next to a non-zero
+// number.
+// P275: "persistence is PAUSED" is not the same state as "a write failed".
+// A blocked store never ATTEMPTS a write, so the failure counter stays 0 while
+// the on-disk document no longer matches memory - and a restart silently loses
+// whatever changed since. The Web console has tested the paused flag directly
+// since batch85/86 (`www/index.html:4922` for rules, `:5432`/`:5443` for the two
+// lease families). The native consoles tested only the counters, and
+// UiSnapshot carried no paused field at all, so a paused store rendered the
+// calm "these bindings live only for this process" / no-hint state.
+//
+// This test drives the exact shape that separates the two states:
+// failures == 0 AND paused == true. Both native surfaces must warn.
+static void TestP275PausedPersistenceIsNotSilent() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::En);
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string err;
+    CHECK(controller.Start(err));
+
+    UiSnapshot snap = MakeRulesSnapshot(1);
+
+    // ---- leases page: v4 paused with zero failures --------------------------
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("leases");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    auto* hint =
+        dynamic_cast<Text*>(FindById(app.root(), "leases.runtime_hint"));
+    CHECK(hint != nullptr);
+    if (hint == nullptr) {
+        controller.Stop();
+        return;
+    }
+    const std::wstring neutral = hint->text();
+    // Precondition: the counters really are clear, so the ONLY thing that can
+    // raise the warning is the paused flag.
+    CHECK(snap.dhcp_persist_failures == 0);
+    CHECK(!snap.lease_persist_failed);
+    CHECK(hint->color() == ColorToken::TextDim);
+
+    UiSnapshot paused4 = snap;
+    paused4.seq = snap.seq + 1;
+    paused4.dhcp_persist_paused = true;
+    app.Update(paused4);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->text() == I18n::Instance().T(Str::LeasesPersistFailed));
+    CHECK(hint->color() == ColorToken::Warning);
+
+    // Clearing the flag restores the neutral hint: the warning is caused by the
+    // flag, not by a latch.
+    UiSnapshot resumed = snap;
+    resumed.seq = paused4.seq + 1;
+    app.Update(resumed);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->text() == neutral);
+
+    // ---- the v6 tabs read the v6 flag, not the v4 one ----------------------
+    auto* tabs =
+        dynamic_cast<SegmentedControl*>(FindById(app.root(), "leases.tabs"));
+    CHECK(tabs != nullptr);
+    if (tabs != nullptr) {
+        CHECK(tabs->SetIndex(1));  // v6 leases view
+        UiSnapshot paused6 = snap;
+        paused6.seq = resumed.seq + 1;
+        paused6.dhcp6_persist_paused = true;
+        app.Update(paused6);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        CHECK(hint->text() == I18n::Instance().T(Str::LeasesPersistFailed));
+    }
+    controller.Stop();
+}
+
+// P275 (firewall): the rule document is the other paused-writer surface. The
+// Web console tests `persist_failures > 0 || persist_blocked`; the native page
+// tested only the counter, so a paused document rendered as saved.
+static void TestP275RulesPausedIsNotSilent() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::En);
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string err;
+    CHECK(controller.Start(err));
+
+    UiSnapshot snap = MakeRulesSnapshot(1);
+    CHECK(snap.rules_persist_failures == 0);
+
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("firewall");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    auto* hint = dynamic_cast<Text*>(
+        FindById(app.root(), "firewall.rules_persist_hint"));
+    CHECK(hint != nullptr);
+    if (hint == nullptr) {
+        controller.Stop();
+        return;
+    }
+    CHECK(!hint->visible);
+
+    UiSnapshot paused = snap;
+    paused.seq = snap.seq + 1;
+    paused.rules_persist_paused = true;
+    app.Update(paused);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->visible);
+    CHECK(hint->text() == I18n::Instance().T(Str::RulesPersistFailed));
+
+    UiSnapshot resumed = snap;
+    resumed.seq = paused.seq + 1;
+    app.Update(resumed);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(!hint->visible);
+
+    controller.Stop();
+}
+
+// P276: DHCPv6 leases are keyed by (DUID, IAID) - one client legitimately holds
+// one address per IAID (dhcp6.cpp:748 builds `Key{duid, iaid}`), so the DUID
+// column alone renders two rows that read identically. /api/dhcp6/leases has
+// published `iaid` since the endpoint existed (web_api.cpp:3931) and neither
+// console displayed it.
+static void TestP276LeaseIaidDistinguishesRows() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::En);
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string err;
+    CHECK(controller.Start(err));
+
+    UiSnapshot snap;
+    snap.seq = 1;
+    snap.dataplane_running = true;
+    // One client (same DUID), two IAIDs, two addresses - the shape the lease
+    // file produces after a client asks for a second IA_NA.
+    vgww::runtime::Dataplane::Lease6View a;
+    a.duid = "00:01:00:01:aa:bb:cc:dd";
+    a.iaid = 7;
+    a.ip = "fd00::1001";
+    a.hostname = "laptop";
+    a.expires_in_s = 1800;
+    vgww::runtime::Dataplane::Lease6View b = a;
+    b.iaid = 9;
+    b.ip = "fd00::1002";
+    snap.leases6.push_back(a);
+    snap.leases6.push_back(b);
+
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+    app.router().Navigate("leases");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+
+    auto* tabs =
+        dynamic_cast<SegmentedControl*>(FindById(app.root(), "leases.tabs"));
+    CHECK(tabs != nullptr);
+    if (tabs != nullptr) {
+        CHECK(tabs->SetIndex(1));  // v6 leases view
+    }
+    auto* table =
+        dynamic_cast<TableElement*>(FindById(app.root(), "leases.table.v6"));
+    CHECK(table != nullptr);
+    if (table != nullptr) {
+        CHECK(table->row_count() == 2);
+        if (table->row_count() == 2) {
+            // The COLUMN must exist, not only the cell: dropping the
+            // TableColumn declaration while the row still pushes six cells
+            // shifts every value one column left and renders the IAID header
+            // slot as the address column. resolved_widths() is the arranged
+            // column count.
+            CHECK(table->resolved_widths().size() == 6);
+            // The IAID column exists and carries the per-lease value: without
+            // it both rows render the same DUID and are indistinguishable.
+            CHECK(table->rows()[0].cells.size() == 6);
+            if (table->rows()[0].cells.size() == 6) {
+                CHECK(table->rows()[0].cells[0] == L"00:01:00:01:aa:bb:cc:dd");
+                CHECK(table->rows()[0].cells[1] == L"7");
+                CHECK(table->rows()[0].cells[2] == L"fd00::1001");
+                CHECK(table->rows()[1].cells[1] == L"9");
+                CHECK(table->rows()[1].cells[2] == L"fd00::1002");
+            }
+            // Row identity must follow the lease key, not just the DUID: two
+            // rows sharing a row_id make RowIndex/ScrollToRow unreachable for
+            // the second one.
+            CHECK(table->rows()[0].row_id != table->rows()[1].row_id);
+        }
+
+        // A static lease carries IAID 0 and must still show it rather than
+        // borrow the previous row's value.
+        UiSnapshot tick = snap;
+        tick.seq = 2;
+        tick.leases6[1].iaid = 0;
+        tick.leases6[1].is_static = true;
+        app.Update(tick);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+        CHECK(table->row_count() == 2);
+        if (table->row_count() == 2 && table->rows()[1].cells.size() == 6) {
+            CHECK(table->rows()[1].cells[1] == L"0");
+        }
+    }
+
+    controller.Stop();
+}
+
+static void TestP272FaultsBreakdownNamesEveryCounter() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::En);
+
+    // [total, sum-of-remaining-numbers] read out of the tooltip sentence.
+    const auto totalsOf = [](const std::wstring& tip) {
+        std::vector<uint64_t> nums;
+        uint64_t cur = 0;
+        bool have = false;
+        for (const wchar_t c : tip) {
+            if (c >= L'0' && c <= L'9') {
+                cur = cur * 10 + static_cast<uint64_t>(c - L'0');
+                have = true;
+            } else if (have) {
+                nums.push_back(cur);
+                cur = 0;
+                have = false;
+            }
+        }
+        if (have) {
+            nums.push_back(cur);
+        }
+        uint64_t sum = 0;
+        for (std::size_t i = 1; i < nums.size(); ++i) {
+            sum += nums[i];
+        }
+        return std::pair<uint64_t, uint64_t>{
+            nums.empty() ? 0 : nums[0], sum};
+    };
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string start_error;
+    CHECK(controller.Start(start_error));
+
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
+    UiApp app;
+    app.Compose(controller, snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+    app.router().Navigate("dashboard");
+    app.Update(snapshot);
+    // The faults tile lives in the collapsed details block; expand it so the
+    // tooltip is the one an operator hovering the visible number would see.
+    if (auto* toggle = dynamic_cast<Button*>(
+            FindById(app.root(), "dash.details.toggle"))) {
+        if (toggle->on_click) {
+            toggle->on_click();
+        }
+    }
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+
+    const auto tipAndValue = [&]() {
+        auto* text = dynamic_cast<Text*>(FindById(app.root(), "dash.faults"));
+        return text == nullptr
+                   ? std::pair<std::wstring, std::wstring>(
+                         std::wstring(L"<missing>"), std::wstring(L"<missing>"))
+                   : std::pair<std::wstring, std::wstring>(text->text(),
+                                                           text->tooltip());
+    };
+
+    // (1) A counter the old template never named is the ONLY source of the
+    //     total. The breakdown must still add up.
+    snapshot.counters = Counters{};
+    snapshot.counters.tcp_dial_failed = 5;
+    app.Update(snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+    {
+        const auto [value, tip] = tipAndValue();
+        CHECK(value == L"5");
+        const auto [total, sum] = totalsOf(tip);
+        CHECK(total == 5);
+        CHECK(sum == total);
+    }
+
+    // (2) Control: a DIFFERENT unnamed counter, proving the fix names all
+    //     twelve rather than special-casing one slot.
+    snapshot.counters = Counters{};
+    snapshot.counters.handler_errors = 7;
+    app.Update(snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+    {
+        const auto [value, tip] = tipAndValue();
+        CHECK(value == L"7");
+        const auto [total, sum] = totalsOf(tip);
+        CHECK(total == 7);
+        CHECK(sum == total);
+    }
+
+    // (3) Two sources at once: the parts must stay additive.
+    snapshot.counters = Counters{};
+    snapshot.counters.tcp_accept_rejected = 3;
+    snapshot.counters.icmp_relay_send_failures = 4;
+    app.Update(snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+    {
+        const auto [value, tip] = tipAndValue();
+        CHECK(value == L"7");
+        const auto [total, sum] = totalsOf(tip);
+        CHECK(total == 7);
+        CHECK(sum == total);
+    }
+
+    // (4) P272: the arithmetic must hold in the OTHER core language too. The
+    // zh-CN sentence is a hand-written 13-slot template of its own; a slot
+    // added to en alone would leave the Chinese tooltip dropping counters
+    // silently - and every en-only assertion above would stay green.
+    I18n::Instance().SetLang(Lang::ZhCN);
+    app.Update(snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+    {
+        const auto [value, tip] = tipAndValue();
+        CHECK(value == L"7");
+        const auto [total, sum] = totalsOf(tip);
+        CHECK(total == 7);
+        CHECK(sum == total);
+    }
+    // A single unnamed counter must STILL be named in Chinese: if the zh
+    // template carried fewer slots, one of the parts would go missing and the
+    // sum would fall short of the total.
+    snapshot.counters = Counters{};
+    snapshot.counters.thread_errors = 6;
+    app.Update(snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 1200.0f});
+    {
+        const auto [value, tip] = tipAndValue();
+        CHECK(value == L"6");
+        const auto [total, sum] = totalsOf(tip);
+        CHECK(total == 6);
+        CHECK(sum == total);
+    }
+
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
+
 // batch22 A6: App performance knobs. Red anchors: an out-of-range value is
 // REFUSED (no command, error toast) and a legal pair round-trips into the
 // SaveConfigCmd payload (i.e. it is persisted by the ordinary save path).
@@ -5031,7 +5560,7 @@ static void TestA6PerfEdit() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     // A fully valid draft: an invalid value in an UNRELATED field would make
     // the legal save below fail ValidateConfig and mask the perf assertion.
@@ -5150,7 +5679,7 @@ static void TestP141B2NoWanFilterOption() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.clients.clear();
     {
         vgww::runtime::Dataplane::ClientRate c;
@@ -5223,7 +5752,7 @@ static void TestA2DashboardFilterSort() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.clients.clear();
     const auto add = [&snapshot](uint8_t last_octet, bool lan, uint64_t up,
                                  uint64_t down, uint64_t seen) {
@@ -5362,7 +5891,7 @@ static void TestA1ThemeSelect() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.theme = "light";
     UiApp app;
     app.Compose(controller, snapshot);
@@ -5410,7 +5939,7 @@ static void TestSettingsPage() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "main";
@@ -5595,10 +6124,10 @@ static void TestSettingsPage() {
             TypeInto(*input, restore_text);
         }
     };
-    rejected("settings.web_port", L"80", L"9090", L"web.port must be in [1024, 65535]");
+    rejected("settings.web_port", L"80", L"9090", I18n::Instance().T(Str::ErrSettingsRange));
     rejected("settings.dhcp_pool_start", L"192.168.1.250", L"192.168.1.100",
              L"dhcp.pool");
-    rejected("settings.ipv6_prefix_len", L"65", L"64", L"ipv6.prefix_len must be in [1, 64]");
+    rejected("settings.ipv6_prefix_len", L"65", L"64", I18n::Instance().T(Str::ErrSettingsRange));
 
     // Saving never drops sections the snapshot does not expose: the page seeds
     // the Config from the on-disk file (perf details, static bindings).
@@ -5697,7 +6226,7 @@ static void TestB274ToConfigRejections() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -5843,7 +6372,7 @@ static void TestB274ToConfigRejections() {
                  L"8080");
     rejects_with("settings.web_port", L"abc", Str::ErrSettingsNumber,
                  L"8080");
-    rejects_with("settings.vlan_id", L"4096", Str::ErrSettingsNumber, L"0");
+    rejects_with("settings.vlan_id", L"4096", Str::ErrSettingsRange, L"0");
     rejects_with("settings.bridge_table_size", L"65537", Str::ErrSettingsNumber,
                  L"4096");
 
@@ -5860,6 +6389,51 @@ static void TestB274ToConfigRejections() {
                  L"5000");
     rejects_with("settings.perf_dial_timeout", L"0", Str::ErrSettingsRange,
                  L"5000");
+
+    // P267: config.cpp:1297-1301 refuses "DHCPv6 on while IPv6 off" and names
+    // no field. Both controls are CHECKBOXES, so every per-field range check
+    // above skips them - without this pair rule the dialog posts a config the
+    // loader rejects wholesale, telling the operator nothing about which box.
+    {
+        auto* v6 = dynamic_cast<Checkbox*>(
+            FindById(app.root(), "settings.ipv6_enabled"));
+        auto* dhcp6 = dynamic_cast<Checkbox*>(
+            FindById(app.root(), "settings.dhcp6_enabled"));
+        CHECK(v6 != nullptr);
+        CHECK(dhcp6 != nullptr);
+        if (v6 != nullptr && dhcp6 != nullptr) {
+            // Now the offending pair: DHCPv6 on, IPv6 off. This is the FIRST
+            // click in this block, so the re-entry guard is still disarmed
+            // (batch39 keeps it armed only after a save).
+            executor.commands.clear();
+            v6->checked = false;
+            dhcp6->checked = true;
+            ClickElement(*save);
+            CHECK(executor.commands.empty());   // nothing may be posted
+            CHECK(dialog->open());
+            std::vector<std::wstring> texts;
+            CollectTexts(*dialog, texts);
+            const std::wstring want =
+                I18n::Instance().T(Str::ErrSettingsRange);
+            bool exact = false;
+            for (const std::wstring& t : texts) {
+                const std::size_t nl = t.find(L'\n');
+                const std::wstring head =
+                    nl == std::wstring::npos ? t : t.substr(0, nl);
+                if (head == want) {
+                    exact = true;
+                    break;
+                }
+            }
+            CHECK(exact);
+            if (dialog->open()) {
+                dialog->Close();
+            }
+            // Restore so the positive control below still saves.
+            v6->checked = true;
+            dhcp6->checked = true;
+        }
+    }
 
     // Positive control: the restored form saves cleanly again.
     executor.commands.clear();
@@ -5913,7 +6487,7 @@ static void TestB269TokenClearFlagResetsAfterSave() {
         CHECK(save_error.empty());
     }
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -6074,7 +6648,7 @@ static void TestB269ReadDraftIndependentOfMode() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -6173,7 +6747,7 @@ static void TestSettingsDhcpv6LeaseSeconds() {
     CHECK(controller.Start(start_error));
 
     const auto drive = [&](uint32_t lease_s) {
-        UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+        UiSnapshot snapshot = MakeRulesSnapshot(1);
         ConfigView& view = snapshot.config;
         view.mode = "main";
         view.adapter = "Ethernet 2";
@@ -6251,7 +6825,7 @@ static void TestBridgePage() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.bridge_enabled = true;
     snapshot.config.bridge_up = "NIC 1";
     snapshot.config.bridge_down = "NIC 2";
@@ -6468,7 +7042,7 @@ static void TestAboutPage() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.uptime_s = 3661;
     snapshot.driver_running = true;
     snapshot.config.config_path = "C:\\vgww\\config.json";
@@ -6602,7 +7176,7 @@ static void TestB164AutostartCheckboxRollsBackOnFailure() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.uptime_s = 3661;
     snapshot.driver_running = true;
     snapshot.config.config_path = "C:\\vgww\\config.json";
@@ -6948,7 +7522,7 @@ static void TestRelabelAcrossPages() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);  // every rule list empty
+    UiSnapshot snapshot = MakeRulesSnapshot(1);  // every rule list empty
 
     UiApp app;
     app.Compose(controller, snapshot);
@@ -7017,7 +7591,7 @@ static void TestRatelimitEditMacChange() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.ratelimits.push_back(vgww::web::RateLimitRule{"11:22:33:44:55:66", 100, 200});
 
     UiApp app;
@@ -7115,7 +7689,7 @@ static void TestBadgePillSize() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot failed = MakeRulesSnapshot(1, 1);
+    UiSnapshot failed = MakeRulesSnapshot(1);
     failed.dataplane_running = false;
     failed.dataplane_error = "ndisrd driver not installed (WinpkFilter missing?)";
     UiApp app;
@@ -7359,7 +7933,7 @@ static void TestSidebarIndicator() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snapshot);
@@ -7434,7 +8008,7 @@ static void TestSettingsNoOverlap() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.mode = "main";
     view.gateway_ip = "192.168.1.1";
@@ -7503,7 +8077,7 @@ static void TestAddButtonCompact() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snapshot);
@@ -7533,7 +8107,7 @@ static void TestBridgeBadgeAndAlignment() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.bridge_enabled = true;
     snapshot.config.bridge_up = "NIC 1";
     snapshot.config.bridge_down = "NIC 2";
@@ -7565,7 +8139,7 @@ static void TestLeasesEmptySpacing() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);  // no leases
+    UiSnapshot snapshot = MakeRulesSnapshot(1);  // no leases
     UiApp app;
     app.Compose(controller, snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -7636,7 +8210,7 @@ static void TestFixDriverButton() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot failed = MakeRulesSnapshot(1, 1);
+    UiSnapshot failed = MakeRulesSnapshot(1);
     failed.dataplane_running = false;
     failed.dataplane_error = "ndisrd driver not installed";
     UiApp app;
@@ -7669,7 +8243,7 @@ static void TestBridgeEmptyRelabel() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.bridge_state = vgww::bridge::BridgeState::kStopped;
     UiApp app;
     app.Compose(controller, snapshot);
@@ -8154,7 +8728,7 @@ static void TestW11SavePostRefusalKeepsDraft() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "main";
@@ -8350,7 +8924,7 @@ static void TestW11AutostartPostRefusalKeepsRegistryTruth() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.driver_running = true;
     UiApp app;
     app.Compose(controller, snapshot);
@@ -8609,7 +9183,7 @@ static void TestAboutLanguageSwitch() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -8679,7 +9253,7 @@ static void TestOverlayZOrderAnchors() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+        UiSnapshot snapshot = MakeRulesSnapshot(1);
         snapshot.dataplane_running = true;
         UiApp app;
         app.Compose(controller, snapshot);
@@ -11150,7 +11724,7 @@ static void TestB90DashboardFormatsMacOncePerRow() {
     ShellFakeSource source;
     ShellFakeExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     snapshot.clients.clear();
     for (int i = 0; i < kClients; ++i) {
@@ -11229,7 +11803,7 @@ static void TestB91FirewallRowCellsAllocateOnce() {
     ShellFakeSource source;
     ShellFakeExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     snapshot.bans.clear();
     for (int i = 0; i < kBans; ++i) {
@@ -11280,7 +11854,7 @@ static void TestB93PortmapAndRatelimitAllocateOncePerCell() {
         ShellFakeSource source;
         ShellFakeExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+        UiSnapshot snapshot = MakeRulesSnapshot(1);
         snapshot.dataplane_running = true;
         snapshot.portmaps.clear();
         snapshot.ratelimits.clear();
@@ -11468,7 +12042,7 @@ static void TestB57DashboardTickAllocationBudget() {
     ShellFakeSource source;
     ShellFakeExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     snapshot.clients.clear();
     for (int i = 0; i < kClients; ++i) {
@@ -11535,7 +12109,7 @@ static void TestB57DashboardTieBreakOrder() {
     ShellFakeSource source;
     ShellFakeExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     snapshot.clients.clear();
     const uint8_t last_bytes[] = {0x00, 0x01, 0x0A, 0x0F, 0x10, 0x9F, 0xA0, 0xFF};
@@ -13342,7 +13916,7 @@ static void TestB5SidebarSetSelectedBumpsEpoch() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -15588,7 +16162,7 @@ static void TestSidebarIndicatorAlignsToItem() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snapshot);
@@ -15923,7 +16497,7 @@ static void TestR4bRatelimitColumnCaps() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.ratelimits.push_back(vgww::web::RateLimitRule{"11:22:33:44:55:66", 100, 200});
 
     UiApp app;
@@ -18139,7 +18713,7 @@ static void TestB19TelegramLink() {
     UiController controller(source, executor);
     std::string start_error;
     CHECK(controller.Start(start_error));
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -18200,7 +18774,7 @@ static void TestB199AboutWebOpenFailure() {
     UiController controller(source, executor);
     std::string start_error;
     CHECK(controller.Start(start_error));
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.web_enabled = true;
     snapshot.config.web_bind = "127.0.0.1";
     snapshot.config.web_port = 18080;
@@ -18416,7 +18990,7 @@ static void TestB20UiScale() {
         UiController controller(source, executor);
         std::string err;
         CHECK(controller.Start(err));
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.config.ui_scale = "auto";
         UiApp app;
         app.Compose(controller, snap);
@@ -18448,7 +19022,7 @@ static void TestB20UiScale() {
         UiController controller(source, executor);
         std::string err;
         CHECK(controller.Start(err));
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.config.ui_scale = "200";
         UiApp app;
         app.Compose(controller, snap);
@@ -18612,7 +19186,7 @@ static void TestB20LanguagePickerExpandLayout() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -18700,7 +19274,7 @@ static void TestB20SettingsNavigationKeepsScale() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.config.ui_scale = "auto";
     UiApp app;
     app.Compose(controller, snap);
@@ -18736,7 +19310,7 @@ static void TestB20SettingsNavigationKeepsScale() {
 // unsaved edits (the same gate FillControls already uses).
 // ============================================================================
 static vgww::ui::UiSnapshot MakeB330SettingsSnapshot(uint64_t seq) {
-    vgww::ui::UiSnapshot snapshot = MakeRulesSnapshot(seq, 1);
+    vgww::ui::UiSnapshot snapshot = MakeRulesSnapshot(seq);
     vgww::ui::ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -18968,7 +19542,7 @@ static void TestB20TextInputPlaceholder() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -19012,7 +19586,7 @@ static void TestB20ConsoleCopy() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -19065,7 +19639,7 @@ static void TestB284ConsoleCopyDoesNotSubstituteAFailedSelection() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -19544,7 +20118,7 @@ static void TestB292FirewallDeleteRejectsStaleId() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.bans.clear();
     snapshot.bans.push_back(vgww::web::BanEntry{"mac", "02:00:00:00:00:05", 5});
 
@@ -19635,7 +20209,7 @@ static void TestB20SettingsScrollReach() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 980.0f, 640.0f});
@@ -19877,7 +20451,7 @@ static void TestB20SettingsWebEnabled() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.config.web_enabled = true;
     UiApp app;
     app.Compose(controller, snap);
@@ -22566,7 +23140,7 @@ static void TestB24SettingsScrollViewportFits() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 980.0f, 640.0f});
@@ -23388,7 +23962,7 @@ static void TestB24SaveShowsRestartConfirm() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     ConfigView& view = snap.config;
     view.adapter = "Ethernet 2";
     view.mode = "main";
@@ -24053,7 +24627,7 @@ static void TestB24AdapterDiagnosticLine() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_error =
         "adapter matching is ambiguous: \"Ethernet\" matches more than one "
         "adapter; use a more specific device path.";
@@ -24161,7 +24735,7 @@ static void TestB24AdapterWarningBanner() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.adapter_binding.bound = true;
     snap.adapter_binding.friendly_name = "Ethernet";
@@ -24233,7 +24807,7 @@ static void TestB24AdapterPicker() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.config.adapter = "Ethernet";
 
     vgww::runtime::Dataplane::AdapterInfo down;
@@ -24333,7 +24907,7 @@ static void TestB25DashboardUx() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.config.gateway_ip = "192.168.0.40";
     snap.adapter_binding.bound = true;
@@ -24379,6 +24953,28 @@ static void TestB25DashboardUx() {
         return;
     }
     CHECK(status->text().find(L"运行中") != std::wstring::npos);
+    // P265: the strip must also say whether the DHCP servers are actually
+    // SERVING. The config checkbox can be ticked while no server object exists
+    // (dataplane.cpp:1216 requires mode == kMain), so showing only the checkbox
+    // left "DHCP is on" and "nothing answers DHCP" indistinguishable.
+    const std::wstring stopped_dhcp_text = status->text();
+    CHECK(status->text().find(L"DHCP 服务") != std::wstring::npos);
+    CHECK(status->text().find(L"未服务") != std::wstring::npos);
+
+    // Both servers running must read differently from both stopped - a flag
+    // that never changes the text is not rendered.
+    {
+        UiSnapshot live_dhcp = snap;
+        live_dhcp.seq += 1;
+        live_dhcp.dhcp_active = true;
+        live_dhcp.dhcp6_active = true;
+        app.Update(live_dhcp);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+        const std::wstring on_text = status->text();
+        CHECK(on_text.find(L"服务中") != std::wstring::npos);
+        CHECK(on_text != stopped_dhcp_text);
+        std::printf("P265 dash dhcp state: %ls\n", on_text.c_str());
+    }
     // batch26: the device count left the sentence (the tile shows it); the
     // strip carries a compact badge instead.
     CHECK(status->text().find(L"1 台") == std::wstring::npos);
@@ -24541,7 +25137,7 @@ static void TestB25SettingsUx() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.config.adapter = "Ethernet";
     snap.config.mode = "main";
     snap.config.dhcp_enabled = true;
@@ -25101,7 +25697,7 @@ static void TestB26TabFocusTraversal() {
 // ============================================================================
 static vgww::ui::UiSnapshot B25bWizardSnapshot() {
     using namespace vgww::ui;
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = false;
     snap.config.adapter = "NONE";
     snap.dataplane_error = "no adapter matches: \"NONE\"";
@@ -25282,7 +25878,7 @@ static void TestB25bClosePrompt() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snap);
@@ -25447,7 +26043,7 @@ static void TestB27PageSwitchDismissesPopup() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -25514,7 +26110,7 @@ static void TestB27DashboardSetupButton() {
     CHECK(dialog != nullptr && dialog->open());
 
     // Configured and stopped: no setup button, and the action is the primary.
-    UiSnapshot ready = MakeRulesSnapshot(2, 1);
+    UiSnapshot ready = MakeRulesSnapshot(2);
     ready.dataplane_running = false;
     ready.config.adapter = "NIC 1";
     ready.adapter_binding.bound = true;
@@ -25555,7 +26151,7 @@ static void TestB282FirewallRowMenuCopiesItsOwnRow() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.bans.clear();
     snapshot.bans.push_back(vgww::web::BanEntry{"mac", "02:00:00:00:00:05", 5});
     snapshot.bans.push_back(vgww::web::BanEntry{"ip", "10.9.9.9", 7});
@@ -25721,7 +26317,7 @@ static void TestB281DashboardBusyClearsOnCommandFailure() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = false;
     snap.config.adapter = "NIC 1";
     snap.adapter_binding.bound = true;
@@ -25792,7 +26388,7 @@ static void TestB27DashboardBusyAction() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = false;
     snap.config.adapter = "NIC 1";
     snap.adapter_binding.bound = true;
@@ -25834,7 +26430,7 @@ static void TestB27SettingsUnsavedPrompt() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.adapter = "NIC 1";
     snapshot.config.config_path = "";
     UiApp app;
@@ -25921,7 +26517,7 @@ static void TestB280LeaseExpiryRefreshesEverySecond() {
     lease.expires_in_s = 100;  // 00:01:40
     lease.is_static = false;
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.leases.push_back(lease);
 
     UiApp app;
@@ -26021,8 +26617,10 @@ static void TestB280LeaseExpiryRefreshesEverySecond() {
         app.Update(snapshot);
         app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
         CHECK(table6->rows().size() == 1);
-        if (!table6->rows().empty() && table6->rows()[0].cells.size() > 3) {
-            CHECK(table6->rows()[0].cells[3] == L"00:01:39");
+        // P276 inserted the IAID column at index 1, so the expiry moved from
+        // cells[3] to cells[4].
+        if (!table6->rows().empty() && table6->rows()[0].cells.size() > 4) {
+            CHECK(table6->rows()[0].cells[4] == L"00:01:39");
         }
         // A DUID-only change (the v6 row identity) must repaint as well.
         snapshot.seq = 8;
@@ -26670,7 +27268,7 @@ static void TestB276ShortAdapterNameBoundaries() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.adapters.clear();
     vgww::runtime::Dataplane::AdapterInfo nic;
     nic.friendly_name = "NIC 1";
@@ -26754,7 +27352,7 @@ static void TestB276LegacyFriendlyNameResolvesToDeviceRow() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.adapters.clear();
     vgww::runtime::Dataplane::AdapterInfo first;
     first.friendly_name = "Ethernet";
@@ -26828,7 +27426,7 @@ static void TestB276ConfiguredMissingLabelTruncation() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.adapters.clear();
     vgww::runtime::Dataplane::AdapterInfo nic;
     nic.friendly_name = "NIC 1";
@@ -26899,7 +27497,7 @@ static void TestB275LeavePromptSaveFailureStays() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.adapter = "NIC 1";
     snapshot.config.config_path = "";
     snapshot.config.mode = "bypass";
@@ -27060,7 +27658,7 @@ static void TestB275LeavePromptDiscardPostsNothing() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.adapter = "NIC 1";
     snapshot.config.config_path = "";
     snapshot.config.mode = "bypass";
@@ -27147,7 +27745,7 @@ static void TestB27SaveToast() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.adapter = "NIC 1";
     snapshot.config.mode = "bypass";
     // A save must pass SettingsDraft::ToConfig, which validates the address
@@ -27218,7 +27816,7 @@ static void TestB42SaveFailureShowsReason() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.adapter = "NIC 1";
     snapshot.config.mode = "main";
     snapshot.config.gateway_ip = "192.168.1.1";
@@ -27301,7 +27899,7 @@ static void TestP141B3ApplyFailureAllowsResave() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "NIC 1";
     view.mode = "main";
@@ -27404,7 +28002,7 @@ static void TestB27CopyBubble() {
     UiController controller(source, executor);
     std::string error;
     CHECK(controller.Start(error));
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.gateway_ip = "192.168.1.1";
     UiApp app;
     app.Compose(controller, snapshot);
@@ -27533,7 +28131,7 @@ static void TestB27TableColumnWeights() {
     UiController controller(source, executor);
     std::string error;
     CHECK(controller.Start(error));
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.portmaps.push_back(
         vgww::web::PortMappingRule{"tcp", 8080, "192.168.100.200", 8080});
     snapshot.bans.push_back(vgww::web::BanEntry{"mac", "AA:BB:CC:DD:EE:FF"});
@@ -27619,7 +28217,7 @@ static void TestB27AboutWidthAndHint() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -27657,7 +28255,7 @@ static void TestB27SettingsLayoutAndColors() {
     UiController controller(source, executor);
     std::string error;
     CHECK(controller.Start(error));
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.adapter = "NIC 1";
     snapshot.config.config_path = "";
     snapshot.adapter_binding.bound = true;
@@ -27714,7 +28312,7 @@ static void TestB27DashboardSinglePrimary() {
     UiController controller(source, executor);
     std::string error;
     CHECK(controller.Start(error));
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snapshot);
@@ -27766,7 +28364,7 @@ static void TestB28SettingsAdapterLineShort() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.adapter_binding.bound = true;
     snap.adapter_binding.friendly_name = "NIC 1";
     snap.adapter_binding.device =
@@ -27808,7 +28406,7 @@ static void TestB28EmptyStateHints() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot empty = MakeRulesSnapshot(1, 1);
+    UiSnapshot empty = MakeRulesSnapshot(1);
     empty.bridge_mac_count = 0;
     empty.config.bridge_enabled = false;
     UiApp app;
@@ -27859,7 +28457,7 @@ static void TestB28TrayServiceToggle() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = false;
     UiApp app;
     app.Compose(controller, snap);
@@ -28089,7 +28687,7 @@ static void TestB28AdvancedHints() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -28156,7 +28754,7 @@ static void TestB28SinglePrimaryPerPage() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snap);
@@ -28213,7 +28811,7 @@ static void TestB28RatelimitBridgeColumns() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.ratelimits.push_back(
             vgww::web::RateLimitRule{"11:22:33:44:55:66", 4294967295u, 100});
         UiApp app;
@@ -28335,7 +28933,7 @@ static void TestB28RatelimitBridgeColumns() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.config.bridge_up = std::string(90, 'A');
         UiApp app;
         app.Compose(controller, snap);
@@ -28934,7 +29532,7 @@ static void TestB28SparklineFlow() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.dataplane_running = true;
         snap.throughput.up_bps = 2048;
         snap.throughput.down_bps = 4096;
@@ -29097,7 +29695,7 @@ static void TestB28StatusDotPulse() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.dataplane_running = true;
         UiApp app;
         app.Compose(controller, snap);
@@ -29149,7 +29747,7 @@ static void TestB28CardMiniSparks() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.throughput.up_bps = 2048;
     snap.throughput.down_bps = 4096;
@@ -29357,7 +29955,7 @@ static void TestB28TaskManagerLook() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.throughput.up_bps = 1234567;
     snap.throughput.down_bps = 2097152;
@@ -29698,7 +30296,7 @@ static void TestB28TooltipLifecycle() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.throughput.up_bps = 1048576;
     snap.throughput.down_bps = 26214400;
@@ -29835,7 +30433,7 @@ static void TestB30NoRawDuration() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.uptime_s = 3661;
     {
@@ -30084,7 +30682,7 @@ static void TestB30NarrowSpark() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.throughput.up_bps = 4096;
     UiApp app;
@@ -30185,7 +30783,7 @@ static void TestB31AdapterLabelUtf8() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     vgww::runtime::Dataplane::AdapterInfo wifi;
     // The zh-CN wireless adapter name as UTF-8 (the data plane's storage
     // form).
@@ -30248,7 +30846,7 @@ static void TestB31SameTabNoop() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.window().SetHeadlessClientSizeForTest(1280.0f, 800.0f);
@@ -30301,7 +30899,7 @@ static void TestB31TabSwitchOnce() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.window().SetHeadlessClientSizeForTest(1280.0f, 800.0f);
@@ -30477,7 +31075,7 @@ static void TestB29AnimationInvalidation() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     snap.throughput.up_bps = 2048;
     snap.throughput.down_bps = 4096;
@@ -30608,7 +31206,7 @@ static void TestB29TextPaintCacheLive() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snap);
@@ -30635,7 +31233,7 @@ static void TestB29PageSwitchLayoutBudget() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     UiApp app;
     app.Compose(controller, snap);
@@ -30847,7 +31445,7 @@ static void TestB29TableAutoWidth() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.portmaps.push_back(
         vgww::web::PortMappingRule{"tcp", 8080, "192.168.100.200", 8080});
     UiApp app;
@@ -30888,7 +31486,7 @@ static void TestB29LeaseTimeLeft() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dataplane_running = true;
     vgww::runtime::Dataplane::LeaseView lease;
     lease.mac = "AA:BB:CC:DD:EE:FF";
@@ -30947,7 +31545,7 @@ static void TestB29AboutAndTooltipText() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.adapter_binding.bound = true;
     snap.adapter_binding.friendly_name = "Ethernet";
     snap.adapter_binding.device =
@@ -30985,7 +31583,7 @@ static void TestB29TrayOpenDashboard() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -31040,7 +31638,7 @@ static void TestB29AdapterSelectOnly() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     // 1) connected WITH IPv4, 2) connected WITHOUT IPv4, 3) disconnected.
     vgww::runtime::Dataplane::AdapterInfo disconnected;
     disconnected.friendly_name = "Old USB";
@@ -31225,7 +31823,7 @@ static void TestB29AdapterDiagLocalized() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     // A connected adapter (IPv4 shown) + a disconnected one carrying APIPA.
     vgww::runtime::Dataplane::AdapterInfo good;
     good.friendly_name = "vEthernet (WSL)";
@@ -31374,7 +31972,7 @@ B33CurveFrame B33RenderCurve(vgww::ui::RenderCtx& ctx,
 }
 
 vgww::ui::UiSnapshot B33AdapterSnapshot() {
-    vgww::ui::UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    vgww::ui::UiSnapshot snap = MakeRulesSnapshot(1);
     snap.adapter_binding.bound = true;
     snap.adapter_binding.friendly_name = "NIC 1";
     snap.adapter_binding.device = "\\DEVICE\\{B33ADAPTER-1111-2222-3333}";
@@ -31823,7 +32421,7 @@ static void TestB33DashboardNav() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     vgww::runtime::Dataplane::ClientRate client;
     client.ip.family = vgww::net::Family::kV4;
     client.ip.bytes = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 0, 24};
@@ -31957,7 +32555,7 @@ static void TestB33RowMenuBan() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     vgww::runtime::Dataplane::ClientRate client;
     client.ip.family = vgww::net::Family::kV4;
     client.ip.bytes = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 0, 31};
@@ -32025,7 +32623,7 @@ static void TestB231RowMenuLimitAndLeases() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.clients.clear();
     vgww::runtime::Dataplane::ClientRate client;
     client.ip.family = vgww::net::Family::kV4;
@@ -32169,7 +32767,7 @@ static void TestB33WheelBubbles() {
         fixture->executor = std::make_unique<RecordingExecutor>();
         fixture->controller = std::make_unique<UiController>(
             *fixture->source, *fixture->executor);
-        fixture->snap = MakeRulesSnapshot(1, 1);
+        fixture->snap = MakeRulesSnapshot(1);
         for (int i = 0; i < clients; ++i) {
             vgww::runtime::Dataplane::ClientRate client;
             client.ip.family = vgww::net::Family::kV4;
@@ -32393,7 +32991,7 @@ static void TestB33AdapterInfo() {
     }
     // (4) Unbound: the whole line is the plain sentence, dimmed.
     {
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.adapter_binding.bound = false;
         const auto text = adapter_text(snap);
         CHECK(text.first == I18n::Instance().T(Str::DashAdapterNotBound));
@@ -32412,7 +33010,7 @@ static void TestB33NoDuplicateMetric() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.throughput.up_bps = 2048;
     snap.throughput.down_bps = 4096;
     UiApp app;
@@ -32542,7 +33140,7 @@ static void TestB33bClickAffordances() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         snap.throughput.up_bps = 2048;
         snap.throughput.down_bps = 4096;
         UiApp app;
@@ -32591,7 +33189,7 @@ static void TestB33bClickAffordances() {
         ShellFakeSource source;
         RecordingExecutor executor;
         UiController controller(source, executor);
-        UiSnapshot snap = MakeRulesSnapshot(1, 1);
+        UiSnapshot snap = MakeRulesSnapshot(1);
         vgww::runtime::Dataplane::ClientRate client;
         client.ip.family = vgww::net::Family::kV4;
         client.ip.bytes = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 0, 24};
@@ -32633,7 +33231,7 @@ static void TestB33dPerfCardFits() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.throughput.up_bps = 2048;
     snap.throughput.down_bps = 4096;
     UiApp app;
@@ -33482,7 +34080,7 @@ static void TestB33zDhcpFaultsSurface() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -33593,7 +34191,7 @@ static void TestB104Dhcp6PoolExhaustionSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -33706,7 +34304,7 @@ static void TestB126ConsoleDroppedSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.console_dropped = 1;
     UiApp app;
     app.Compose(controller, snap);
@@ -34100,7 +34698,7 @@ static void TestB121ParseRejectsSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dhcp_parse_rejected = 3;
     UiApp app;
     app.Compose(controller, snap);
@@ -34189,7 +34787,7 @@ static void TestB120CorruptLeasesSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dhcp_leases_corrupt = true;
     UiApp app;
     app.Compose(controller, snap);
@@ -34267,7 +34865,7 @@ static void TestB119DroppedLeasesSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.dhcp_leases_dropped = 1;
     UiApp app;
     app.Compose(controller, snap);
@@ -34338,7 +34936,7 @@ static void TestB118RulesDiscardedSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.rules_discarded = 1;
     UiApp app;
     app.Compose(controller, snap);
@@ -34415,7 +35013,7 @@ static void TestB115RulesPersistFailureSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.rules_persist_failures = 7;
     UiApp app;
     app.Compose(controller, snap);
@@ -34604,7 +35202,7 @@ static void TestB103LeasePersistVerdictSurface() {
     UiController controller(source, executor);
     std::string err;
     CHECK(controller.Start(err));
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     UiApp app;
     app.Compose(controller, snap);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -34666,7 +35264,7 @@ static void TestB34aPortmapDropsReachDashboard() {
     std::string err;
     CHECK(controller.Start(err));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.counters.rx_dropped = 5;
     snap.counters.portmap_send_dropped = 0;
     UiApp app;
@@ -34729,7 +35327,7 @@ static void TestB33gPerfCurveTooltip() {
     ShellFakeSource source;
     RecordingExecutor executor;
     UiController controller(source, executor);
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.throughput.up_bps = 2048;
     snap.throughput.down_bps = 4096;
     UiApp app;
@@ -34798,7 +35396,7 @@ static void TestB33iEmptyAdapterDefaultsToBest() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     snap.config.adapter.clear();  // the first-run state
     snap.adapters.clear();
     const auto add_adapter = [&snap](const char* name, const char* device,
@@ -34859,7 +35457,7 @@ static void TestP141B1EmptyAdapterSaveCarriesSelection() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snap = MakeRulesSnapshot(1, 1);
+    UiSnapshot snap = MakeRulesSnapshot(1);
     // The first-run state: an EMPTY configured adapter...
     snap.config.adapter.clear();
     // ...but real, detected adapters (BuildAdapterChoices ranks best-first).
@@ -35765,7 +36363,7 @@ static void TestB227PageIntentHandoff() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     vgww::runtime::Dataplane::ClientRate client;
     client.ip.family = vgww::net::Family::kV4;
     client.ip.bytes = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 192, 168, 1, 30};
@@ -36172,7 +36770,7 @@ static void TestB264PortmapValidators() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     // Multi-digit ids on purpose: a 1-character id cannot tell base 10 from
     // base 9, and one 2-digit id could not tell "id read" from "index read".
     snapshot.portmaps.push_back(
@@ -37775,7 +38373,7 @@ static void TestB333RatelimitEditVanishedRuleOpensNoForm() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.ratelimits.push_back(
         vgww::web::RateLimitRule{"11:22:33:44:55:66", 100, 200});
 
@@ -37800,7 +38398,7 @@ static void TestB333RatelimitEditVanishedRuleOpensNoForm() {
 
     // The rule disappears (deleted from the WebUI / another client) while the
     // table still holds the old row id.
-    UiSnapshot none = MakeRulesSnapshot(2, 2);
+    UiSnapshot none = MakeRulesSnapshot(2);
     app.Update(none);
     CHECK(table->row_count() == 0);
     CHECK(!dialog->open());
@@ -37895,7 +38493,7 @@ static void TestB333PortmapLiveSummaryRendersBothCounters() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.portmaps.push_back(
         vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.10", 80, 7});
     snapshot.portmap_stats.accepted = 3;
@@ -37941,6 +38539,75 @@ static void TestB333PortmapLiveSummaryRendersBothCounters() {
     controller.Stop();
 }
 
+// P257: the port-map page showed `accepted` (cumulative) and the rule list
+// (from RuleStore), so "3 rules exist" and "3 connections are actually being
+// forwarded" rendered identically. The manager tracked the live relay count
+// all along but never published it. An idle client that opens a mapping and
+// abandons it was equally invisible: idle_reaped counts those reaps.
+static void TestP257PortmapLiveRelaysReachStatusLine() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n& i18n = I18n::Instance();
+    i18n.SetLang(Lang::ZhCN);
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string start_error;
+    CHECK(controller.Start(start_error));
+
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
+    snapshot.portmaps.push_back(
+        vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.10", 80, 7});
+    snapshot.portmap_stats.accepted = 9;
+    snapshot.portmap_stats.dial_failed = 0;
+    snapshot.portmap_stats.live_relays = 4;
+    snapshot.portmap_stats.idle_reaped = 13;
+
+    UiApp app;
+    app.Compose(controller, snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("portmap");
+    app.Update(snapshot);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    auto* status = dynamic_cast<Text*>(FindById(app.root(), "portmap.status"));
+    CHECK(status != nullptr);
+    if (status != nullptr) {
+        const std::wstring text = status->text();
+        // The live count must actually be rendered, not merely carried.
+        const std::wstring live = i18n.Format(Str::PortmapLiveRelays,
+                                               {std::to_wstring(4)});
+        CHECK(text.find(live) != std::wstring::npos);
+        // And so must the reap count.
+        const std::wstring reaped = i18n.Format(Str::PortmapIdleReaped,
+                                                {std::to_wstring(13)});
+        CHECK(text.find(reaped) != std::wstring::npos);
+        // No unfilled placeholder may survive.
+        CHECK(text.find(L"{0}") == std::wstring::npos);
+        CHECK(text.find(L"{1}") == std::wstring::npos);
+    }
+
+    // Zero live relays with rules present is the diagnostic case: the mapping
+    // is configured but nothing is forwarded. The page must not claim a live
+    // count of 0 - the line is omitted entirely.
+    UiSnapshot idle = snapshot;
+    idle.portmap_stats.live_relays = 0;
+    idle.portmap_stats.idle_reaped = 0;
+    app.Update(idle);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    auto* idle_status =
+        dynamic_cast<Text*>(FindById(app.root(), "portmap.status"));
+    CHECK(idle_status != nullptr);
+    if (idle_status != nullptr) {
+        const std::wstring text = idle_status->text();
+        CHECK(text.find(L"\u6d3b\u8dc3\u4e2d\u7ee7") == std::wstring::npos);
+    }
+
+    controller.Stop();
+}
+
+
 // P152: a rule whose bind failed is not the only silent way to stop
 // forwarding. The relay counts five swallowed failures (accept/handler/
 // loop/re-arm/escaped handler); while the port was merely busy the page
@@ -37957,7 +38624,7 @@ static void TestP152PortmapFaultsReachStatusLine() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.portmaps.push_back(
         vgww::web::PortMappingRule{"tcp", 8081, "192.168.1.10", 80, 7});
     snapshot.portmap_stats.accept_errors = 1;
@@ -37978,8 +38645,13 @@ static void TestP152PortmapFaultsReachStatusLine() {
     // line under test. Without it the rendered text is deterministic.
     app.Update(snapshot);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    // P264: the template carries every counter the fault CONDITION sums, so the
+    // two capacity refusals are passed too. This snapshot leaves them at their
+    // default 0 - the point here is that the seven slots exist and are filled in
+    // order; the capacity-only case is asserted in the portmap page test below.
     const std::wstring faults_line = i18n.Format(
-        Str::PortmapFaultSummary, {L"1", L"2", L"3", L"4", L"5"});
+        Str::PortmapFaultSummary,
+        {L"1", L"2", L"3", L"4", L"5", L"0", L"0"});
 
     auto* status =
         dynamic_cast<Text*>(FindById(app.root(), "portmap.status"));
@@ -38038,7 +38710,7 @@ static void TestP141B4TokenSaveSyncsBaseline() {
         CHECK(seed.SaveToFile(cfg.string(), save_error));
     }
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -38114,7 +38786,7 @@ static void TestP141B5ModeEmptyKeepsBypassDefault() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -38251,7 +38923,7 @@ static void TestP141B8QueueFullKeepsForm() {
     RecordingExecutor executor;
     UiController controller(source, executor);
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.dataplane_running = true;
     snapshot.portmaps.push_back(
         vgww::web::PortMappingRule{"tcp", 8080, "192.168.1.10", 80, 7});
@@ -38577,7 +39249,7 @@ static void TestP147P27FailedApplyKeepsEdits() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -38719,7 +39391,7 @@ static void TestP147C1SuccessfulSaveNotRolledBackByLaterFailure() {
     std::string error;
     CHECK(controller.Start(error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -38931,7 +39603,7 @@ static void TestP148P28CorruptConfigSaveRefused() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     ConfigView& view = snapshot.config;
     view.adapter = "Ethernet 2";
     view.mode = "bypass";
@@ -39075,17 +39747,17 @@ static void TestP148P28CorruptConfigSaveRefused() {
             // form does NOT expose must come from the recovered file.
             CHECK(cmd->config.perf.workers == 4u);        // form wins
             CHECK(cmd->config.perf.max_conns == 2048u);   // form wins
-            CHECK(cmd->config.perf.rx_batch == 16u);      // disk wins
-            CHECK(cmd->config.perf.udp_flow_cap == 1024u);
-            CHECK(cmd->config.perf.ring_capacity == 1024u);
+            CHECK(cmd->config.perf.rx_batch == 64u);      // disk wins
+            CHECK(cmd->config.perf.udp_flow_cap == 8192u);
+            CHECK(cmd->config.perf.ring_capacity == 4096u);
             CHECK(cmd->config.perf.dial_timeout_ms == 5000u);  // form wins
-            CHECK(!cmd->config.perf.rx_flush_eager);
-            CHECK(cmd->config.perf.rx_poll_ms == 4u);
+            CHECK(cmd->config.perf.rx_flush_eager);
+            CHECK(cmd->config.perf.rx_poll_ms == 10u);
             CHECK(cmd->config.ui_language == "en");
             CHECK(cmd->config.dhcp.static_bindings.size() == 1);
-            CHECK(cmd->config.portmap.max_relays == 512u);
-            CHECK(cmd->config.portmap.max_relays_per_rule == 128u);
-            CHECK(cmd->config.portmap.idle_timeout_s == 120u);
+            CHECK(cmd->config.portmap.max_relays == 2048u);
+            CHECK(cmd->config.portmap.max_relays_per_rule == 1024u);
+            CHECK(cmd->config.portmap.idle_timeout_s == 300u);
             CHECK(cmd->config.web.port == 9090);  // the form edit still wins
         }
     }
@@ -39644,7 +40316,7 @@ static void TestP141B9BridgeRunningEmptyStateNotOff() {
     std::string start_error;
     CHECK(controller.Start(start_error));
 
-    UiSnapshot snapshot = MakeRulesSnapshot(1, 1);
+    UiSnapshot snapshot = MakeRulesSnapshot(1);
     snapshot.config.bridge_enabled = true;
     snapshot.config.bridge_up = "NIC 1";
     snapshot.config.bridge_down = "NIC 2";
@@ -39687,6 +40359,7 @@ int main() {
     TestB333ConsoleEmptyHintFollowsLanguageSwitch();
     TestB333PortmapLiveSummaryRendersBothCounters();
     TestP152PortmapFaultsReachStatusLine();
+    TestP257PortmapLiveRelaysReachStatusLine();
     TestWndProcThrowIsContained();
     TestConsoleReaderThrowIsContained();
     TestB79SparklineOpsBoundedByDataNotWidth();
@@ -39713,7 +40386,7 @@ int main() {
     TestB25bClosePrompt();
     TestB25DashboardUx();
     TestB25SettingsUx();
-    TestFormat(); TestTheme(); TestI18n(); TestFormatIpv6();
+    TestFormat(); TestTheme(); TestThemeContrast(); TestI18n(); TestI18nLangBlockDamageFallback(); TestFormatIpv6();
     TestB272FormatBytesPromotionAndCap();
     TestB272FormatCountGrouping();
     TestThemeTokens(); TestLayout(); TestGridAndScroll(); TestFocusOrder();
@@ -39777,6 +40450,10 @@ int main() {
     TestP141B2NoWanFilterOption();
     TestA6PerfEdit();
     TestA7DashboardCards();
+    TestP272FaultsBreakdownNamesEveryCounter();
+    TestP275PausedPersistenceIsNotSilent();
+    TestP275RulesPausedIsNotSilent();
+    TestP276LeaseIaidDistinguishesRows();
     TestA8TokenEdit();
     TestSettingsEarlyEmptySnapshotHeals();
     TestB39SettingsSaveDoubleClickGuard();

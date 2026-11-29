@@ -26,12 +26,39 @@
 |---|---|---|
 | UDP 流哈希分布（4096 条流打同一服务器） | 最坏桶 **6–7** 项（雪崩修复前是 4096） | `tests/test_udp_relay.cpp`（`TestFlowHashSpreadsBuckets`） |
 | 邻居表 tick（4096 项） | 10 Hz 下 **156.6 µs/次** ≈ 单核 0.16% | 本项目实测 |
-| 全量单测/集成测试 | **49 个用例约 120 秒**（`ctest -C Release`） | 本地 + CI |
-| CI 作业（配置+构建+测试+10 门禁） | `windows-latest` 上 **约 7 分钟** | GitHub Actions |
+| 全量单测/集成测试 | **57 个用例约 470 秒**（`ctest -C Release`） | 本地 + CI |
+| CI 作业（配置+构建+测试+18 门禁） | `windows-latest` 上 **约 7 分钟** | GitHub Actions |
 | UDP 回包路径每包分配 | **1 次** `std::vector`（所有权移交 TX 环） | `HandleUdp` 回包 lambda |
+| RX 收包（合成 ARP/UDP churn，`--mode=churn`） | `--pps=48000 --workers=2` 下 **≈31.4 k fps**（注入端控速；工作集平坦，`rx_dropped` 恒为 0） | `tools/soak.cpp` |
+| 闭环中继吞吐（`--mode=echo`，每客户端→上游数据报） | `--pps=20000 --workers=2` 下 **≈26.2 k rx/s、13.1 k tx/s**；工作集/句柄在最初数秒爬升后恒定，`rx_dropped` 恒为 0 | `tools/soak.cpp` |
 
 哈希那条最关键：MSVC 的 `unordered_map` 用哈希**低位**取桶，若哈希只混合目的地址，一个活跃客户端的所有流会落进同一个桶。实测就是每包 4096 项线性扫描；加入 Murmur3 `fmix64` 雪崩后修复，测试用 `max_bucket <= 64` 钉住。
 
+
+### 负载下 `rx_dropped` 的含义：是归属，不是缺陷信号
+
+`rx_dropped` 上涨有三种完全不同的原因，处置方式相反。下表是**实测**而非推断：同一台机器上跑 `vgww_soak`，每次只改一个旋钮。
+
+| 条件 | `workers` | `ring_capacity` | rx | tx | `rx_dropped` | 归属 |
+|---|---|---|---|---|---|---|
+| churn 200k pps | 1 | 1024 | 940000 | 0 | 177778 | RX 环太小 |
+| churn 200k pps | 1 | 2048 | 940000 | 0 | 39700 | 同上，正在下降 |
+| churn 200k pps | 1 | 4096 | 942000 | 0 | **0** | 只调环就够 |
+| churn 320k pps | 1 | 4096 | 1494400 | 0 | 231801 | 单 worker 来不及取 |
+| churn 320k pps | 2 | 4096 | 1500800 | 0 | 16691 | 加大取用能力 |
+| churn 320k pps | 4 | 4096 | 1478400 | 0 | **0** | 加 worker 就够 |
+| echo 320k pps | 1 | 4096 | 1991019 | 504884 | 1460322 | **harness** 的 TX 回灌，不是数据面 |
+| echo 320k pps | 1 | 262144 | 1959505 | 475867 | 1454807 | 此处调环无效 |
+| echo 320k pps | 4 | 4096 | 1882820 | 395885 | 44726 | 取用能力 |
+| echo 320k pps | 8 | 4096 | 1797949 | 314967 | **0** | 加 worker 就够 |
+
+由此得出三条，也正是旋钮建议有先后顺序的原因：
+
+1. **在「环/池」这一类里，`ring_capacity` 是决定性的且代价最低**。200k pps、单 worker 时，1024 → 4096 消除了全部丢弃。先加环：它花的是内存，不是上下文切换。
+2. **超出单个 worker 的取用能力之后，只有加 `workers` 有用**。320k pps 时环已无关：4096 → 262144 毫无变化（1460322 → 1454807），而 workers 从 1 → 4 → 8 让丢弃从 1460322 → 44726 → 0。
+3. **echo harness 比数据面先饱和**。`--mode=echo` 下 `tx` 无论 `--pps` 多高都钉在约 30~50 万/秒（640k pps 时为 235k，50k pps 时为 230k），因为每个回包都要经 fake 驱动那个有界入站队列重新入队（`tools/soak.cpp`，上限 8192）。**把 echo 模式的丢弃曲线当作产品上限是错的**：测入站容量要用 `--mode=churn`，echo 只用来读「闭环在这个速率下内存平坦」。
+
+只有「环/池」这一类对容量有反应。由 `policy_dropped`（封禁、异 VLAN、桥接拒绝）驱动的上涨是网关按配置在正常拒绝，调 `ring_capacity` 或 `workers` 都不会动它。
 ## 真正有影响的参数
 
 都在配置文件的 `perf` 下。
@@ -48,7 +75,7 @@
 经验规则：
 
 * `workers` 保持等于 xtcp 分片数（8）。多出来的线程只抢缓存行，不承担工作。
-* 突发下看到 `rx_dropped` 上升，先加 `ring_capacity` 而不是加 `workers`——丢弃比上下文切换便宜。
+* 突发下 `rx_dropped` 上升，先加 `ring_capacity` 而不是加 `workers`——丢弃比上下文切换便宜。该规则只覆盖环满/池耗尽一类：由 `policy_dropped`（封禁、异 VLAN、桥接拒绝）驱动的上升是规则在生效，不是容量不足，加多少 `ring_capacity` 都不会动。
 * `max_conns` 是硬上限而非目标值：每 worker 容器按它一次性预留（`runtime::PerWorkerReserve`），配大只多花启动时几百 KB，每包零成本。
 
 ## 剩余时间的去向
@@ -84,7 +111,8 @@ ctest --test-dir build --output-on-failure
 
 | 计数 | 含义 | 处理 |
 |---|---|---|
-| `rx_dropped` | 环满或畸形帧 | 加大 `ring_capacity`，检查 `workers` |
+| `rx_dropped` | 网关无法服务的入站帧：环满、缓冲池耗尽、畸形或截断 | 加大 `ring_capacity`，检查 `workers`；仅环满/池耗尽一类对容量有效 |
+| `policy_dropped` | 被规则拒绝的入站帧：封禁命中、异 VLAN、桥接拒绝 | 封禁生效期间的正常现象；调容量无用，应查规则、VLAN id 或桥接接线 |
 | `portmap_send_dropped` | WAN→LAN 队列到 1024 上限 | 客户端不读，管理器会自行暂停读取 |
 | `mac_misses` | 邻居条目老化，已发 ARP 探测 | 空闲客户端正常；持续偏高则异常 |
 | UDP evictions | 达到 `udp_flow_cap`，LRU 淘汰 | 提高上限或排查流泄漏 |

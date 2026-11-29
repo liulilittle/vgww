@@ -405,6 +405,74 @@ namespace {
     std::vector<uint8_t> BuildEchoRequestTo(uint32_t dst_ip, size_t payload);
 
     // ------------------------------------------------------------------
+    // P263: `rx_dropped` must mean an INBOUND frame the gateway could not
+    // serve - which is what the struct comment ("malformed/unroutable") and
+    // docs/en/internals.md:46 both say. A frame refused by POLICY (a ban hit,
+    // a foreign VLAN, a bridge refusal) arrived intact and was deliberately
+    // rejected; a frame lost on the way OUT (a probe, a stack egress, a reply,
+    // a port-map download into a closed connection) was never inbound at all.
+    //
+    // The operator consequence is not cosmetic: docs/en/performance.md:72 and
+    // docs/en/troubleshooting.md:92 both instruct "raise `ring_capacity`" when
+    // `rx_dropped` climbs. That advice is wrong for every non-ring cause, so a
+    // sustained climb from a ban (or from one client on the wrong VLAN) sends
+    // the operator to tune a knob that cannot help.
+    //
+    // Requirement asserted: a ban hit is attributable on `policy_dropped` and
+    // must NOT advance `rx_dropped`.
+    void TestP263PolicyRejectionsAreNotRxDrops() {
+        auto& store = vgww::web::RuleStore::Instance();
+        store.AttachFile("");     // persistence disabled: no disk I/O
+        store.Clear();
+
+        vgww::core::Config cfg = MakeConfig();
+        auto drv = std::make_unique<MediumDriver>();
+        MediumDriver* raw = drv.get();
+        vgww::runtime::Dataplane dp(cfg);
+        dp.SetDriverClient(std::move(drv));
+        std::string error;
+        CHECK(dp.Start(error));
+
+        // Warm the pipeline: an ARP request for the gateway is answered.
+        raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
+        CHECK(WaitFor([&] { return HasFrameTo(raw->SentDownCopy(), kClientMac); },
+                      2000));
+
+        // Ban the client by MAC. The parsed snapshot is rebuilt on a timer, so
+        // wait until enforcement is actually armed before measuring.
+        store.AddBan(vgww::web::BanEntry{"mac", "aa:bb:cc:dd:ee:01"});
+        std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+
+        const uint64_t rx_before = dp.GetStats().rx_dropped.load();
+        const uint64_t policy_before = dp.GetStats().policy_dropped.load();
+        const size_t frames_before = raw->SentDownCopy().size();
+
+        raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
+        CHECK(WaitFor(
+            [&] { return dp.GetStats().policy_dropped.load() > policy_before; },
+            3000));
+
+        const uint64_t rx_after = dp.GetStats().rx_dropped.load();
+        const uint64_t policy_after = dp.GetStats().policy_dropped.load();
+        std::fprintf(stderr,
+                     "[p263] banned frame: policy_dropped %llu -> %llu, "
+                     "rx_dropped %llu -> %llu\n",
+                     static_cast<unsigned long long>(policy_before),
+                     static_cast<unsigned long long>(policy_after),
+                     static_cast<unsigned long long>(rx_before),
+                     static_cast<unsigned long long>(rx_after));
+
+        // The ban must be attributable, and must not masquerade as a ring drop.
+        CHECK(policy_after > policy_before);
+        CHECK(rx_after == rx_before);
+        // The frame must still be refused (no reply grew the capture).
+        CHECK(raw->SentDownCopy().size() == frames_before);
+
+        store.Clear();
+        dp.Stop();
+    }
+
+    // ------------------------------------------------------------------
     // M4a: ban matching correctness. The pre-fix toupper(char) call had UB
     // on high-bit bytes (hand-edited rules.json can inject them via AddBan,
     // which skips API validation).
@@ -435,10 +503,10 @@ namespace {
         // tick before injecting: the frame must be judged by the published
         // snapshot, not by the one being replaced right now.
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        const uint64_t drops_before = dp.GetStats().rx_dropped.load();
+        const uint64_t policy_before = dp.GetStats().policy_dropped.load();
         raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops_before; },
+            [&] { return dp.GetStats().policy_dropped.load() > policy_before; },
             2000));
         CHECK(raw->SentDownCopy().size() == baseline_frames);   // no new reply
         store.RemoveBan(0);
@@ -447,10 +515,10 @@ namespace {
         // old text comparison silently never matched this form).
         store.AddBan(vgww::web::BanEntry{"mac", "aabbccddee01"});
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        const uint64_t drops_ns = dp.GetStats().rx_dropped.load();
+        const uint64_t policy_ns = dp.GetStats().policy_dropped.load();
         raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops_ns; }, 2000));
+            [&] { return dp.GetStats().policy_dropped.load() > policy_ns; }, 2000));
         store.RemoveBan(0);
 
         // The malformed legacy entry (high-bit bytes) must be ignored, not
@@ -474,7 +542,7 @@ namespace {
                       nullptr, 0);
         raw->InjectNow(udp);
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops2; }, 2000));
+            [&] { return dp.GetStats().policy_dropped.load() > drops2; }, 2000));
         store.RemoveBan(0);
 
         // batch305: the ban snapshot is a hash index. 300 unrelated MAC
@@ -492,10 +560,10 @@ namespace {
         store.AddBan(vgww::web::BanEntry{"mac", "AA:BB:CC:DD:EE:01"});
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        const uint64_t drops_many = dp.GetStats().rx_dropped.load();
+        const uint64_t drops_many = dp.GetStats().policy_dropped.load();
         raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops_many; }, 2000));
+            [&] { return dp.GetStats().policy_dropped.load() > drops_many; }, 2000));
 
         uint64_t mac_ban_id = 0;
         for (const auto& ban : store.Bans()) {
@@ -526,11 +594,11 @@ namespace {
         store.AddBan(vgww::web::BanEntry{"ip", "192.168.0.101"});
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        const uint64_t drops_canon = dp.GetStats().rx_dropped.load();
+        const uint64_t drops_canon = dp.GetStats().policy_dropped.load();
         const uint64_t replies_canon = dp.GetStats().icmp_replies.load();
         raw->InjectNow(BuildEchoRequestTo(kGatewayIp, 16));
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops_canon; },
+            [&] { return dp.GetStats().policy_dropped.load() > drops_canon; },
             2000));
         CHECK(dp.GetStats().icmp_replies.load() == replies_canon);
 
@@ -584,10 +652,10 @@ namespace {
         // tick before injecting: the frame must be judged by the published
         // snapshot, not by the one being replaced right now.
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        const uint64_t drops_before = dp.GetStats().rx_dropped.load();
+        const uint64_t policy_before = dp.GetStats().policy_dropped.load();
         raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops_before; },
+            [&] { return dp.GetStats().policy_dropped.load() > policy_before; },
             2000));
 
         // ...and so must its removal: a snapshot that stopped refreshing would
@@ -663,10 +731,10 @@ namespace {
         // The counter is bumped before the publish, so wait one extra tick:
         // the injected frame must be judged by the NEW snapshot.
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        const uint64_t drops_before = dp.GetStats().rx_dropped.load();
+        const uint64_t policy_before = dp.GetStats().policy_dropped.load();
         raw->InjectNow(BuildArpRequest(kClientMac, kClientIp));
         CHECK(WaitFor(
-            [&] { return dp.GetStats().rx_dropped.load() > drops_before; },
+            [&] { return dp.GetStats().policy_dropped.load() > policy_before; },
             2000));
 
         // Removing the ban closes the gate again and enforcement stops.
@@ -1713,6 +1781,7 @@ namespace {
 int main() {
     TestRxEventNoLeakOnArmFailure();
     TestThreadExceptionFirewall();
+    TestP263PolicyRejectionsAreNotRxDrops();
     TestBanMatching();
     TestB146RuleRefreshIsChangeDriven();
     TestPerf1BanGateTracksEnforcement();

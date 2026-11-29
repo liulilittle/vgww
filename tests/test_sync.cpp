@@ -127,7 +127,6 @@ public:
         const uint64_t n = lease_count_.load();
         auto snap = std::make_shared<vgww::ui::UiSnapshot>();
         snap->seq = seq;
-        snap->rules_rev = rules_rev_.load();
         snap->published_at = std::chrono::steady_clock::now();
         snap->config = ConfigSnapshot();
         snap->dataplane_running = true;
@@ -148,12 +147,10 @@ public:
     /// vectors keep their last full-collect contents).
     void CollectStats(vgww::ui::UiSnapshot& snapshot) override {
         snapshot.counters.rx_frames = 1000 + rx_frames_.fetch_add(1);
-        snapshot.rules_rev = rules_rev_.load();
         ++stats_collections_;
     }
 
     void SetLeaseCount(uint64_t n) { lease_count_.store(n); }
-    void SetRulesRev(uint64_t rev) { rules_rev_.store(rev); }
     int full_collections() const { return full_collections_.load(); }
     int stats_collections() const { return stats_collections_.load(); }
     std::shared_ptr<const vgww::ui::UiSnapshot> last_collected() const {
@@ -163,7 +160,6 @@ public:
 
 private:
     std::atomic<uint64_t> lease_count_{0};
-    std::atomic<uint64_t> rules_rev_{0};
     std::atomic<uint64_t> rx_frames_{0};
     std::atomic<int> full_collections_{0};
     std::atomic<int> stats_collections_{0};
@@ -283,25 +279,18 @@ static void TestPublishMonotonic() {
 
     uint64_t last_seq = 0;
     uint64_t last_rx = 0;
-    uint64_t last_rules = 0;
     for (int i = 0; i < 6; ++i) {
         const uint64_t target = last_seq + 1;
         CHECK(WaitFor([&] { return publisher.Load()->seq >= target; }));
         const auto snap = publisher.Load();
         CHECK(snap->seq > last_seq);                            // strictly growing
         CHECK(snap->counters.rx_frames >= last_rx);             // never rewinds
-        CHECK(snap->rules_rev >= last_rules);
         CHECK(snap->leases.size() == snap->dhcp_bindings.size());  // not torn
         CHECK(snap->config.adapter == "fake0");
         last_seq = snap->seq;
         last_rx = snap->counters.rx_frames;
-        last_rules = snap->rules_rev;
-        if (i == 3) {
-            source.SetRulesRev(7);                              // monotonic anchor
-        }
     }
     CHECK(last_rx >= 1005);
-    CHECK(last_rules == 7);
     CHECK(source.full_collections() >= 1);
     CHECK(source.stats_collections() >= 1);
     publisher.Stop();

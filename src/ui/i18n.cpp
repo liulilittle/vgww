@@ -84,6 +84,8 @@ namespace vgww {
                 L"VLAN 收",  // DashVlanRx
                 L"VLAN 发",  // DashVlanTx
                 L"虚拟内存",  // DashVmem
+                L"ARP 应答",  // DashArpReplies
+                L"ICMP 应答",  // DashIcmpReplies
                 L"留空则保持原令牌不变",  // FormTokenKeepHint
                 L"清除",  // CommonClear
                 L"确定清除访问令牌?Web 端将回到无需令牌(仅本机)",  // ConfirmClearToken
@@ -97,6 +99,7 @@ namespace vgww {
                 L"到期",  // ColExpiry
                 L"类型",  // ColType
                 L"DUID",  // ColDuid
+                L"IAID",  // ColIaid
                 L"IPv4 租约",  // LeasesTabV4
                 L"IPv6 租约",  // LeasesTabV6
                 L"IPv4 绑定",  // LeasesTabBind4
@@ -106,12 +109,15 @@ namespace vgww {
                 L"租约文件写入失败,重启后已分配的地址可能变化。",  // LeasesPersistFailed
                 L"规则文件写入失败,改动仅存在于内存,重启后将丢失。",  // RulesPersistFailed
                 L"规则文件中有无效条目被跳过,从未生效。",  // RulesDiscarded
+                L"规则文件曾损坏并于 {0} 次恢复后重新可用;请查日志确认丢失内容。",  // RulesRecovered
                 L"租约文件中有条目在加载时被丢弃(无效/过期/超出网段/被保留/地址重复)。",  // LeasesDropped
                 L"租约文件损坏,已保全为 .corrupt;其中的地址映射未恢复。",  // LeasesCorrupt
                 L"有 DHCP 报文因格式不合法被丢弃(计数见状态页)。",  // LeasesParseRejected
+                L"DHCPv6 请求/通告因每客户端速率限制被拒。",  // LeasesRateLimited
+                L"反风暴窗口已满，全部客户端临时失去速率保护。",  // LeasesStormReset
                 L"控制台环形缓冲已丢弃部分历史行。",  // ConsoleDropped
                 L"有端口映射的 WAN 端口被占用,该规则不会转发任何流量。请换一个端口。",  // PortmapPortBusy
-                L"转发异常:接受错误 {0},完成处理失败 {1},循环错误 {2},重挂失败 {3},线程逃逸 {4}",  // PortmapFaultSummary
+                L"转发异常:接受错误 {0},完成处理失败 {1},循环错误 {2},重挂失败 {3},线程逃逸 {4},全局中继上限拒绝 {5},单条规则上限拒绝 {6}",  // PortmapFaultSummary
                 L"端口映射运行中:已接受 {0} 个连接,拨号失败 {1} 次。",  // PortmapLiveSummary
                 L"MAC 地址",  // FormMac
                 L"IP 地址",  // FormIp
@@ -148,9 +154,10 @@ namespace vgww {
                 L"已停止",  // StatusStopped
                 L"桥接需在设置页启用或修改后重启生效",  // BridgeRestartHint
                 L"MAC 表已满,新设备会挤掉最久未活动的设备(被挤掉的设备流量会暂时广播)。可调大 MAC 表容量。",  // BridgeMacTableFull
-                L"异常丢包 %s 个:接收丢弃 %s,端口映射队列满 %s,找不到邻居 %s,邻居表拒绝 %s,UDP 流被挤出 %s",  // DashDropsBreakdown
+                L"桥接帧未能发送到对端端口。",  // BridgeDroppedFrames
+                L"异常丢包 %s 个:接收丢弃 %s,策略拒绝 %s,端口映射队列满 %s,找不到邻居 %s,邻居表拒绝 %s,UDP 流被挤出 %s",  // DashDropsBreakdown
                 L"异常与限速",  // DashFaults
-                L"异常 %s 个:主动限速 %s,ICMP 标签池耗尽 %s,应答超长被拒 %s,邻居表满拒绝 %s,驱动发送失败 %s",  // DashFaultsBreakdown
+                L"异常 %s 个:主动限速 %s,ICMP 标签池耗尽 %s,应答超长被拒 %s,速率表满拒绝 %s,驱动发送失败 %s,连接被拒 %s,上游拨号失败 %s,ICMP 应答重建失败 %s,处理异常 %s,线程异常 %s,UDP 中继发送失败 %s,ICMP 中继发送失败 %s",  // DashFaultsBreakdown
                 L"AGPL-3.0 自由软件;第三方组件许可见 README",  // AboutLicense
                 L"版本",  // AboutVersion
                 L"内存管理",  // AboutMemory
@@ -237,6 +244,9 @@ namespace vgww {
                 L"绑定的网卡没有 IPv4 地址: {0}(请在设置页选择实际联网的网卡)",  // DataplaneAdapterNoIpFmt
                 L"绑定的网卡 {0} 不在网关子网内(请在设置页选择实际联网的网卡)",  // DataplaneAdapterSubnetFmt
                 L"● 运行中",  // DashStatusRunningFmt
+                L"DHCP 服务",  // DashDhcpState
+                L"服务中",  // DashDhcpServing
+                L"未服务",  // DashDhcpNotServing
                 L"○ 已停止",  // DashStatusStopped
                 L"● 网卡未连接",  // DashStatusAdapterDown
                 L"● 启动失败",  // DashStatusError
@@ -424,6 +434,24 @@ namespace vgww {
                 L"请先修复该文件(JSON 语法/权限)或将其移走后重试;磁盘上的原文件未被改动。",  // SettingsConfigUnreadableHint
                 L"服务启动失败: {0}",  // CmdServiceStartFailed
                 L"服务停止失败: {0}",  // CmdServiceStopFailed
+                L"接收批次",  // FormRxBatches
+                L"UDP 流上限",  // FormFlowCap
+                L"环形缓冲容量",  // FormRingCapacity
+                L"轮询间隔(毫秒)",  // FormRxPollMs
+                L"启用急切刷新",  // FormFlushEager
+                L"每批处理的数据包数量。调大更吞吐，更占 CPU。",  // SettingsHintRxBatches
+                L"UDP 流最大并发数。超出则丢弃新流。",  // SettingsHintFlowCap
+                L"内部环形缓冲区大小。调大更占内存，丢包更少。",  // SettingsHintRingCapacity
+                L"RX 轮询间隔，毫秒。调小延迟更低，CPU 占用更高。",  // SettingsHintRxPollMs
+                L"急切刷新：收到数据后立即刷新，牺牲部分吞吐换取低延迟。",  // SettingsHintFlushEager
+                L"端口映射中继上限。",  // FormPmMaxRelays
+                L"每条规则的中继上限。",  // FormPmMaxRelaysPerRule
+                L"闲置超时(秒)。",  // FormPmIdleTimeout
+                L"端口映射的最大并发中继数。超出则拒绝新连接。",  // SettingsHintPmMaxRelays
+                L"单条端口映射规则的最大中继数。",  // SettingsHintPmMaxRelaysPerRule
+                L"端口映射中继闲置多久后回收，秒。",  // SettingsHintPmIdleTimeout
+                L"当前活跃中继：{0} 个。",  // PortmapLiveRelays
+                L"闲置回收中继：{0} 个。",  // PortmapIdleReaped
             };
 
 
@@ -492,6 +520,8 @@ namespace vgww {
                 L"VLAN RX",  // DashVlanRx
                 L"VLAN TX",  // DashVlanTx
                 L"Virtual mem",  // DashVmem
+                L"ARP replies",  // DashArpReplies
+                L"ICMP replies",  // DashIcmpReplies
                 L"Leave empty to keep the current token",  // FormTokenKeepHint
                 L"Clear",  // CommonClear
                 L"Clear the access token? The Web UI will no longer require one (loopback only)",  // ConfirmClearToken
@@ -505,6 +535,7 @@ namespace vgww {
                 L"Expires",  // ColExpiry
                 L"Type",  // ColType
                 L"DUID",  // ColDuid
+                L"IAID",  // ColIaid
                 L"IPv4 leases",  // LeasesTabV4
                 L"IPv6 leases",  // LeasesTabV6
                 L"IPv4 bindings",  // LeasesTabBind4
@@ -514,12 +545,15 @@ namespace vgww {
                 L"The lease file could not be written; addresses may change after a restart.",  // LeasesPersistFailed
                 L"The rule file could not be written; changes are in memory only and will be lost on restart.",  // RulesPersistFailed
                 L"Invalid entries in the rule file were skipped and never took effect.",  // RulesDiscarded
+                L"The rule file was recovered after damage {0} time(s); check the log for what was lost.",  // RulesRecovered
                 L"Some persisted lease entries were dropped while loading (invalid, expired, outside the LAN, reserved or duplicate).",  // LeasesDropped
                 L"The lease file was corrupt and has been preserved as .corrupt; its mappings were not restored.",  // LeasesCorrupt
                 L"Some DHCP messages were dropped as malformed (see the status counters).",  // LeasesParseRejected
+                L"DHCPv6 solicit/advertise frames dropped by per-client rate limit.",  // LeasesRateLimited
+                L"Anti-storm window full; all clients temporarily lost rate protection.",  // LeasesStormReset
                 L"The console ring buffer has dropped some older lines.",  // ConsoleDropped
                 L"A port-map WAN port is already in use; that rule forwards no traffic. Pick another port.",  // PortmapPortBusy
-                L"Forwarding faults: accept errors {0}, completion failures {1}, loop errors {2}, re-arm failures {3}, escaped {4}",  // PortmapFaultSummary
+                L"Forwarding faults: accept errors {0}, completion failures {1}, loop errors {2}, re-arm failures {3}, escaped {4}, relay cap refusals {5}, per-rule cap refusals {6}",  // PortmapFaultSummary
                 L"Port forwarding is live: {0} connection(s) accepted, {1} dial failure(s).",  // PortmapLiveSummary
                 L"MAC address",  // FormMac
                 L"IP address",  // FormIp
@@ -556,9 +590,10 @@ namespace vgww {
                 L"Stopped",  // StatusStopped
                 L"Enable or change bridging on the Settings page; a restart is required",  // BridgeRestartHint
                 L"The MAC table is full; new devices evict the least recently active one (its traffic floods until it speaks again). Raise the table size.",  // BridgeMacTableFull
-                L"Dropped packets: %s total (rx %s, port-map queue %s, no neighbour %s, neighbour-table refusals %s, UDP flows evicted %s)",  // DashDropsBreakdown
+                L"Bridge frames could not be sent to the peer port.",  // BridgeDroppedFrames
+                L"Dropped packets: %s total (rx %s, policy refusals %s, port-map queue %s, no neighbour %s, neighbour-table refusals %s, UDP flows evicted %s)",  // DashDropsBreakdown
                 L"Limits and faults",  // DashFaults
-                L"Limits and faults: %s total (rate limited %s, ICMP tag pool exhausted %s, reply too large %s, neighbour-table refusals %s, driver send failures %s)",  // DashFaultsBreakdown
+                L"Limits and faults: %s total (rate limited %s, ICMP tag pool exhausted %s, reply too large %s, source-rate-table refusals %s, driver send failures %s, accept refusals %s, upstream dial failures %s, ICMP reply rebuild failures %s, handler errors %s, worker thread escapes %s, UDP relay send failures %s, ICMP relay send failures %s)",  // DashFaultsBreakdown
                 L"AGPL-3.0 free software; third-party licenses in the README",  // AboutLicense
                 L"Version",  // AboutVersion
                 L"Memory management",  // AboutMemory
@@ -645,6 +680,9 @@ namespace vgww {
                 L"Bound adapter has no IPv4 address: {0} (choose the actually connected adapter in Settings)",  // DataplaneAdapterNoIpFmt
                 L"Bound adapter {0} is not on the gateway subnet (choose the actually connected adapter in Settings)",  // DataplaneAdapterSubnetFmt
                 L"● Running",  // DashStatusRunningFmt
+                L"DHCP",  // DashDhcpState
+                L"serving",  // DashDhcpServing
+                L"not serving",  // DashDhcpNotServing
                 L"○ Stopped",  // DashStatusStopped
                 L"● Adapter offline",  // DashStatusAdapterDown
                 L"● Start failed",  // DashStatusError
@@ -832,6 +870,24 @@ namespace vgww {
                 L"Fix that file (JSON syntax or permissions) or move it away, then try again. The file on disk was left untouched.",  // SettingsConfigUnreadableHint
                 L"Service failed to start: {0}",  // CmdServiceStartFailed
                 L"Service failed to stop: {0}",  // CmdServiceStopFailed
+                L"Receive batches",  // FormRxBatches
+                L"UDP flow cap",  // FormFlowCap
+                L"Ring buffer capacity",  // FormRingCapacity
+                L"RX poll interval (ms)",  // FormRxPollMs
+                L"Enable eager flush",  // FormFlushEager
+                L"Number of packets processed per batch. Higher increases throughput, uses more CPU.",  // SettingsHintRxBatches
+                L"Maximum concurrent UDP flows. Excess flows are dropped.",  // SettingsHintFlowCap
+                L"Size of the internal ring buffer. Larger uses more memory, drops fewer packets.",  // SettingsHintRingCapacity
+                L"RX polling interval in milliseconds. Smaller means lower latency but higher CPU usage.",  // SettingsHintRxPollMs
+                L"Eager flush: refresh immediately after receiving data, trading some throughput for lower latency.",  // SettingsHintFlushEager
+                L"Maximum concurrent port-map relays.",  // FormPmMaxRelays
+                L"Maximum relays per rule.",  // FormPmMaxRelaysPerRule
+                L"Relay idle timeout (seconds).",  // FormPmIdleTimeout
+                L"Maximum concurrent port-map relays. Excess connections are refused.",  // SettingsHintPmMaxRelays
+                L"Maximum relays per single port-map rule.",  // SettingsHintPmMaxRelaysPerRule
+                L"Seconds after which an idle port-map relay is reclaimed.",  // SettingsHintPmIdleTimeout
+                L"Live relays right now: {0}.",  // PortmapLiveRelays
+                L"Relays reclaimed by the idle sweep: {0}.",  // PortmapIdleReaped
             };
 
 

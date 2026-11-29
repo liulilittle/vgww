@@ -1097,6 +1097,16 @@ namespace {
             CHECK(j["bridge"]["downstream"] == "");
             CHECK(j["bridge"]["mac_count"] == 0);
             CHECK(j["bridge"]["state"] == "stopped");
+            // P247: `state` alone cannot answer "why did the bridge stop
+            // forwarding?". The native UI paints a red banner carrying
+            // LocalizeBridgeError(bridge_error) (app.cpp:912-914) whenever
+            // the state is kFailed, but the WebUI had NO consumer for
+            // bridge_error at all - it sat at the top level of /api/status
+            // and the Bridge page showed the bare word "failed". Publishing
+            // the reason next to the state is what lets the web console say
+            // the same sentence as the native one. Empty when healthy.
+            CHECK(j["bridge"].contains("error"));
+            CHECK(j["bridge"]["error"] == "");
         }
         // The summary's own children must not carry their own copy of it.
         CHECK(j.contains("dhcp6") && j["dhcp6"].is_object());
@@ -1956,6 +1966,37 @@ static void TestB127StatusContractKeys() {
     CHECK(require("gateway.ip"));
     CHECK(require("stats.rx_frames"));
     CHECK(require("portmap_health.accepted"));
+    // P209: a WAN connection refused because the relay budget (global or
+    // per-rule) was exhausted used to be counted only inside the manager and
+    // never published, so an external user being silently closed looked
+    // exactly like a rule that forwards fine. The health object must carry
+    // both capacity refusals.
+    CHECK(require("portmap_health.relay_cap_refused"));
+    CHECK(require("portmap_health.rule_cap_refused"));
+    // P230: bind_failed counted a failure but never named the port, so the
+    // operator still had to guess which rule was dead. The list must be
+    // published alongside the count (and be a JSON array).
+    CHECK(require("portmap_health.failed_ports"));
+    CHECK(st.at("portmap_health").at("failed_ports").is_array());
+    // P257: `accepted` is cumulative and the rules live in RuleStore, so
+    // without the live count "3 rules exist" and "3 connections are actually
+    // forwarding" read identically on both consoles. `idle_reaped` covers the
+    // other blind spot: clients that open mappings and abandon them.
+    CHECK(require("portmap_health.live_relays"));
+    CHECK(require("portmap_health.idle_reaped"));
+    // P231: the adapter line needs more than a name. The native dashboard reads
+    // "adapter · ethernet · ip/prefix · v6"; without ipv4/ipv6/if_type the Web
+    // console cannot reproduce even half of that sentence.
+    CHECK(st.contains("adapter_name"));
+    CHECK(st.contains("adapter_link_up"));
+    CHECK(st.contains("adapter_ipv4"));
+    CHECK(st.contains("adapter_ipv6"));
+    CHECK(st.contains("adapter_if_type"));
+    CHECK(st.at("adapter_ipv4").is_array());
+    CHECK(st.at("adapter_ipv6").is_array());
+    // P212: an ICMP reply whose tag was consumed (so it WAS ours) but which
+    // could not be rebuilt for the client must leave a trace.
+    CHECK(require("stats.icmp_reply_build_failed"));
     for (const char* key :
          {"leases", "persistence_paused", "persist_failures",
           "stop_persist_failed", "pool_exhausted", "leases_dropped",
@@ -1968,6 +2009,16 @@ static void TestB127StatusContractKeys() {
           "parse_rejected", "bindings6_count"}) {
         CHECK(require(std::string("dhcp6.") + key));
     }
+    // P248: StopPersistFailed() is a GLOBAL verdict ("v4 and/or v6",
+    // dataplane.h:519-523), so it must be readable outside the v4 object.
+    // It used to live only in "dhcp", which meant a v6-only reader had no
+    // key to consult and the Web console showed the neutral runtime note
+    // after a Stop() that lost the lease document.
+    // NOTE: `require()` splits on '.', so a top-level key must be read
+    // directly - require("stop_persist_failed") would call st.at() with the
+    // whole name and test the object, not the member.
+    CHECK(st.contains("stop_persist_failed"));
+    CHECK(st["stop_persist_failed"] == false);
     CHECK(require("stats.udp_flow_evictions"));
     // The tag-pool exhaustion and driver-send failure counters used to exist on
     // the data plane with no reader at all: a saturated ICMP relay pool stopped
@@ -1978,6 +2029,10 @@ static void TestB127StatusContractKeys() {
     CHECK(require("stats.tx_send_failed_frames"));
     CHECK(require("bridge.mac_evictions"));
     CHECK(require("bridge.neighbor_rejections"));
+    // P234: the configured MAC table capacity. The live mac_count says how many
+    // entries are learned; without the configured size "full" and "configured
+    // small" read identically (3 of 4096 vs 3 of 8).
+    CHECK(require("bridge.table_size"));
     CHECK(require("dhcp.rate_limit_resets"));
     CHECK(require("dhcp6.rate_limit_resets"));
     CHECK(st.contains("dataplane_error"));

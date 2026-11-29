@@ -92,6 +92,16 @@ namespace vgww {
                 cols.push_back(TableColumn{v6 ? "duid" : "mac",
                                            v6 ? Str::ColDuid : Str::ColMac, 170.0f,
                                            Align::Start});
+                // P276: DHCPv6 leases are keyed by (DUID, IAID)
+                // (dhcp6.cpp:748 builds `Key{duid, iaid}`), so one client
+                // legitimately holds one address per IAID and the DUID column
+                // alone renders several indistinguishable rows. The API has
+                // published `iaid` since the v6 lease endpoint existed
+                // (web_api.cpp:3931) and neither console displayed it.
+                if (v6) {
+                    cols.push_back(
+                        TableColumn{"iaid", Str::ColIaid, 90.0f, Align::End});
+                }
                 cols.push_back(TableColumn{"ip", Str::ColIp, 170.0f, Align::Start});
                 cols.push_back(TableColumn{"hostname", Str::ColHostname, 140.0f,
                                            Align::Start});
@@ -252,6 +262,10 @@ namespace vgww {
                 Text* corrupt_hint_ = nullptr;
                 /// batch121: DHCP frames refused by strict parsing.
                 Text* parse_hint_ = nullptr;
+            /// P222: DHCPv6 frames refused by the per-client rate budget.
+            Text* rate_hint_ = nullptr;
+            /// P225: the anti-storm window map was cleared wholesale (v4 or v6).
+            Text* storm_hint_ = nullptr;
                 std::vector<vgww::runtime::Dataplane::BindingView> bindings4_;
                 std::vector<vgww::runtime::Dataplane::Binding6View> bindings6_;
                 /// M10-1: last-built row keys (the bindings vectors above are
@@ -410,6 +424,25 @@ namespace vgww {
                 parse->visible = false;
                 parse_hint_ = static_cast<Text*>(host.Add(std::move(parse)));
 
+                // P222: the v6-only silent drop. Kept on its own line because
+                // it applies to exactly one family - folding it into the shared
+                // parse hint would show a v4 operator a v6 condition.
+                auto rate = std::make_unique<Text>(
+                    I18n::Instance().T(Str::LeasesRateLimited),
+                    FontToken::Small, ColorToken::Warning, true);
+                rate->id = "leases.rate_hint";
+                rate->visible = false;
+                rate_hint_ = static_cast<Text*>(host.Add(std::move(rate)));
+
+                // P225: the wholesale reset is a safety event for BOTH
+                // families, so unlike the rate hint it carries no v6 gate.
+                auto storm = std::make_unique<Text>(
+                    I18n::Instance().T(Str::LeasesStormReset),
+                    FontToken::Small, ColorToken::Warning, true);
+                storm->id = "leases.storm_hint";
+                storm->visible = false;
+                storm_hint_ = static_cast<Text*>(host.Add(std::move(storm)));
+
                 SetTab(LeaseTab::V4, false);
             }
 
@@ -468,11 +501,20 @@ namespace vgww {
                                        snapshot.lease_persist_failed
                                    ? 1u
                                    : 0u);
+                    // P275: a PAUSED writer never attempts a write, so the two
+                    // counters above stay zero while nothing on disk matches
+                    // the table. The Web console tests `persistence_paused`
+                    // first for exactly this reason; without the flag the
+                    // native leases page rendered the calm runtime hint for an
+                    // unsavable table.
+                    const bool persist_paused =
+                        v6_view ? snapshot.dhcp6_persist_paused
+                                : snapshot.dhcp_persist_paused;
                     if (pool_hits > 0) {
                         hint_->SetText(
                             I18n::Instance().T(Str::LeasesPoolExhausted));
                         hint_->SetColor(ColorToken::Warning);
-                    } else if (persist_hits > 0) {
+                    } else if (persist_hits > 0 || persist_paused) {
                         hint_->SetText(
                             I18n::Instance().T(Str::LeasesPersistFailed));
                         hint_->SetColor(ColorToken::Warning);
@@ -528,6 +570,39 @@ namespace vgww {
                             i18n.T(Str::LeasesParseRejected));
                     }
                 }
+                // P222: the rate-budget drop is v6-only by construction (the
+                // v4 server has no per-client budget counter), so it shows on
+                // the two v6 tabs only.
+                if (rate_hint_ != nullptr) {
+                    const bool v6_view =
+                        (LeaseTab::V6 == tab_ || LeaseTab::Bind6 == tab_);
+                    const bool limited =
+                        v6_view && snapshot.dhcp6_rate_limited_frames > 0;
+                    if (rate_hint_->visible != limited) {
+                        rate_hint_->visible = limited;
+                        RelayoutHost(*host_);
+                    }
+                    if (limited) {
+                        rate_hint_->SetText(i18n.T(Str::LeasesRateLimited));
+                    }
+                }
+                // P225: the wholesale reset. v4 and v6 share one line; the text
+                // is a template, so it goes through I18n::Format (the same rule
+                // batch333 fixed for PortmapLiveSummary).
+                if (storm_hint_ != nullptr) {
+                    const uint64_t resets = snapshot.dhcp_rate_limit_resets +
+                                            snapshot.dhcp6_rate_limit_resets;
+                    if (storm_hint_->visible != (resets > 0)) {
+                        storm_hint_->visible = (resets > 0);
+                        RelayoutHost(*host_);
+                    }
+                    if (resets > 0) {
+                        storm_hint_->SetText(
+                            I18n::Instance().Format(
+                                Str::LeasesStormReset,
+                                {std::to_wstring(resets)}));
+                    }
+                }
                 if (pending_error_ != Str::_Count) {
                     const Str message = pending_error_;
                     pending_error_ = Str::_Count;
@@ -572,11 +647,17 @@ namespace vgww {
                     rows.reserve(snapshot.leases6.size());
                     for (const auto& lease : snapshot.leases6) {
                         TableRow row;
-                        row.row_id = lease.duid;
+                        // P276: the row identity must match the lease key, which
+                        // is (DUID, IAID) - a client with two IAIDs holds two
+                        // addresses and the bare DUID left both rows sharing an
+                        // id, so RowIndex/ScrollToRow could only find the first.
+                        row.row_id = lease.duid + "/" +
+                                     std::to_string(lease.iaid);
                         // batch133: reserve + push_back (see the v4 table).
                         row.cells.clear();
-                        row.cells.reserve(5);
+                        row.cells.reserve(6);
                         row.cells.push_back(Widen(lease.duid));
+                        row.cells.push_back(std::to_wstring(lease.iaid));
                         row.cells.push_back(Widen(lease.ip));
                         row.cells.push_back(Widen(lease.hostname));
                         row.cells.push_back(

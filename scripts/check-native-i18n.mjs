@@ -12,7 +12,7 @@
 // corrupted copy must FAIL (used for the red anchor).
 //
 // Usage: node scripts/check-native-i18n.mjs <repo-root> [--bin <path>]
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = process.argv[2];
@@ -131,6 +131,14 @@ for (const need of ['en', 'zh-CN']) if (!byCode.has(need)) fail(`resource missin
 const EXPECTED_LANGS = 461;
 if (langCount !== EXPECTED_LANGS) fail(`language blocks=${langCount}, expected ${EXPECTED_LANGS}`);
 
+// P272: raw en-table text, for the %s slot contract below.
+const enTableBody = (() => {
+  const at0 = cpp.indexOf("kStringsEn[] = {");
+  if (at0 < 0) return "";
+  const open0 = cpp.indexOf("{", at0);
+  return cpp.slice(open0 + 1, skipBalanced(cpp, open0) - 1);
+})();
+
 const problems = [];
 // batch310: enum/table length parity. i18n.cpp's static_assert catches a
 // mismatch when the tree is built, but this gate must never print OK for a
@@ -188,12 +196,12 @@ const ZH_MAY_EQUAL_EN = new Set([
   // Language endonyms: every language lists itself in its own language.
   'LangZh', 'LangEn',
   // Acronyms / product tokens that are not translated in any language.
-  'DashCpu', 'ColIp', 'ColMac', 'ColLan', 'ColDuid', 'FormDuid',
+  'DashCpu', 'ColIp', 'ColMac', 'ColLan', 'ColDuid', 'ColIaid', 'FormDuid',
   'FormVlan', 'FormGroupDhcp', 'FormGroupIpv6', 'FormGroupWeb',
   // Pure placeholders / numerals / technology tokens: nothing to translate.
   'SettingsAdapterIpsFmt', 'DashAxisZero', 'ConnTypeWifi',
 ]);
-const ZH_ALLOWLIST_SIZE = 15;
+const ZH_ALLOWLIST_SIZE = 16;
 /// Every table entry carries a trailing `// Key` comment; pair each string
 /// with its key so the allowlist is keyed by NAME, not by a shifted index.
 function extractKeyed(name) {
@@ -244,6 +252,114 @@ function extractKeyed(name) {
     }
   }
 }
+// P272: a %s TEMPLATE must carry exactly as many slots as the caller fills.
+// DashFaultsBreakdown summed twelve counters but carried six %s slots, and the
+// replacement loop stops when it runs out of slots - so seven counters were
+// added into the number and named nowhere at all. The tooltip's parts no
+// longer added up to the total printed beside them, and nothing failed: this
+// gate checked {N} placeholders on every language and never looked at %s, and
+// a C++ initializer shorter than its declared array size is silently
+// zero-filled.
+//
+// Contract: for every i18n key whose en string contains %s, every
+// `parts[<n>] = {...}` literal that fills it must declare n equal to the slot
+// count AND initialize n entries.
+{
+  const slotCount = new Map();
+  const splus = /L"((?:[^"\\]|\\.)*)"\s*,\s*\/\/\s*([A-Za-z0-9_]+)/g;
+  let sm;
+  while ((sm = splus.exec(enTableBody)) !== null) {
+    const n = (sm[1].match(/%s/g) || []).length;
+    if (n > 0) slotCount.set(sm[2], n);
+  }
+  if (slotCount.size === 0) {
+    problems.push('parsed 0 %s templates from the en table - pattern drifted');
+  }
+  // Every UI source that fills a %s template, so a new one is covered without
+  // touching this list (the list only bounds the search cost).
+  const uiSources = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(join(repo, dir), { withFileTypes: true })) {
+      const rel = dir + '/' + entry.name;
+      if (entry.isDirectory()) walk(rel);
+      else if (entry.name.endsWith('.cpp') || entry.name.endsWith('.h')) uiSources.push(rel);
+    }
+  };
+  walk('src/ui');
+  const partsRe = /(?:i18n|I18n::Instance\(\))\.T\(Str::([A-Za-z0-9_]+)\)[\s\S]{0,400}?const std::wstring parts\[(\d+)\]\s*=\s*\{([\s\S]*?)\};/g;
+  let seen = 0;
+  for (const rel of uiSources) {
+    const text = readFileSync(join(repo, rel), 'utf8').replace(/\/\/[^\n]*/g, '');
+    let pm;
+    while ((pm = partsRe.exec(text)) !== null) {
+      const [, key, declared, body] = pm;
+      const want = slotCount.get(key);
+      if (want === undefined) continue;   // a {N} template filled the same way
+      seen++;
+      // Top-level comma count: nested calls carry no brace/bracket depth here,
+      // but std::to_wstring(...) does, so track () and {} depth.
+      let depth = 0;
+      let entries = body.trim() === '' ? 0 : 1;
+      for (const ch of body) {
+        if (ch === '(' || ch === '{' || ch === '[') depth++;
+        else if (ch === ')' || ch === '}' || ch === ']') depth--;
+        else if (ch === ',' && depth === 0) entries++;
+      }
+      const declaredN = Number(declared);
+      if (declaredN !== want) {
+        problems.push(
+          rel + ': Str::' + key + ' template has ' + want + ' %s slots but parts[' +
+          declaredN + '] fills it (declare exactly ' + want + ')');
+      }
+      if (entries !== declaredN) {
+        problems.push(
+          rel + ': Str::' + key + ' parts[' + declaredN + '] initializes ' + entries +
+          ' entries (the rest are silently zero-filled)');
+      }
+    }
+  }
+  if (seen === 0) {
+    problems.push('no %s template is filled by a parts[] literal - pattern drifted');
+  }
+}
+
+// P273: every language's translation of a %s template must carry the SAME
+// number of slots as en. The %s scheme is filled by a hand-written
+// find/replace loop, so a translation that drops a slot silently truncates the
+// sentence: the parts it no longer names fall off the end, and the number the
+// operator reads beside them stops adding up. Nothing above catches this -
+// placeholderMismatch() only inspects {N}, and the parts[] contract above only
+// reads the en template.
+//
+// Measured (M4): shrinking zh-CN's DashFaultsBreakdown from 13 slots to 6 left
+// this gate green while the Chinese dashboard dropped seven counters.
+{
+  const slotOf = (s) => (s.match(/%s/g) || []).length;
+  const enSlots = new Map();
+  const keyedEn = extractKeyed('kStringsEn');
+  for (const { text, key } of keyedEn) {
+    const n = slotOf(text);
+    if (n > 0) enSlots.set(key, n);
+  }
+  if (enSlots.size === 0) {
+    problems.push('parsed 0 %s templates from the keyed en table - pattern drifted');
+  }
+  const keyedZh = extractKeyed('kStringsZh');
+  if (keyedZh.length === keyedEn.length) {
+    for (let i = 0; i < keyedEn.length; i++) {
+      const key = keyedEn[i].key;
+      const want = enSlots.get(key);
+      if (want === undefined) continue;
+      const got = slotOf(keyedZh[i].text);
+      if (got !== want) {
+        problems.push(
+          'zh-CN ' + key + ': ' + got + ' %s slot(s), en has ' + want +
+          ' (the missing parts would be dropped from the sentence)');
+      }
+    }
+  }
+}
+
 if (problems.length) fail(`\n  ${problems.join('\n  ')}`);
 
 const total = langCount * keyCount;

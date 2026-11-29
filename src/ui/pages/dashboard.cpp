@@ -994,6 +994,11 @@ namespace vgww {
                 Tile* vlan_rx_ = nullptr;
                 Tile* vlan_tx_ = nullptr;
                 Tile* vmem_ = nullptr;
+                // P252: ARP and ICMP replies are the two things a gateway is asked to do
+                // most often. Both were counted and published to /api/status, and neither
+                // console displayed them.
+                Tile* arp_ = nullptr;
+                Tile* icmp_ = nullptr;
 
                 TableElement* clients_ = nullptr;
                 EmptyState* empty_ = nullptr;
@@ -1238,6 +1243,10 @@ namespace vgww {
                     std::make_unique<Tile>(Str::DashVlanTx, "dash.vlan.tx")));
                 vmem_ = static_cast<Tile*>(details_grid->Add(
                     std::make_unique<Tile>(Str::DashVmem, "dash.vmem")));
+                arp_ = static_cast<Tile*>(details_grid->Add(
+                    std::make_unique<Tile>(Str::DashArpReplies, "dash.arp")));
+                icmp_ = static_cast<Tile*>(details_grid->Add(
+                    std::make_unique<Tile>(Str::DashIcmpReplies, "dash.icmp")));
 
                 // batch22 A2: filter + sort toolbar. Same control vocabulary as
                 // Settings (SelectElement), so the look matches the rest of the
@@ -1521,7 +1530,25 @@ namespace vgww {
                     }
                 } else if (snapshot.dataplane_running) {
                     // Short state only; the device count lives in the tile.
-                    status_->SetText(WithoutLeadingBullet(i18n.T(Str::DashStatusRunningFmt)));
+                    std::wstring running_line =
+                        WithoutLeadingBullet(i18n.T(Str::DashStatusRunningFmt));
+                    // P265: name the DHCP runtime state on the same line. The
+                    // config checkbox lives on the Settings page and can be
+                    // ticked while no server object exists (bypass mode), so
+                    // without this the two states are indistinguishable on the
+                    // one page an operator looks at first.
+                    running_line += L" · ";
+                    running_line += i18n.T(Str::DashDhcpState);
+                    running_line += L" ";
+                    running_line += i18n.T(snapshot.dhcp_active ? Str::DashDhcpServing
+                                                                : Str::DashDhcpNotServing);
+                    if (snapshot.dhcp6_active != snapshot.dhcp_active) {
+                        running_line += L"/";
+                        running_line += i18n.T(
+                            snapshot.dhcp6_active ? Str::DashDhcpServing
+                                                  : Str::DashDhcpNotServing);
+                    }
+                    status_->SetText(running_line);
                     status_->SetColor(ColorToken::Success);
                     recheck_->visible = false;
                     if (online_ != nullptr) {
@@ -1736,7 +1763,14 @@ namespace vgww {
                 // counted nowhere: DHCP anti-storm window resets (v4/v6) and
                 // UDP relay flows evicted by the capacity cap. All of them
                 // make a client lose service for a moment.
+                // P263: policy refusals (ban / foreign VLAN / bridge) are
+                // losses an operator can see, but they are NOT ring pressure -
+                // folding them into rx_dropped made a working ban look like a
+                // saturated ring and sent the operator to raise
+                // `ring_capacity`. They stay in this tile (every lost frame in
+                // one place) and the breakdown names them separately.
                 const uint64_t lost = snapshot.counters.rx_dropped +
+                                      snapshot.counters.policy_dropped +
                                       snapshot.counters.portmap_send_dropped +
                                       snapshot.counters.mac_misses +
                                       snapshot.neighbor_rejections +
@@ -1744,9 +1778,10 @@ namespace vgww {
                 drops_->SetValue(FormatCount(lost));
                 {
                     std::wstring tip = i18n.T(Str::DashDropsBreakdown);
-                    const std::wstring parts[6] = {
+                    const std::wstring parts[7] = {
                         std::to_wstring(lost),
                         std::to_wstring(snapshot.counters.rx_dropped),
+                        std::to_wstring(snapshot.counters.policy_dropped),
                         std::to_wstring(
                             snapshot.counters.portmap_send_dropped),
                         std::to_wstring(snapshot.counters.mac_misses),
@@ -1764,22 +1799,53 @@ namespace vgww {
                 // decision, not a routing failure, so it is reported here rather
                 // than folded into the drop total; a non-zero send-failure count
                 // means the driver refused whole batches.
+                // P206: an accept refused by the pending-accept flood bound is a
+                // capacity fault, not a policy drop - same family as the other
+                // entries here.
                 const uint64_t faults =
                     snapshot.counters.rate_limited +
                     snapshot.counters.icmp_tag_exhausted +
                     snapshot.counters.icmp_too_big +
                     snapshot.counters.rate_table_dropped +
-                    snapshot.counters.tx_send_failed_frames;
+                    snapshot.counters.tx_send_failed_frames +
+                    snapshot.counters.tcp_accept_rejected +
+                    snapshot.counters.tcp_dial_failed +
+                    snapshot.counters.icmp_reply_build_failed +
+                    snapshot.counters.handler_errors +
+                    snapshot.counters.thread_errors +
+                    // P224: the relay send-side losses. The Web console summed
+                    // them (P219) but this tile did not, so the two consoles
+                    // disagreed on exactly the fault they were both looking at.
+                    snapshot.counters.udp_relay_send_failures +
+                    snapshot.counters.icmp_relay_send_failures;
+                // P272: the breakdown sentence must name EVERY counter the
+                // total sums. parts carried thirteen values while the
+                // template carried six %s slots, so the replacement loop ran
+                // out of slots and silently discarded seven counters: the
+                // numbered total could exceed the sum of the parts it was
+                // printed beside, with no way to see which sources contributed.
+                // check-native-i18n.mjs pins slots == parts for this key.
                 faults_->SetValue(FormatCount(faults));
                 {
                     std::wstring tip = i18n.T(Str::DashFaultsBreakdown);
-                    const std::wstring parts[6] = {
+                    const std::wstring parts[13] = {
                         std::to_wstring(faults),
                         std::to_wstring(snapshot.counters.rate_limited),
                         std::to_wstring(snapshot.counters.icmp_tag_exhausted),
                         std::to_wstring(snapshot.counters.icmp_too_big),
                         std::to_wstring(snapshot.counters.rate_table_dropped),
-                        std::to_wstring(snapshot.counters.tx_send_failed_frames)};
+                        std::to_wstring(snapshot.counters.tx_send_failed_frames),
+                        std::to_wstring(
+                            snapshot.counters.tcp_accept_rejected),
+                        std::to_wstring(snapshot.counters.tcp_dial_failed),
+                        std::to_wstring(
+                            snapshot.counters.icmp_reply_build_failed),
+                        std::to_wstring(snapshot.counters.handler_errors),
+                        std::to_wstring(snapshot.counters.thread_errors),
+                        std::to_wstring(
+                            snapshot.counters.udp_relay_send_failures),
+                        std::to_wstring(
+                            snapshot.counters.icmp_relay_send_failures)};
                     for (const std::wstring& value : parts) {
                         const size_t at = tip.find(L"%s");
                         if (at != std::wstring::npos) {
@@ -1792,6 +1858,8 @@ namespace vgww {
                 vlan_rx_->SetValue(FormatCount(snapshot.counters.rx_vlan_frames));
                 vlan_tx_->SetValue(FormatCount(snapshot.counters.tx_vlan_frames));
                 vmem_->SetValue(FormatBytes(snapshot.system.proc_virt_bytes));
+                arp_->SetValue(FormatCount(snapshot.counters.arp_replies));
+                icmp_->SetValue(FormatCount(snapshot.counters.icmp_replies));
 
                 // The help popup is built from the current snapshot; remember
                 // the address it should copy (empty/"0.0.0.0" = not set).
@@ -2005,6 +2073,8 @@ namespace vgww {
                 vlan_rx_->SetCaption(Str::DashVlanRx);
                 vlan_tx_->SetCaption(Str::DashVlanTx);
                 vmem_->SetCaption(Str::DashVmem);
+                arp_->SetCaption(Str::DashArpReplies);
+                icmp_->SetCaption(Str::DashIcmpReplies);
             }
 
             void DashboardPage::UpdateToggleLabel() {

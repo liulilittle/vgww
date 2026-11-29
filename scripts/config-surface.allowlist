@@ -1,0 +1,49 @@
+# config-surface.allowlist - exemptions for scripts/check-config-surface-parity.mjs
+#
+# Format: <surface> <config-path> | <reason>
+#   surface  published = GET /api/config    webform = SET_FIELDS in www/index.html
+#            native    = a control in src/ui/pages/*.cpp
+#
+# "Missing" is not the same as "not wanted". Every line here is a DELIBERATE
+# decision, and the reason is what keeps the next reader from treating it as a
+# forgotten gap (or, worse, silently copying the same gap into a new field).
+#
+# A stale entry is itself a defect: the gate fails when an exempted path is
+# actually covered, so a fix cannot leave a hole behind.
+
+# The auth token is a secret. GET /api/config is unauthenticated (a page must be
+# able to load before the operator has a token), so publishing it would hand the
+# credential to anyone who can reach the port. POST /api/config preserves the
+# running token when the body omits it (web_api.cpp:4090-4108), which is what
+# makes the omitted key safe on a full-replacement save.
+published web.token | secret: must never be emitted by an unauthenticated GET
+
+# The Web form is a settings form, not a management console. These three are
+# managed by their own endpoints/pages, each with add/delete semantics a text
+# field cannot express and a full-replacement POST must not own: POST already
+# merges unmentioned disk bindings (web_api.cpp:4194+) and deletions go through
+# the dedicated DELETE routes.
+webform dhcp.static_bindings | managed by the leases page and the DHCP bindings API
+webform ipv6.dhcpv6.static_bindings | managed by the leases page and the DHCPv6 bindings API
+webform dhcp.pool | edited as its two bounds (dhcp.pool.0 / dhcp.pool.1), which are ONE value
+
+# Native-only preferences: the Web page has its own theme and DPI handling, and
+# the browser owns its own language choice. POST preserves all three when the
+# body omits them (web_api.cpp:4116-4131).
+webform theme | native appearance applies to the desktop app only
+webform ui_scale | native DPI scaling applies to the desktop app only
+webform ui_language | the browser UI has its own language detection
+
+# web.bind is the server's listen address: a browser session that changed it
+# would move the console out from under itself. Native shows it read-only.
+webform web.bind | changing the listen address would move the console out from under the caller
+
+# The token field is write-only in the native UI too (the current secret never
+# reaches the snapshot); the Web page has no token field at all, so the
+# published-side exemption above is the whole story.
+webform web.token | secret: the Web form cannot read or display it
+
+# Static bindings are added/removed through their own endpoints and the leases
+# page; the settings page deliberately does not own them (test_ui.cpp:39035+).
+native dhcp.static_bindings | managed by the leases page
+native ipv6.dhcpv6.static_bindings | managed by the leases page

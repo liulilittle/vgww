@@ -56,6 +56,13 @@ namespace vgww {
                 }
             }
 
+            /// P234: the /api/status bridge key for the configured MAC table
+            /// capacity. Named so the emitting chain stays one `<<` per line -
+            /// an inline escaped literal there drifts the chain's indent and
+            /// trips source-hygiene (the same reason JsonIpv4List et al. are
+            /// helpers rather than inline loops).
+            constexpr const char* kBridgeCapacityKey = "table_size";
+
             std::string IpToString(uint32_t net_order) {
                 // inet_addr numeric convention: first octet in the LOW byte.
                 std::ostringstream out;
@@ -166,6 +173,49 @@ namespace vgww {
             /// cannot drift apart (batch121 same-knowledge lesson).
             inline bool IsJsonWhitespace(char c) {
                 return ' ' == c || '\t' == c || '\r' == c || '\n' == c;
+            }
+
+            /// P229: the comma-joined form of the failed-port list, built
+            /// outside the `<<` chain so the chain's indentation stays one
+            /// expression (source-hygiene rejects a drifted line). Empty when
+            /// nothing failed, which is the same JSON shape the other array
+            /// members use.
+            /// P231: the bound adapter's IPv4 entries as a JSON array of
+            /// "a.b.c.d/prefix" strings (the native dashboard line shows
+            /// exactly that form). Built outside the `<<` chain for the same
+            /// reason as JsonPortList.
+            std::string JsonIpv4List(
+                const std::vector<driver::AdapterIpv4Address>& ips) {
+                std::ostringstream out;
+                for (std::size_t i = 0; i < ips.size(); ++i) {
+                    if (i != 0) out << ',';
+                    out << '"';
+                    out << IpToString(ips[i].address);
+                    out << '/' << static_cast<unsigned>(ips[i].prefix_len);
+                    out << '"';
+                }
+                return out.str();
+            }
+
+            /// P231: an array of already-validated strings. The adapter IPv6
+            /// list comes from the driver, so it goes through JsonEscaped like
+            /// every other free-text value.
+            std::string JsonStringList(const std::vector<std::string>& items) {
+                std::ostringstream out;
+                for (std::size_t i = 0; i < items.size(); ++i) {
+                    if (i != 0) out << ',';
+                    out << '"' << JsonEscaped(items[i]) << '"';
+                }
+                return out.str();
+            }
+
+            std::string JsonPortList(const std::vector<uint16_t>& ports) {
+                std::ostringstream out;
+                for (std::size_t i = 0; i < ports.size(); ++i) {
+                    if (i != 0) out << ',';
+                    out << ports[i];
+                }
+                return out.str();
             }
         }  // namespace
 
@@ -2405,6 +2455,13 @@ namespace vgww {
                                   << ",\"rate_limited\":"
                                   << stats.rate_limited.load()
                                   << ",\"rx_dropped\":" << stats.rx_dropped.load()
+                                  // P263: a policy refusal (ban hit, foreign
+                                  // VLAN, bridge refusal) is a working rule,
+                                  // not a saturated ring - the two need
+                                  // opposite operator responses, so they are
+                                  // separate fields.
+                                  << ",\"policy_dropped\":"
+                                  << stats.policy_dropped.load()
                                   // P3-10: the per-window rate table refuses
                                   // new source MACs once saturated (one /20
                                   // scan hits it 4096 keys/s). The counter is
@@ -2448,6 +2505,33 @@ namespace vgww {
                                   << stats.thread_errors.load()
                                   << ",\"handler_errors\":"
                                   << stats.handler_errors.load()
+                                  // P206: a SYN accepted by the stack but REFUSED
+                                  // here because the worker's pending-accept
+                                  // backlog hit kMaxPendingAccepts. The refusal
+                                  // is correct (it bounds a SYN flood) but it
+                                  // used to leave no trace anywhere.
+                                   << ",\"tcp_accept_rejected\":"
+                                   << stats.tcp_accept_rejected.load()
+                                   // P210: an accepted NAT flow whose upstream
+                                   // dial failed (refused/unreachable/timeout)
+                                   // and was RST. Distinct from the accept-side
+                                   // refusal above: this one got past the
+                                   // backlog, then could not reach the target.
+                                   << ",\"tcp_dial_failed\":"
+                                   << stats.tcp_dial_failed.load()
+                                   // P212: an echo reply whose tag was consumed
+                                   // (ours) but which could not be rebuilt for
+                                   // the client. Distinct from the normal
+                                   // unknown-tag early return.
+                                   << ",\"icmp_reply_build_failed\":"
+                                   << stats.icmp_reply_build_failed.load()
+                                   // P213: relay send-side losses (a dead UDP
+                                   // socket mid-flow, a raw ICMP socket that
+                                   // stopped sending).
+                                   << ",\"udp_relay_send_failures\":"
+                                   << dataplane.UdpRelaySendFailures()
+                                   << ",\"icmp_relay_send_failures\":"
+                                   << dataplane.IcmpRelaySendFailures()
                                   // batch129: the failure TEXT was native-UI-only
                                   // (UiSnapshot); the WebUI had counters but no
                                   // reason. Empty when healthy.
@@ -2468,6 +2552,17 @@ namespace vgww {
                                   << ",\"dhcp6_active\":"
                                   << (dataplane.Dhcp6Active() ? "true"
                                                               : "false")
+                                  // P248: StopPersistFailed() is a GLOBAL
+                                  // verdict ("v4 and/or v6", dataplane.h:519-
+                                  // 523): the last Stop() lost a lease document.
+                                  // It lived only inside the dhcp object, so the
+                                  // v6 half had no way to read it and no web
+                                  // consumer read it at all. Published at the top
+                                  // level (where the runtime state lives) and kept
+                                  // in dhcp for existing consumers.
+                                  << ",\"stop_persist_failed\":"
+                                  << (dataplane.StopPersistFailed() ? "true"
+                                                                    : "false")
                                   << ",\"adapter_name\":\""
                                   << JsonEscaped(binding.friendly_name)
                                   << "\",\"adapter_link_up\":"
@@ -2475,6 +2570,20 @@ namespace vgww {
                                        binding.media_connected)
                                           ? "true"
                                           : "false")
+                                  // P231: the adapter the plane bound is the
+                                  // first thing an operator needs when the
+                                  // gateway looks idle, and /api/status only
+                                  // carried its NAME. The native dashboard line
+                                  // reads "adapter · ethernet · ip/prefix ·
+                                  // v6"; those fields were never published, so
+                                  // the Web console could not reproduce even
+                                  // half of that sentence.
+                                  << ",\"adapter_ipv4\":["
+                                  << JsonIpv4List(binding.ipv4)
+                                  << "],\"adapter_ipv6\":["
+                                  << JsonStringList(binding.ipv6)
+                                  << "],\"adapter_if_type\":"
+                                  << binding.if_type
                                   << ",\"portmap_health\":{\"accepted\":"
                                   << portmap.accepted
                                   << ",\"dial_failed\":" << portmap.dial_failed
@@ -2488,8 +2597,33 @@ namespace vgww {
                                   << portmap.rearm_errors
                                   << ",\"escaped_handler_errors\":"
                                   << portmap.escaped_handler_errors
-                                  << "},\"dhcp\":{\"leases\":"
-                                  << dataplane.DhcpLeaseCount()
+                                   // P209: the two capacity refusals. A WAN
+                                   // connection closed because the relay budget
+                                   // was exhausted must be distinguishable from
+                                   // a rule that simply forwards.
+                                   << ",\"relay_cap_refused\":"
+                                   << portmap.relay_cap_refused
+                                   << ",\"rule_cap_refused\":"
+                                   << portmap.rule_cap_refused
+                                   // P257: `accepted` is cumulative and the
+                                   // rules live in RuleStore, so without the
+                                   // live count "3 rules exist" and "3
+                                   // connections are forwarding" read the same.
+                                   << ",\"live_relays\":" << portmap.live_relays
+                                   // P257: relays the idle sweep reclaimed.
+                                   // Rising with no live relays means clients
+                                   // keep opening mappings and abandoning them.
+                                   << ",\"idle_reaped\":"
+                                   << portmap.idle_reaped
+                                   // P229: the ports whose bind failed. The
+                                   // native page names them (batch34f) so an
+                                   // operator can tell WHICH rule is dead;
+                                   // counting alone left that to guesswork.
+                                   << ",\"failed_ports\":["
+                                   << JsonPortList(portmap.failed_ports)
+                                   << "]"
+                                   << "},\"dhcp\":{\"leases\":"
+                                   << dataplane.DhcpLeaseCount()
                                   // batch86: a paused writer is the visible
                                   // answer to "why do my changes disappear on
                                   // restart" - the lease file exists but could
@@ -2563,9 +2697,13 @@ namespace vgww {
                                   << dataplane.Dhcp6ParseRejectedCount()
                                   << ",\"bindings6_count\":"
                                   << dataplane.Dhcp6BindingCount()
-                                  // batch128: v6 sibling of dhcp.rate_limit_resets.
-                                  << ",\"rate_limit_resets\":"
-                                  << dataplane.Dhcp6RateLimitResets()
+                                   // batch128: v6 sibling of dhcp.rate_limit_resets.
+                                   << ",\"rate_limit_resets\":"
+                                   << dataplane.Dhcp6RateLimitResets()
+                                   // P211: frames actually refused by that
+                                   // budget (v4 counts its refusals too).
+                                   << ",\"rate_limited_frames\":"
+                                   << dataplane.Dhcp6RateLimitedFrames()
                                   // batch152: "bridge" is a TOP-LEVEL member.
                                   // It had drifted inside "dhcp6", so the
                                   // WebUI's st.bridge was undefined and the whole
@@ -2575,15 +2713,35 @@ namespace vgww {
                                   << "},\"bridge\":{\"enabled\":"
                                   << (config.bridge.enabled ? "true"
                                                             : "false")
-                                  << ",\"upstream\":\""
-                                  << JsonEscaped(config.bridge.upstream)
-                                  << "\",\"downstream\":\""
-                                  << JsonEscaped(config.bridge.downstream)
-                                  << "\",\"mac_count\":"
-                                  << dataplane.GetBridgeMacCount()
-                                  << ",\"state\":\""
-                                  << BridgeStateName(
+                                   << ",\"upstream\":\""
+                                   << JsonEscaped(config.bridge.upstream)
+                                   << "\",\"downstream\":\""
+                                   << JsonEscaped(config.bridge.downstream)
+                                   << "\",\"mac_count\":"
+                                   << dataplane.GetBridgeMacCount()
+                                   // P234: the live count alone cannot answer "is
+                                   // the table full, or is it configured small?".
+                                   // The native bridge page pairs the two
+                                   // (bridge_page.cpp:87/133), so the status
+                                   // surface publishes the configured capacity
+                                   // from the same config the /api/config row
+                                   // uses. Built outside the chain (the
+                                   // JsonIpv4List/JsonPortList pattern) - a
+                                   // multi-line expression here drifts the
+                                   // chain's indent and trips source-hygiene.
+                                   << ",\"" << kBridgeCapacityKey << "\":"
+                                   << config.bridge.mac_table_size
+                                   << ",\"state\":\""
+                                   << BridgeStateName(
                                          dataplane.GetBridgeState())
+                                  // P247: the state alone says "failed" but not
+                                  // WHY. The native UI pairs the two - a red
+                                  // banner with LocalizeBridgeError(
+                                  // bridge_error) (app.cpp:912-914) - while
+                                  // the web console could only print the bare
+                                  // word. Same reason, same object as state.
+                                   << "\",\"error\":\""
+                                   << JsonEscaped(dataplane.GetBridgeError())
                                   // batch128: bridge MAC-table evictions and
                                   // flood-guard neighbour rejections were
                                   // native-UI-only surfaces.
@@ -2591,6 +2749,12 @@ namespace vgww {
                                   << dataplane.GetBridgeMacEvictions()
                                   << ",\"neighbor_rejections\":"
                                   << dataplane.GetNeighborRejections()
+                                  // P210: frames the bridge decided to forward
+                                  // but could not send (send failure, or the
+                                  // control queue over its cap). Counted with
+                                  // no reader until now.
+                                  << ",\"dropped_frames\":"
+                                  << dataplane.GetBridgeDroppedFrames()
                                   << "},\"web\":{\"handler_errors\":"
                                   << server.HandlerErrors()
                                   << ",\"rearm_errors\":" << server.RearmErrors()

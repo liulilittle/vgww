@@ -117,6 +117,14 @@ namespace vgww {
                 return handler_errors_.load(std::memory_order_relaxed);
             }
 
+            /// P213: echo requests NOT sent (segment shorter than an ICMP echo
+            /// header, socket closed mid-flight, or kernel refusal). ICMP loss
+            /// is normal, but a relay whose raw socket died used to look like
+            /// an idle one.
+            uint64_t SendFailures() const noexcept {
+                return send_failures_.load(std::memory_order_relaxed);
+            }
+
         private:
             /// (Re)arms the async receive. When `backoff` is set the re-arm
             /// happens after a short pause so a burst of socket resets does
@@ -128,6 +136,8 @@ namespace vgww {
             std::array<uint8_t, 2048> recv_buf_{};
             asio::steady_timer retry_timer_{socket_.get_executor()};
             std::atomic<uint64_t> handler_errors_{0};
+            /// P213: see SendFailures().
+            std::atomic<uint64_t> send_failures_{0};
         };
 
     }  // namespace relay

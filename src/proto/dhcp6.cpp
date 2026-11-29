@@ -402,10 +402,16 @@ namespace vgww {
                 push_option(kDhcp6OptStatusCode, status);
             }
             if (reply.with_dns && !reply.dns.empty()) {
-                // Clamp to the compiled-in RDNSS budget (limits.h): a caller
-                // that fills the config directly must not inflate option 23
-                // past ::vgww::core::limits::kMaxDhcp6Dns. Config parsing
-                // already limits ipv6.dns, so this is defence in depth.
+                // Defence in depth for a caller that fills Dhcp6Reply
+                // directly: option 23 must not grow past kMaxDhcp6Dns.
+                //
+                // Config-sourced data can never reach this clamp: ipv6.dns is
+                // ONE list feeding both this option and the RA RDNSS option
+                // (ndp.cpp), so ValidateConfig caps it at the SMALLER budget,
+                // kMaxRdnssServers (3 < 4). That is why the clamp cannot be
+                // the reason a configured resolver goes missing - a silent
+                // truncation here would mean the operator's list is accepted
+                // and then partially dropped. test_dhcp6 pins that contract.
                 const size_t dns_count = std::min(
                     reply.dns.size(), ::vgww::core::limits::kMaxDhcp6Dns);
                 std::vector<uint8_t> dns;
@@ -980,6 +986,7 @@ namespace vgww {
                 win.count = 0;
             }
             if (win.count >= kMaxFramesPerSecond) {
+                ++rate_limited_frames_;
                 return false;
             }
             ++win.count;
@@ -1555,6 +1562,10 @@ namespace vgww {
 
         uint64_t Dhcp6Server::RateLimitResets() const noexcept {
             return rate_limit_resets_.load(std::memory_order_relaxed);
+        }
+
+        uint64_t Dhcp6Server::RateLimitedFrames() const noexcept {
+            return rate_limited_frames_.load(std::memory_order_relaxed);
         }
 
         uint64_t Dhcp6Server::LeaseScanCount() const noexcept {

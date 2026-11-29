@@ -44,7 +44,9 @@ The only primitive is `dsp::SpscRing<T>`:
 * free-running 64-bit indices, slots addressed by `index & mask`, capacity
   rounded up to a power of two;
 * **push on a full ring returns false and the caller drops** — the RX thread is
-  never blocked, and the drop is counted (`rx_dropped`).
+  never blocked, and the drop is counted (`rx_dropped`, one of several causes;
+  see the counter table in performance.md — rule refusals land on
+  `policy_dropped` instead).
 
 `TxFrame` ownership moves *into* the ring, which is why the UDP reply path
 allocates one `std::vector` per reply: the buffer must outlive the worker call.

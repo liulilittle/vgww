@@ -90,6 +90,7 @@ namespace vgww {
         void IcmpRelay::SendEchoRequest(const uint8_t* icmp_segment, size_t len,
                                         const std::array<uint8_t, 4>& dst) {
             if (len < 8 || !socket_.is_open()) {  // minimum ICMP echo header
+                ++send_failures_;
                 return;
             }
             std::error_code err;
@@ -97,6 +98,9 @@ namespace vgww {
             const asio::ip::address_v4 addr(dst);
             socket_.send_to(asio::buffer(icmp_segment, len),
                             asio::ip::icmp::endpoint(addr, 0), 0, err);
+            if (err) {
+                ++send_failures_;
+            }
             // Fire-and-forget: never propagate into the worker thread.
         }
 

@@ -19,7 +19,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1420'/%3E%3Ctext x='16' y='23' font-family='Segoe UI,sans-serif' font-size='17' font-weight='700' text-anchor='middle' fill='%233FB6D9'%3EV%3C/text%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#0f1420;--panel:#171e2e;--panel2:#1d2639;--line:#2a3550;
+  --bg:#04080c;--panel:#171e2e;--panel2:#232c44;--line:#3a4870;
   --text:#e8ecf5;--muted:#8b96ad;--accent:#4f8cff;--accent2:#37d0a2;
   --warn:#ffb454;--danger:#ff6b6b;--radius:12px;
   --on-accent:#0a1a30;--on-accent2:#08301f;--on-danger:#2a0b0b;
@@ -32,9 +32,9 @@
 /* Light theme: same layout and the same #3FB6D9 teal-blue accent family,
    with the accent darkened so white button text still passes 4.5:1. */
 :root[data-theme="light"]{
-  --bg:#f2f5f9;--panel:#ffffff;--panel2:#e9eef6;--line:#c9d4e4;
+  --bg:#e8ecef;--panel:#ffffff;--panel2:#d6dae2;--line:#b3c1d6;
   --text:#101827;--muted:#4d5b73;--accent:#0f6f96;--accent2:#0f7a5f;
-  --warn:#8a5a00;--danger:#b3261e;
+  --warn:#6d4600;--danger:#b3261e;
   --on-accent:#ffffff;--on-accent2:#ffffff;--on-danger:#ffffff;
   --ok-bg:rgba(15,122,95,.10);--warn-bg:rgba(138,90,0,.12);--shadow:rgba(15,23,42,.14);
   --card-shadow:0 2px 10px var(--shadow);--card-shadow-hover:0 6px 22px var(--shadow);
@@ -81,7 +81,6 @@ tr:last-child td{border-bottom:none}
 tbody tr{transition:background-color .15s var(--ease)}
 tbody tr:hover{background:var(--row-hover)}
 .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:600}
-.badge.ok{background:var(--ok-bg);color:var(--accent2);border:1px solid currentColor}
 .badge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid currentColor}
 section{margin-bottom:30px}
 section h2{font-size:1.02rem;margin-bottom:12px;color:var(--text)}
@@ -202,6 +201,10 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
 @media (min-width:768px) and (max-width:1199px){
   aside{width:96px}
 }
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+.empty-state{padding:28px 12px;text-align:center;font-size:.9rem;letter-spacing:.01em;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -740,6 +743,10 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="tablewrap"><table id="pm-table"><caption class="sr-only" data-i18n="pm.title">Port Mapping</caption><thead>
       <tr><th scope="col" data-i18n="pm.colproto">Protocol</th><th scope="col" data-i18n="pm.colwan">WAN port</th><th scope="col" data-i18n="pm.collan">LAN target</th><th scope="col"><span class="sr-only" data-i18n="pm.del">Remove</span></th></tr>
     </thead><tbody></tbody></table></div>
+    <!-- P221: a rule in the table does not prove an acceptor exists. The native
+         page has shown this health line since batch34f (accepted / dial_failed
+         while live, summed faults when non-zero). -->
+    <div class="hint" id="pm-status"></div>
   </section>
 
   <section id="page-firewall" hidden>
@@ -755,6 +762,11 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="tablewrap"><table id="ban-table"><caption class="sr-only" data-i18n="fw.title">Firewall</caption><thead>
       <tr><th scope="col" data-i18n="fw.colkind">Kind</th><th scope="col" data-i18n="fw.colval">Value</th><th scope="col"><span class="sr-only" data-i18n="fw.unblock">Unblock</span></th></tr>
     </thead><tbody></tbody></table></div>
+    <!-- P228: the native firewall page warns when the rule document is not on
+         disk (writes failed or are paused) and when invalid entries were skipped
+         at load. /api/status.rules carries all three counters; without this the
+         Web console showed a rule list that looked saved while it was not. -->
+    <div class="hint" id="fw-health"></div>
   </section>
 
   <section id="page-ratelimit" hidden>
@@ -779,6 +791,10 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="sub" data-i18n="cl.sub">Captured stdout/stderr (read-only, token lines filtered)</div>
     <div class="row"><button id="cl-copy" class="btn-ok" data-i18n="cl.copy">Copy</button></div>
     <pre id="cl-out" class="cl-out"></pre>
+    <!-- P227: /api/console reports how many ring-buffer lines were evicted
+         (batch126); the native console page shows it. Without this an operator
+         reads a truncated log as the whole story. -->
+    <div class="hint" id="cl-dropped"></div>
   </section>
   <section id="page-about" hidden>
     <h1 data-i18n="ab.title">About</h1>
@@ -796,11 +812,29 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="sub" data-i18n="br.sub">Layer-2 bridge state (read-only)</div>
     <div class="tablewrap"><table id="br-table"><caption class="sr-only" data-i18n="br.title">Bridge</caption><tbody>
       <tr><th scope="row" data-i18n="br.state">State</th><td id="br-state"></td></tr>
+      <!-- P247: the native UI paints the failure REASON in its red banner
+           (app.cpp:912-914). Without this row the web console printed the bare
+           word "failed" and left the operator to guess. -->
+      <tr><th scope="row" data-i18n="br.error">Failure reason</th><td id="br-error"></td></tr>
       <tr><th scope="row" data-i18n="br.enabled">Enabled</th><td id="br-enabled"></td></tr>
       <tr><th scope="row" data-i18n="br.up">Upstream</th><td id="br-up"></td></tr>
       <tr><th scope="row" data-i18n="br.down">Downstream</th><td id="br-down"></td></tr>
+      <tr><th scope="row" data-i18n="br.tablesize">MAC table capacity</th><td id="br-tablesize"></td></tr>
       <tr><th scope="row" data-i18n="br.maccount">MAC table entries</th><td id="br-maccount"></td></tr>
+      <!-- P220: the three diagnostics the native bridge page surfaces (frames
+           lost in transit, MAC-table evictions, neighbour refusals). Without
+           them the same outage read differently in the two consoles. -->
+      <tr><th scope="row" data-i18n="br.dropped">Frames dropped</th><td id="br-dropped"></td></tr>
+      <tr><th scope="row" data-i18n="br.macev">MAC table evictions</th><td id="br-macev"></td></tr>
+      <tr><th scope="row" data-i18n="br.neighborrej">Neighbour refusals</th><td id="br-neighborrej"></td></tr>
     </tbody></table></div>
+    <!-- P271: the native bridge page turns the two cumulative counters above
+         into an EXPLANATION (bridge_page.cpp:147-161): a frame that was decided
+         and then could not be sent outranks a full MAC table, and both outrank
+         the idle "enable bridging on the Settings page" hint. The Web console
+         printed the same numbers as bare digits, so an operator watching frames
+         disappear had to already know which counter mattered. -->
+    <div class="hint" id="br-hint"></div>
   </section>
   <section id="page-leases" hidden>
     <h1 data-i18n="le.title">Leases</h1>
@@ -809,7 +843,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <tr><th scope="col" data-i18n="le.mac">MAC</th><th scope="col" data-i18n="le.ip">IP</th><th scope="col" data-i18n="le.expires">Expires</th><th scope="col" data-i18n="le.static">Static</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
     <div class="tablewrap"><table id="le-v6"><caption data-i18n="le.v6">DHCPv6 leases</caption><thead>
-      <tr><th scope="col" data-i18n="le.duid">DUID</th><th scope="col" data-i18n="le.ip6">IPv6</th><th scope="col" data-i18n="le.expires">Expires</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
+      <tr><th scope="col" data-i18n="le.duid">DUID</th><th scope="col" data-i18n="le.iaid">IAID</th><th scope="col" data-i18n="le.ip6">IPv6</th><th scope="col" data-i18n="le.expires">Expires</th><th scope="col" data-i18n="le.static">Static</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
     <div class="tablewrap"><table id="le-bind"><caption data-i18n="le.bind4">Static IPv4 bindings</caption><thead>
       <tr><th scope="col" data-i18n="le.mac">MAC</th><th scope="col" data-i18n="le.ip">IP</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
@@ -817,6 +851,14 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="tablewrap"><table id="le-bind6"><caption data-i18n="le.bind6">Static IPv6 bindings</caption><thead>
       <tr><th scope="col" data-i18n="le.duid">DUID</th><th scope="col" data-i18n="le.ip6">IPv6</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
+    <!-- P223: the native leases page carries per-family fault hints (dropped /
+         corrupt / parse-rejected, plus the v6 rate-budget refusal since P222).
+         The Web console rendered tables only, so these left no trace here. -->
+    <!-- P253: /api/status.dhcp6 publishes leases6_count / bindings6_count and
+         nothing read them - the tables come from their own endpoints, so the
+         counts were a separate fact with no consumer. -->
+    <div class="hint" id="le-counts"></div>
+    <div class="hint" id="le-hint"></div>
   </section>
   <section id="page-settings" hidden>
     <h1 data-i18n="set.title">Settings</h1>
@@ -840,6 +882,15 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <div class="field"><label class="muted field-label" for="set-webport" data-i18n="set.webport">Web port</label>
       <input id="set-webport" inputmode="numeric" data-i18n-ph="set.ph.webport">
       <div class="hint" data-i18n="set.desc.webport"></div></div>
+      <!-- P259: web.enabled is persisted by Config::ToJsonString, edited by the
+           native settings page and published by GET /api/config, but this form
+           had no field for it (P147 P2-4 fixed only the GET side). The value
+           round-trips so it was never lost, but it could not be turned off from
+           the browser. Unchecking it stops the console on the next restart, so
+           the hint says so rather than letting the save look instant. -->
+      <div class="field field-check"><label class="muted field-label" for="set-web-enabled" data-i18n="set.webenabled">Web console</label>
+      <input type="checkbox" id="set-web-enabled">
+      <div class="hint" data-i18n="set.desc.web.enabled"></div></div>
       <div class="field"><label class="muted field-label" for="set-vlan" data-i18n="set.vlanid">VLAN id</label>
       <input id="set-vlan" inputmode="numeric" data-i18n-ph="set.ph.vlan" data-i18n-title="set.tt.vlan"></div>
       <div class="field"><label class="muted field-label" for="set-workers" data-i18n="set.workers">Workers</label>
@@ -848,6 +899,36 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <div class="field"><label class="muted field-label" for="set-maxconns" data-i18n="set.maxconns">Max connections</label>
       <input id="set-maxconns" inputmode="numeric" data-i18n-ph="set.ph.maxconns">
       <div class="hint" data-i18n="set.desc.maxconns"></div></div>
+      <div class="field"><label class="muted field-label" for="set-dialtimeout" data-i18n="set.dialtimeout">Dial timeout (ms)</label>
+      <input id="set-dialtimeout" inputmode="numeric" data-i18n-ph="set.ph.dialtimeout">
+      <div class="hint" data-i18n="set.desc.dialtimeout"></div></div>
+      <div class="field"><label class="muted field-label" for="set-rxbatch" data-i18n="set.rxbatch">RX batch</label>
+      <input id="set-rxbatch" inputmode="numeric" data-i18n-ph="set.ph.rxbatch">
+      <div class="hint" data-i18n="set.desc.rxbatch"></div></div>
+      <div class="field"><label class="muted field-label" for="set-flowcap" data-i18n="set.flowcap">UDP flow cap</label>
+      <input id="set-flowcap" inputmode="numeric" data-i18n-ph="set.ph.flowcap">
+      <div class="hint" data-i18n="set.desc.flowcap"></div></div>
+      <div class="field"><label class="muted field-label" for="set-ringcap" data-i18n="set.ringcap">Ring capacity</label>
+      <input id="set-ringcap" inputmode="numeric" data-i18n-ph="set.ph.ringcap">
+      <div class="hint" data-i18n="set.desc.ringcap"></div></div>
+      <div class="field"><label class="muted field-label" for="set-rxpoll" data-i18n="set.rxpoll">RX poll (ms)</label>
+      <input id="set-rxpoll" inputmode="numeric" data-i18n-ph="set.ph.rxpoll">
+      <div class="hint" data-i18n="set.desc.rxpoll"></div></div>
+      <div class="field field-check"><label class="muted field-label" for="set-flusheager" data-i18n="set.flusheager">Eager flush</label>
+      <input type="checkbox" id="set-flusheager">
+      <div class="hint" data-i18n="set.desc.flusheager"></div></div>
+    </div>
+    <div class="card set-card">
+      <h2 data-i18n="set.portmap">Port mapping limits</h2>
+      <div class="field"><label class="muted field-label" for="set-pmmax" data-i18n="set.pmmax">Relay table cap</label>
+      <input id="set-pmmax" inputmode="numeric" data-i18n-ph="set.ph.pmmax">
+      <div class="hint" data-i18n="set.desc.pmmax"></div></div>
+      <div class="field"><label class="muted field-label" for="set-pmperrule" data-i18n="set.pmperrule">Relays per rule</label>
+      <input id="set-pmperrule" inputmode="numeric" data-i18n-ph="set.ph.pmperrule">
+      <div class="hint" data-i18n="set.desc.pmperrule"></div></div>
+      <div class="field"><label class="muted field-label" for="set-pmidle" data-i18n="set.pmidle">Idle sweep (s)</label>
+      <input id="set-pmidle" inputmode="numeric" data-i18n-ph="set.ph.pmidle">
+      <div class="hint" data-i18n="set.desc.pmidle"></div></div>
     </div>
     <div class="card set-card">
       <h2 data-i18n="set.bridge">Bridge</h2>
@@ -896,6 +977,14 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <div class="field"><label class="muted field-label" for="set-ipv6-ra" data-i18n="set.ipv6.ra">RA lifetime (s)</label>
       <input id="set-ipv6-ra" inputmode="numeric" data-i18n-ph="set.ph.ra">
       <div class="hint" data-i18n="set.desc.ipv6.ra"></div></div>
+      <!-- P258: the native settings page has edited ipv6.dns (RDNSS servers)
+           since batch119, and GET /api/config has always published it, but the
+           Web form never had the field. A value set natively was invisible
+           here and could not be changed; the form round-trips the whole object,
+           so the key survived a save but stayed uneditable forever. -->
+      <div class="field"><label class="muted field-label" for="set-ipv6-dns" data-i18n="set.ipv6.dns">IPv6 DNS</label>
+      <input id="set-ipv6-dns" data-i18n-ph="set.ph.dns6">
+      <div class="hint" data-i18n="set.desc.ipv6.dns"></div></div>
     </div>
     <div class="card set-card">
       <h2 data-i18n="set.dhcpv6">DHCPv6</h2>
@@ -948,25 +1037,27 @@ const I18N = {
     "nav.dashboard":"Dashboard","nav.portmap":"Port Mapping","nav.firewall":"Firewall","nav.ratelimit":"Rate Limit","nav.settings":"Settings",
     "auth.placeholder":"Auth token","auth.save":"Save token","auth.saved":"Token saved","auth.unauthorized":"unauthorized: set the auth token below",
     "dash.title":"Dashboard","dash.sub":"Live gateway status · refreshes every 2 s",
-    "dash.gw":"Gateway","dash.ipv6":"IPv6","dash.rx":"RX frames","dash.tx":"TX frames","dash.tcp":"TCP flows","dash.drops":"Drops",
-    "dash.pass":"Passthrough","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX",
-    "dash.active":"Active","dash.off":"Off","dash.disabled":"(disabled)","dash.accepted":"Accepted","dash.rxdrp":"rx dropped","dash.host":"Host","dash.tagged":"Tagged",
+    "dash.gw":"Gateway","dash.ipv6":"IPv6","dash.rx":"RX frames","dash.tx":"TX frames","dash.tcp":"TCP flows","dash.drops":"Drops","dash.faults":"Limits & faults","dash.limitfault":"limits/faults",
+    "dash.pass":"Passthrough","dash.arp":"ARP replies","dash.icmp":"ICMP replies","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX",
+    "dash.active":"Active","dash.off":"Off","dash.disabled":"(disabled)","dash.accepted":"Accepted","dash.rxdrp":"rx dropped","dash.dropsrc":"all loss sources","dash.drops.tip":"Drops: {0} total (rx dropped {1}, policy refusals {2}, port-map queue {3}, no neighbour {4}, neighbour-table refusals {5}, UDP flows evicted {6})","dash.faults.tip":"Limits and faults: {0} total (rate limited {1}, ICMP tag pool exhausted {2}, reply too large {3}, source-rate-table refusals {4}, driver send failures {5}, accept refusals {6}, upstream dial failures {7}, ICMP reply rebuild failures {8}, handler errors {9}, worker thread escapes {10}, UDP relay send failures {11}, ICMP relay send failures {12})","dash.host":"Host","dash.tagged":"Tagged","dash.adapter":"Adapter","dash.adapterNone":"no adapter connected","dash.linkUp":"link up","dash.linkDown":"link down","dash.ethernet":"Ethernet","dash.wifi":"Wi-Fi","dash.connOther":"Other","dash.notSet":"Not set","dash.noIpv6":"None",
     "dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","dash.upnow":"Up now","dash.downnow":"Down now","dash.clients":"Clients","dash.unknown":"\u2014","dash.uptime":"Uptime","rate.per":"per second",
     "pm.title":"Port Mapping","pm.sub":"Forward host ports to LAN clients (virtual servers)","pm.wanph":"WAN port","pm.lanph":"LAN port","pm.lanip":"LAN IP","pm.add":"Add rule",
-    "pm.colproto":"Protocol","pm.colwan":"WAN port","pm.collan":"LAN target","pm.del":"Delete",
-    "pm.added":"Rule added","pm.addfail":"add failed: ","pm.deleted":"Deleted","confirm.delete":"Delete this entry?","pm.delfail":"delete failed: ","pm.empty":"No rules yet",
+    "pm.colproto":"Protocol","pm.colwan":"WAN port","pm.collan":"LAN target","pm.del":"Delete","pm.port_busy":"WAN port(s) already in use and not bound",
+    "pm.added":"Rule added","pm.addfail":"add failed: ","pm.faults":"Forwarding faults: accept errors {0}, completion failures {1}, loop errors {2}, re-arm failures {3}, escaped {4}, relay cap refusals {5}, per-rule cap refusals {6}","pm.live":"Port forwarding is live: {0} connection(s) accepted, {1} dial failure(s).",
+  "pm.live_relays":"Live relays right now: {0}.","pm.idle_reaped":"Relays reclaimed by the idle sweep: {0}.","pm.deleted":"Deleted","confirm.delete":"Delete this entry?","pm.delfail":"delete failed: ","pm.empty":"No rules yet",
     "fw.title":"Firewall","fw.sub":"Block traffic by MAC or IP","fw.valueph":"AA:BB:CC:DD:EE:FF or 192.168.0.50","fw.block":"Block","fw.colkind":"Kind","fw.colval":"Value",
-    "fw.unblock":"Unblock","fw.empty":"No blocked entries","fw.blocked":"Blocked","fw.blockfail":"block failed: ","fw.unblocked":"Unblocked","fw.unblockfail":"unblock failed: ",
+    "fw.unblock":"Unblock","fw.empty":"No blocked entries","fw.blocked":"Blocked","fw.blockfail":"block failed: ","fw.unblocked":"Unblocked","fw.unblockfail":"unblock failed: ","fw.persist_failed":"The rule file could not be written; changes are in memory only and will be lost on restart.","fw.discarded":"Invalid entries in the rule file were skipped and never took effect.","fw.recovered":"The rule file was recovered after damage {0} time(s); check the log for what was lost.",
     "rl.title":"Rate Limit","rl.sub":"Per-client bandwidth caps (token bucket)","rl.uph":"Uplink Kbps","rl.downph":"Downlink Kbps","rl.limit":"Limit","rl.edit":"Edit",
     "rl.colup":"Uplink","rl.coldown":"Downlink","rl.remove":"Remove","rl.empty":"No limits configured","rl.applied":"Limit applied","rl.applyfail":"limit failed: ",
     "rl.removed":"Removed","rl.removefail":"remove failed: ",
     "set.title":"Settings","set.sub":"Runtime configuration (persisted to vgww.json)",
     "set.adapter":"Adapter","set.gw":"Gateway IPv4","set.mask":"Netmask","set.mac":"Virtual MAC","set.workers":"Workers","set.maxconns":"Max connections","set.vlan":"VLAN","set.off":"Off","set.tt.adapter":"Network adapter (e.g. Intel I225 · blank = auto)","set.tt.gw":"Gateway IPv4 (e.g. 192.168.0.1)","set.tt.mask":"Netmask (e.g. 255.255.255.0)","set.tt.mac":"Virtual MAC (e.g. 02:00:00:00:00:01)","set.tt.vlan":"VLAN id 1-4094 · 0 = off","set.ph.adapter":"Intel I225","set.ph.gw":"192.168.0.1","set.ph.mask":"255.255.255.0","set.ph.mac":"02:00:00:00:00:01","set.ph.workers":"1-8","set.ph.maxconns":"1-1048576","set.ph.vlan":"1-4094",
-    "set.mode":"Mode","set.webport":"Web port","set.ph.webport":"1024-65535","set.bridge":"Bridge","set.bridge.up":"Upstream","set.bridge.down":"Downstream","set.bridge.macs":"MAC table size","set.ph.bridge":"adapter name","set.ph.macs":"1-65536","set.dhcp":"DHCP","set.dhcp.poolstart":"Pool start","set.dhcp.poolend":"Pool end","set.dhcp.lease":"Lease (hours)","set.dhcp.dns":"DNS servers","set.ph.pool":"192.168.0.100","set.ph.lease":"1-8760","set.ph.dns":"8.8.8.8, 8.8.4.4","set.ipv6":"IPv6","set.ipv6.ula":"ULA prefix","set.ipv6.prefix":"Prefix length","set.ipv6.ra":"RA lifetime (s)","set.dhcpv6":"DHCPv6","set.dhcpv6.poolstart":"DHCPv6 pool start","set.dhcpv6.poolend":"DHCPv6 pool end","set.dhcpv6.lease":"DHCPv6 lease (s)","set.ph.ula":"fd00::","set.ph.prefix":"64","set.ph.ra":"1800","set.ph.pool6":"fd00::1000","set.ph.lease6":"3600","nav.leases":"Leases","le.title":"Leases","le.sub":"DHCP leases and static bindings (read-only)","le.mac":"MAC","le.ip":"IP","le.ip6":"IPv6","le.duid":"DUID","le.expires":"Expires","le.static":"Static","le.host":"Hostname","le.yes":"yes","le.no":"no","nav.bridge":"Bridge","br.title":"Bridge","br.sub":"Layer-2 bridge state (read-only)","br.state":"State","br.enabled":"Enabled","br.up":"Upstream","br.down":"Downstream","br.maccount":"MAC table entries","br.yes":"yes","br.no":"no","nav.about":"About","ab.title":"About","ab.sub":"Build and runtime identity","ab.version":"Version","ab.memory":"Memory backend","ab.memory.default":"System default","ab.config":"Config file","ab.uptime":"Uptime","ab.driver":"Driver state","drv.running":"Running","drv.stopped":"Stopped","nav.console":"Console","cl.title":"Console","cl.sub":"Captured stdout/stderr (read-only, token lines filtered)","cl.copy":"Copy","cl.copied":"copied","cl.copyfail":"copy failed","cl.empty":"(no output)","st.maint":"Maintenance","st.repair":"Repair driver","st.repair.confirm":"Reinstall/repair the capture driver now? Windows will ask for administrator rights.","st.repair.ok":"Repair requested","st.autostart":"Start with Windows","st.autostart.on":"Start VGWW automatically with Windows?","st.autostart.off":"Stop starting VGWW with Windows?","st.ok":"Done","st.fail":"Action failed","dev.lanYes":"Yes","dev.lanNo":"No","lang.name":"Language", "set.vlanid":"VLAN id","set.theme":"Theme","set.theme.auto":"Follow system","set.theme.light":"Light","set.theme.dark":"Dark","set.save":"Save","set.saved":"Config saved — applies on restart","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.saved.pending":"Saved to the file, but the live apply was not confirmed - check the log before relying on it","ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ","set.savefail":"save failed: ","set.badnum":"not a number: ","set.badrange":"out of range: ","set.dirty":"unsaved changes","err.binding exists":"binding exists","err.binding not found":"binding not found","err.busy":"busy","err.body too large":"body too large","err.duid and ip required":"duid and ip required","err.duid required":"duid required","err.duplicate header field":"duplicate header field","err.enabled must be boolean":"enabled must be boolean","err.enabled required":"enabled required","err.index or id required":"index or id required","err.internal error":"internal error","err.invalid content-length":"invalid content-length","err.invalid duid":"invalid duid","err.invalid duid/ip or hostname too long":"invalid duid/ip or hostname too long","err.invalid http version":"invalid http version","err.invalid id":"invalid id","err.invalid mac":"invalid mac","err.invalid mac/ip or hostname too long":"invalid mac/ip or hostname too long","err.invalid replace_mac":"invalid replace_mac","err.mac and ip required":"mac and ip required","err.malformed header field":"malformed header field","err.malformed header field name":"malformed header field name","err.malformed percent-encoding in query":"malformed percent-encoding in query","err.method not allowed":"method not allowed","err.no such id":"no such id","err.rule tombstone store is full":"too many deleted rules - restart to compact","err.query param too long":"query param too long","err.request timeout":"request timeout","err.short body":"short body","err.too many bindings":"too many bindings","err.unauthorized":"unauthorized","err.unavailable":"unavailable","err.unsupported transfer-encoding":"unsupported transfer-encoding","err.invalid kbps":"invalid kbps","err.lan_ip required":"LAN IP required","err.port out of range":"port out of range","err.ports must be non-zero":"ports must be non-zero","err.too many portmaps":"too many portmaps","err.index required":"index required","err.invalid index":"invalid index","err.no such index":"no such index","err.kind and value required":"kind and value required","err.kind must be ip or mac":"kind must be ip or mac","err.invalid ip address":"invalid IP address","err.invalid mac address":"invalid MAC address","err.too many bans":"too many bans","err.mac required":"MAC required","err.at least one direction > 0":"at least one direction must be > 0","err.too many ratelimits":"too many rate limits","err.only tcp port-forwarding is supported":"only TCP port-forwarding is supported","err.wan endpoint already mapped":"WAN endpoint already mapped","err.invalid configuration rejected":"invalid configuration rejected","err.cannot open config":"cannot open config","err.config write failed":"config write failed","err.config save failed":"config save failed","err.service not running":"service not running","err.read failed":"read failed","err.headers too large":"headers too large","err.malformed request line":"malformed request line","err.path too long":"path too long","err.query too many parameters":"query too many parameters","err.malformed percent-encoding in path":"malformed percent-encoding in path","err.no such route":"no such route","err.not found":"not found","err.forbidden":"forbidden","err.network":"Network error: cannot reach the server","a11y.token":"Auth token field","a11y.langs":"Filter languages","a11y.devscope":"Filter devices by side","a11y.devsort":"Sort devices by","a11y.devdir":"Sort direction","a11y.pmproto":"Protocol","a11y.bankind":"Match type","a11y.banvalue":"Value to block","a11y.rlmac":"Client MAC","le.v4":"DHCPv4 leases","le.v6":"DHCPv6 leases","le.bind4":"Static IPv4 bindings","le.bind6":"Static IPv6 bindings","set.applied":"Applied configuration",
+    "set.mode":"Mode","set.webport":"Web port","set.webenabled":"Web console","set.ph.webport":"1024-65535","set.bridge":"Bridge","set.bridge.up":"Upstream","set.bridge.down":"Downstream","set.bridge.macs":"MAC table size","set.ph.bridge":"adapter name","set.ph.macs":"1-65536","set.dhcp":"DHCP","set.dhcp.poolstart":"Pool start","set.dhcp.poolend":"Pool end","set.dhcp.lease":"Lease (hours)","set.dhcp.dns":"DNS servers","set.ph.pool":"192.168.0.100","set.ph.lease":"1-8760","set.ph.dns":"8.8.8.8, 8.8.4.4","set.ipv6":"IPv6","set.ipv6.ula":"ULA prefix","set.ipv6.prefix":"Prefix length","set.ipv6.ra":"RA lifetime (s)","set.ipv6.dns":"IPv6 DNS","set.dhcpv6":"DHCPv6","set.dhcpv6.poolstart":"DHCPv6 pool start","set.dhcpv6.poolend":"DHCPv6 pool end","set.dhcpv6.lease":"DHCPv6 lease (s)","set.ph.ula":"fd00::","set.ph.prefix":"64","set.ph.ra":"1800","set.ph.dns6":"2001:4860:4860::8888","set.ph.pool6":"fd00::1000","set.ph.lease6":"3600","nav.leases":"Leases","le.title":"Leases","le.sub":"DHCP leases and static bindings (read-only)","le.counts":"DHCPv6: {0} lease(s), {1} static binding(s)","le.mac":"MAC","le.ip":"IP","le.ip6":"IPv6","le.duid":"DUID","le.iaid":"IAID","le.expires":"Expires","le.static":"Static","le.host":"Hostname","le.yes":"yes","le.no":"no","le.pool_exhausted":"DHCP pool exhausted - no free address to hand out.","le.persist_failed":"Lease file could not be saved; mappings are in memory only and will be lost on restart.","le.dropped":"Some persisted lease entries were dropped at load (malformed, expired or duplicated).","le.corrupt":"The lease file is corrupt and was preserved aside; the persisted mappings did not survive.","le.parse_rejected":"Some DHCP messages were refused by strict parse validation.","le.rate_limited":"DHCPv6 requests were dropped by the rate budget: {0} so far (that client may fail to get an address).","le.storm_reset":"The DHCP anti-storm window table was cleared wholesale {0} time(s): every client briefly lost rate protection. Possible network storm.","le.runtime":"Runtime bindings last for this session; save them on the Settings page to persist after a restart.","nav.bridge":"Bridge","br.title":"Bridge","br.sub":"Layer-2 bridge state (read-only)","br.state":"State","br.error":"Failure reason","br.enabled":"Enabled","br.up":"Upstream","br.down":"Downstream","br.maccount":"MAC table entries","br.dropped":"Frames dropped","br.macev":"MAC table evictions","br.neighborrej":"Neighbour refusals","br.hint_dropped":"Bridge frames could not be sent to the peer port.","br.hint_macev":"The MAC table is full; new devices evict the least recently active one (its traffic floods until it speaks again). Raise the table size.","br.hint_restart":"Enable or change bridging on the Settings page; a restart is required","br.tablesize":"MAC table capacity","br.yes":"yes","br.no":"no","nav.about":"About","ab.title":"About","ab.sub":"Build and runtime identity","ab.version":"Version","ab.memory":"Memory backend","ab.memory.default":"System default","ab.config":"Config file","ab.uptime":"Uptime","ab.driver":"Driver state","drv.running":"Running","drv.stopped":"Stopped","nav.console":"Console","cl.title":"Console","cl.sub":"Captured stdout/stderr (read-only, token lines filtered)","cl.copy":"Copy","cl.copied":"copied","cl.copyfail":"copy failed","cl.empty":"(no output)","cl.dropped":"The console ring buffer has dropped {0} older line(s).","st.maint":"Maintenance","st.repair":"Repair driver","st.repair.confirm":"Reinstall/repair the capture driver now? Windows will ask for administrator rights.","st.repair.ok":"Repair requested","st.autostart":"Start with Windows","st.autostart.on":"Start VGWW automatically with Windows?","st.autostart.off":"Stop starting VGWW with Windows?","st.ok":"Done","st.fail":"Action failed","dev.lanYes":"Yes","dev.lanNo":"No","lang.name":"Language", "set.vlanid":"VLAN id","set.theme":"Theme","set.theme.auto":"Follow system","set.theme.light":"Light","set.theme.dark":"Dark","set.save":"Save","set.saved":"Config saved — applies on restart","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.saved.pending":"Saved to the file, but the live apply was not confirmed - check the log before relying on it","ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dhcp":"DHCP","dash.dhcp.on":"v4 running","dash.dhcp.off":"not serving","dash.dhcp6.on":"v6 running","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ","set.savefail":"save failed: ","set.badnum":"not a number: ","set.badrange":"out of range: ","set.dirty":"unsaved changes","err.binding exists":"binding exists","err.binding not found":"binding not found","err.busy":"busy","err.body too large":"body too large","err.duid and ip required":"duid and ip required","err.duid required":"duid required","err.duplicate header field":"duplicate header field","err.enabled must be boolean":"enabled must be boolean","err.enabled required":"enabled required","err.index or id required":"index or id required","err.internal error":"internal error","err.invalid content-length":"invalid content-length","err.invalid duid":"invalid duid","err.invalid duid/ip or hostname too long":"invalid duid/ip or hostname too long","err.invalid http version":"invalid http version","err.invalid id":"invalid id","err.invalid mac":"invalid mac","err.invalid mac/ip or hostname too long":"invalid mac/ip or hostname too long","err.invalid replace_mac":"invalid replace_mac","err.mac and ip required":"mac and ip required","err.malformed header field":"malformed header field","err.malformed header field name":"malformed header field name","err.malformed percent-encoding in query":"malformed percent-encoding in query","err.method not allowed":"method not allowed","err.no such id":"no such id","err.rule tombstone store is full":"too many deleted rules - restart to compact","err.query param too long":"query param too long","err.request timeout":"request timeout","err.short body":"short body","err.too many bindings":"too many bindings","err.unauthorized":"unauthorized","err.unavailable":"unavailable","err.unsupported transfer-encoding":"unsupported transfer-encoding","err.invalid kbps":"invalid kbps","err.lan_ip required":"LAN IP required","err.port out of range":"port out of range","err.ports must be non-zero":"ports must be non-zero","err.too many portmaps":"too many portmaps","err.index required":"index required","err.invalid index":"invalid index","err.no such index":"no such index","err.kind and value required":"kind and value required","err.kind must be ip or mac":"kind must be ip or mac","err.invalid ip address":"invalid IP address","err.invalid mac address":"invalid MAC address","err.too many bans":"too many bans","err.mac required":"MAC required","err.at least one direction > 0":"at least one direction must be > 0","err.too many ratelimits":"too many rate limits","err.only tcp port-forwarding is supported":"only TCP port-forwarding is supported","err.wan endpoint already mapped":"WAN endpoint already mapped","err.invalid configuration rejected":"invalid configuration rejected","err.cannot open config":"cannot open config","err.config write failed":"config write failed","err.config save failed":"config save failed","err.service not running":"service not running","err.read failed":"read failed","err.headers too large":"headers too large","err.malformed request line":"malformed request line","err.path too long":"path too long","err.query too many parameters":"query too many parameters","err.malformed percent-encoding in path":"malformed percent-encoding in path","err.no such route":"no such route","err.not found":"not found","err.forbidden":"forbidden","err.network":"Network error: cannot reach the server","a11y.token":"Auth token field","a11y.langs":"Filter languages","a11y.devscope":"Filter devices by side","a11y.devsort":"Sort devices by","a11y.devdir":"Sort direction","a11y.pmproto":"Protocol","a11y.bankind":"Match type","a11y.banvalue":"Value to block","a11y.rlmac":"Client MAC","le.v4":"DHCPv4 leases","le.v6":"DHCPv6 leases","le.bind4":"Static IPv4 bindings","le.bind6":"Static IPv6 bindings","set.applied":"Applied configuration",
     "set.desc.mode":"Changes how this PC identifies itself on the network. Keep Automatic (recommended) for normal use.",
     "set.desc.webport":"Port of the management web page. After changing it, open the page at IP:port.",
+    "set.desc.web.enabled":"Serve this page at all. Turning it off takes effect on the next start and closes the browser console.",
     "set.desc.workers":"Worker threads processing traffic. More uses more CPU; keep the default normally.",
-    "set.desc.maxconns":"Upper limit of simultaneous connections. More uses more memory; home networks rarely need it.",
+    "set.desc.maxconns":"Upper limit of simultaneous connections. More uses more memory; home networks rarely need it.","set.dialtimeout":"Dial timeout (ms)","set.ph.dialtimeout":"1-3600000","set.desc.dialtimeout":"How long an outgoing connection may take before it is dropped. Raise it on slow links.","set.rxbatch":"RX batch","set.ph.rxbatch":"1-4096","set.desc.rxbatch":"Frames read per driver call. Larger amortises index loads; smaller lowers per-batch latency.","set.flowcap":"UDP flow cap","set.ph.flowcap":"1-65536","set.desc.flowcap":"Live UDP flows each worker tracks. Raising costs memory; a full table evicts by age.","set.ringcap":"Ring capacity","set.ph.ringcap":"1-1048576","set.desc.ringcap":"Per-worker buffer depth. Raise this first when RX drops climb under bursts.","set.rxpoll":"RX poll (ms)","set.ph.rxpoll":"1-200","set.desc.rxpoll":"Worst-case wait when the driver signals nothing. Lower improves latency, costs wakeups.","set.flusheager":"Eager flush","set.ph.flusheager":"on or off","set.desc.flusheager":"Sends control replies as soon as their batch ends. Off trades latency for fewer driver calls under bulk load.",
     "set.desc.bridge.enabled":"Turns this PC into a bridge between two adapters. Only enable it to chain networks.",
     "set.desc.bridge.up":"The adapter facing the internet (router). Picking the wrong one disconnects every device.",
     "set.desc.bridge.down":"The adapter facing your devices. Picking the wrong one disconnects every device.",
@@ -979,7 +1070,7 @@ const I18N = {
     "set.desc.ipv6.enabled":"Turned off, other devices get no IPv6 address and use IPv4 only.",
     "set.desc.ipv6.ula":"IPv6 prefix. It must match your upstream network or devices cannot get online.",
     "set.desc.ipv6.prefix":"Usually 64. A wrong length prevents IPv6 addresses from being generated.",
-    "set.desc.ipv6.ra":"How long the router advertisement stays valid. Shorter makes devices refresh more often.",
+    "set.desc.ipv6.ra":"How long the router advertisement stays valid. Shorter makes devices refresh more often.","set.desc.ipv6.dns":"RDNSS servers advertised to clients. Empty keeps the default; a wrong entry breaks IPv6 name resolution.",
     "set.desc.dhcp6.enabled":"Turned off, devices get no IPv6 address. Only turn it off if you do not need IPv6.",
     "set.desc.dhcp6.poolstart":"First IPv6 address handed out. It must lie inside the prefix above.",
     "set.desc.dhcp6.poolend":"Last IPv6 address handed out. Must be above the start address.",
@@ -987,40 +1078,43 @@ const I18N = {
     "set.desc.theme":"Switches the light/dark look. Appearance only; the service is unaffected.",
     "set.desc.autostart":"Start this app automatically when Windows starts. Appearance only; the service is unaffected.",
     "set.desc.repair":"Reinstalls the packet driver if the network stops working after a driver update.",
+    "set.portmap":"Port mapping limits","set.pmmax":"Relay table cap","set.ph.pmmax":"1-1048576","set.desc.pmmax":"Total relays the port map may hold at once. Raise it when rules stop binding with a cap refusal.","set.pmperrule":"Relays per rule","set.ph.pmperrule":"1-1048576","set.desc.pmperrule":"Relays one rule may reserve. It must not exceed the global cap.","set.pmidle":"Idle sweep (s)","set.ph.pmidle":"1-315360000","set.desc.pmidle":"Seconds of silence before a relay is reclaimed. Zero disables the sweep.",
   },
   "zh-CN": {
     "nav.dashboard":"仪表盘","nav.portmap":"端口映射","nav.firewall":"防火墙","nav.ratelimit":"限速","nav.settings":"设置",
     "auth.placeholder":"认证令牌","auth.save":"保存令牌","auth.saved":"令牌已保存","auth.unauthorized":"未授权：请在下栏设置认证令牌",
     "dash.title":"仪表盘","dash.sub":"实时网关状态 · 每 2 秒刷新",
-    "dash.gw":"网关","dash.ipv6":"IPv6","dash.rx":"接收帧","dash.tx":"发送帧","dash.tcp":"TCP 连接","dash.drops":"丢弃","dash.pass":"直通","dash.vrx":"VLAN 接收","dash.vtx":"VLAN 发送",
-    "dash.active":"已启用","dash.off":"已关闭","dash.disabled":"(已禁用)","dash.accepted":"已接受","dash.rxdrp":"接收丢弃","dash.host":"主机","dash.tagged":"带标签",
+    "dash.gw":"网关","dash.ipv6":"IPv6","dash.rx":"接收帧","dash.tx":"发送帧","dash.tcp":"TCP 连接","dash.drops":"丢弃","dash.faults":"限速与异常","dash.limitfault":"限速/异常","dash.pass":"直通","dash.arp":"ARP 应答","dash.icmp":"ICMP 应答","dash.vrx":"VLAN 接收","dash.vtx":"VLAN 发送",
+    "dash.active":"已启用","dash.off":"已关闭","dash.disabled":"(已禁用)","dash.accepted":"已接受","dash.rxdrp":"接收丢弃","dash.dropsrc":"全部丢包来源","dash.drops.tip":"丢包 {0} 个:接收丢弃 {1},策略拒绝 {2},端口映射队列满 {3},找不到邻居 {4},邻居表拒绝 {5},UDP 流被挤出 {6}","dash.faults.tip":"限速与异常 {0} 个:主动限速 {1},ICMP 标签池耗尽 {2},应答超长被拒 {3},速率表满拒绝 {4},驱动发送失败 {5},连接被拒 {6},上游拨号失败 {7},ICMP 应答重建失败 {8},处理异常 {9},线程异常 {10},UDP 中继发送失败 {11},ICMP 中继发送失败 {12}","dash.host":"主机","dash.tagged":"带标签","dash.adapter":"网卡","dash.adapterNone":"未连接网卡","dash.linkUp":"链路正常","dash.linkDown":"链路断开","dash.ethernet":"以太网","dash.wifi":"无线","dash.connOther":"其它","dash.notSet":"未设置","dash.noIpv6":"无",
     "pm.title":"端口映射","pm.sub":"将主机端口转发到局域网客户端（虚拟服务器）","pm.wanph":"WAN 端口","pm.lanph":"LAN 端口","pm.lanip":"局域网 IP","pm.add":"添加规则",
-    "pm.colproto":"协议","pm.colwan":"WAN 端口","pm.collan":"LAN 目标","pm.del":"删除",
-    "pm.added":"规则已添加","pm.addfail":"添加失败：","pm.deleted":"已删除","confirm.delete":"确认删除该条目？","pm.delfail":"删除失败：","pm.empty":"暂无映射规则",
+    "pm.colproto":"协议","pm.colwan":"WAN 端口","pm.collan":"LAN 目标","pm.del":"删除","pm.port_busy":"WAN 端口已被占用,未绑定",
+    "pm.added":"规则已添加","pm.addfail":"添加失败：","pm.faults":"转发异常:接受错误 {0},完成处理失败 {1},循环错误 {2},重挂失败 {3},线程逃逸 {4},全局中继上限拒绝 {5},单条规则上限拒绝 {6}","pm.live":"端口映射运行中:已接受 {0} 个连接,拨号失败 {1} 次。",
+  "pm.live_relays":"当前活跃中继: {0} 个。","pm.idle_reaped":"闲置回收中继: {0} 个。","pm.deleted":"已删除","confirm.delete":"确认删除该条目？","pm.delfail":"删除失败：","pm.empty":"暂无映射规则",
     "fw.title":"防火墙","fw.sub":"按 MAC 或 IP 屏蔽流量","fw.valueph":"AA:BB:CC:DD:EE:FF 或 192.168.0.50","fw.block":"屏蔽","fw.colkind":"类型","fw.colval":"值",
-    "fw.unblock":"解除","fw.empty":"暂无屏蔽条目","fw.blocked":"已屏蔽","fw.blockfail":"屏蔽失败：","fw.unblocked":"已解除","fw.unblockfail":"解除失败：",
+    "fw.unblock":"解除","fw.empty":"暂无屏蔽条目","fw.blocked":"已屏蔽","fw.blockfail":"屏蔽失败：","fw.unblocked":"已解除","fw.unblockfail":"解除失败：","fw.persist_failed":"规则文件写入失败,改动仅存在于内存,重启后将丢失。","fw.discarded":"规则文件中有无效条目被跳过,从未生效。","fw.recovered":"规则文件曾损坏并于 {0} 次恢复后重新可用;请查日志确认丢失内容。",
     "rl.title":"限速","rl.sub":"按客户端限速（令牌桶）","rl.uph":"上行 Kbps","rl.downph":"下行 Kbps","rl.limit":"限速","rl.edit":"编辑",
     "rl.colup":"上行","rl.coldown":"下行","rl.remove":"移除","rl.empty":"暂无限速规则","rl.applied":"限速已应用","rl.applyfail":"限速失败：",
     "rl.removed":"已移除","rl.removefail":"移除失败：",
     "dev.title":"设备","dev.sub":"在线客户端 · 内网设备 · 实时吞吐","dev.ip":"IP 地址","dev.mac":"MAC 地址","dev.up":"上行","dev.down":"下行","dev.seen":"活跃","dev.empty":"暂无设备","dev.all":"全部","dev.lan":"内网","dev.wan":"外网","dev.sort.rate":"按总速率","dev.sort.up":"按上行","dev.sort.down":"按下行","dev.sort.seen":"按活跃","dev.asc":"升序","dev.desc":"降序","sys.cpu":"CPU（VGWW）","sys.cores":"核","sys.mem":"内存（工作集）","sys.ws":"工作集","sys.vmem":"虚拟内存","sys.virt":"虚拟","rate.b":" B/秒","rate.kib":" KiB/秒","rate.mib":" MiB/秒","dash.upnow":"当前上行","dash.downnow":"当前下行","dash.clients":"在线客户端","dash.unknown":"\u2014","dash.uptime":"运行时长","rate.per":"每秒","err.network":"网络错误：无法连接服务器",
     "set.title":"设置","set.sub":"运行配置（持久化到 vgww.json）",
-    "set.adapter":"网卡","set.gw":"网关 IPv4","set.mask":"子网掩码","set.mac":"虚拟 MAC","set.workers":"工作线程","set.maxconns":"最大连接数","set.vlan":"VLAN","set.off":"关闭","set.tt.adapter":"网卡名称（如 Intel I225 · 留空自动）","set.tt.gw":"网关 IPv4（如 192.168.0.1）","set.tt.mask":"子网掩码（如 255.255.255.0）","set.tt.mac":"虚拟 MAC（如 02:00:00:00:00:01）","set.tt.vlan":"VLAN ID 1-4094 · 0=关闭","set.ph.adapter":"Intel I225","set.ph.gw":"192.168.0.1","set.ph.mask":"255.255.255.0","set.ph.mac":"02:00:00:00:00:01","set.ph.workers":"1-8","set.ph.maxconns":"1-1048576","set.ph.vlan":"1-4094","lang.name":"语言", "set.vlanid":"VLAN ID","set.theme":"主题","set.theme.auto":"跟随系统","set.theme.light":"亮色","set.theme.dark":"暗色","set.save":"保存","set.saved":"配置已保存，重启后生效","set.moved":"Web 控制台已移至:","set.saved.applied":"已保存并立即生效","set.saved.pending":"已写入配置文件，但立即生效未获确认 — 依赖前请查看日志","ui.storefail":"无法写入浏览器存储，本次修改仅在当前会话生效","dash.dp.stopped":"数据面未运行","dash.dp.error":"数据面错误：","set.savefail":"保存失败： ","set.badnum":"不是数字： ","set.badrange":"超出范围： ","set.dirty":"有未保存的更改",  "err.lan_ip required":"缺少局域网 IP","err.binding exists":"该绑定已存在","err.binding not found":"未找到该绑定","err.body too large":"请求体过大","err.busy":"系统繁忙，请稍后重试","err.duid and ip required":"缺少 DUID 和 IP","err.duid required":"缺少 DUID","err.duplicate header field":"重复的请求头字段","err.enabled must be boolean":"enabled 必须为布尔值","err.enabled required":"缺少 enabled","err.index or id required":"缺少 index 或 id","err.internal error":"服务器内部错误","err.invalid content-length":"无效的 Content-Length","err.invalid duid":"无效的 DUID","err.invalid duid/ip or hostname too long":"DUID/IP 无效，或主机名过长","err.invalid http version":"无效的 HTTP 版本","err.invalid id":"无效的 id","err.invalid mac":"无效的 MAC","err.invalid mac/ip or hostname too long":"MAC/IP 无效，或主机名过长","err.invalid replace_mac":"无效的 replace_mac","err.mac and ip required":"缺少 MAC 和 IP","err.malformed header field":"请求头字段格式错误","err.malformed header field name":"请求头字段名格式错误","err.malformed percent-encoding in query":"查询串的百分号编码格式错误","err.method not allowed":"不允许使用该请求方法","err.no such id":"无此 id","err.rule tombstone store is full":"已删除的规则过多 - 重启以压缩","err.query param too long":"查询参数过长","err.request timeout":"请求超时","err.short body":"请求体不完整","err.too many bindings":"绑定条目过多","err.unauthorized":"未授权","err.unavailable":"服务不可用","err.unsupported transfer-encoding":"不支持的 Transfer-Encoding","err.port out of range":"端口超出范围","err.ports must be non-zero":"端口必须非零","err.too many portmaps":"端口映射规则过多","err.index required":"缺少索引","err.invalid index":"无效索引","err.no such index":"无此索引","err.kind and value required":"缺少类型和值","err.kind must be ip or mac":"类型必须为 ip 或 mac","err.invalid ip address":"无效 IP 地址","err.invalid mac address":"无效 MAC 地址","err.too many bans":"封禁条目过多","err.mac required":"缺少 MAC","err.at least one direction > 0":"至少一个方向必须大于 0","err.too many ratelimits":"限速规则过多","err.only tcp port-forwarding is supported":"仅支持 TCP 端口转发","err.wan endpoint already mapped":"WAN 端点已被映射","err.invalid configuration rejected":"配置无效已拒绝","err.cannot open config":"无法打开配置","err.config write failed":"配置写入失败","err.config save failed":"配置保存失败","err.service not running":"服务未运行",
+    "set.adapter":"网卡","set.gw":"网关 IPv4","set.mask":"子网掩码","set.mac":"虚拟 MAC","set.workers":"工作线程","set.maxconns":"最大连接数","set.vlan":"VLAN","set.off":"关闭","set.tt.adapter":"网卡名称（如 Intel I225 · 留空自动）","set.tt.gw":"网关 IPv4（如 192.168.0.1）","set.tt.mask":"子网掩码（如 255.255.255.0）","set.tt.mac":"虚拟 MAC（如 02:00:00:00:00:01）","set.tt.vlan":"VLAN ID 1-4094 · 0=关闭","set.ph.adapter":"Intel I225","set.ph.gw":"192.168.0.1","set.ph.mask":"255.255.255.0","set.ph.mac":"02:00:00:00:00:01","set.ph.workers":"1-8","set.ph.maxconns":"1-1048576","set.ph.vlan":"1-4094","lang.name":"语言", "set.vlanid":"VLAN ID","set.theme":"主题","set.theme.auto":"跟随系统","set.theme.light":"亮色","set.theme.dark":"暗色","set.save":"保存","set.saved":"配置已保存，重启后生效","set.moved":"Web 控制台已移至:","set.saved.applied":"已保存并立即生效","set.saved.pending":"已写入配置文件，但立即生效未获确认 — 依赖前请查看日志","ui.storefail":"无法写入浏览器存储，本次修改仅在当前会话生效","dash.dhcp":"DHCP 服务","dash.dhcp.on":"v4 已运行","dash.dhcp.off":"未提供服务","dash.dhcp6.on":"v6 已运行","dash.dp.stopped":"数据面未运行","dash.dp.error":"数据面错误：","set.savefail":"保存失败： ","set.badnum":"不是数字： ","set.badrange":"超出范围： ","set.dirty":"有未保存的更改",  "err.lan_ip required":"缺少局域网 IP","err.binding exists":"该绑定已存在","err.binding not found":"未找到该绑定","err.body too large":"请求体过大","err.busy":"系统繁忙，请稍后重试","err.duid and ip required":"缺少 DUID 和 IP","err.duid required":"缺少 DUID","err.duplicate header field":"重复的请求头字段","err.enabled must be boolean":"enabled 必须为布尔值","err.enabled required":"缺少 enabled","err.index or id required":"缺少 index 或 id","err.internal error":"服务器内部错误","err.invalid content-length":"无效的 Content-Length","err.invalid duid":"无效的 DUID","err.invalid duid/ip or hostname too long":"DUID/IP 无效，或主机名过长","err.invalid http version":"无效的 HTTP 版本","err.invalid id":"无效的 id","err.invalid mac":"无效的 MAC","err.invalid mac/ip or hostname too long":"MAC/IP 无效，或主机名过长","err.invalid replace_mac":"无效的 replace_mac","err.mac and ip required":"缺少 MAC 和 IP","err.malformed header field":"请求头字段格式错误","err.malformed header field name":"请求头字段名格式错误","err.malformed percent-encoding in query":"查询串的百分号编码格式错误","err.method not allowed":"不允许使用该请求方法","err.no such id":"无此 id","err.rule tombstone store is full":"已删除的规则过多 - 重启以压缩","err.query param too long":"查询参数过长","err.request timeout":"请求超时","err.short body":"请求体不完整","err.too many bindings":"绑定条目过多","err.unauthorized":"未授权","err.unavailable":"服务不可用","err.unsupported transfer-encoding":"不支持的 Transfer-Encoding","err.port out of range":"端口超出范围","err.ports must be non-zero":"端口必须非零","err.too many portmaps":"端口映射规则过多","err.index required":"缺少索引","err.invalid index":"无效索引","err.no such index":"无此索引","err.kind and value required":"缺少类型和值","err.kind must be ip or mac":"类型必须为 ip 或 mac","err.invalid ip address":"无效 IP 地址","err.invalid mac address":"无效 MAC 地址","err.too many bans":"封禁条目过多","err.mac required":"缺少 MAC","err.at least one direction > 0":"至少一个方向必须大于 0","err.too many ratelimits":"限速规则过多","err.only tcp port-forwarding is supported":"仅支持 TCP 端口转发","err.wan endpoint already mapped":"WAN 端点已被映射","err.invalid configuration rejected":"配置无效已拒绝","err.cannot open config":"无法打开配置","err.config write failed":"配置写入失败","err.config save failed":"配置保存失败","err.service not running":"服务未运行",
     "nav.bridge":"桥接","nav.leases":"租约","nav.console":"控制台","nav.about":"关于",
-    "cl.title":"控制台","cl.sub":"捕获的标准输出/错误输出（只读，令牌行已过滤）","cl.copy":"复制","cl.empty":"（无输出）","cl.copied":"已复制","cl.copyfail":"复制失败",
+    "cl.title":"控制台","cl.sub":"捕获的标准输出/错误输出（只读，令牌行已过滤）","cl.copy":"复制","cl.empty":"（无输出）","cl.dropped":"控制台环形缓冲已丢弃 {0} 行较早的日志。","cl.copied":"已复制","cl.copyfail":"复制失败",
     "ab.title":"关于","ab.sub":"构建与运行信息","ab.version":"版本","ab.memory":"内存后端","ab.memory.default":"系统默认","ab.config":"配置文件","ab.uptime":"运行时长","ab.driver":"驱动状态","drv.running":"运行中","drv.stopped":"已停止",
-    "br.title":"桥接","br.sub":"二层桥接状态（只读）","br.state":"状态","br.enabled":"已启用","br.up":"上游","br.down":"下游","br.maccount":"MAC 表条目","br.yes":"是","br.no":"否",
-    "le.title":"租约","le.sub":"DHCP 租约与静态绑定（只读）","le.mac":"MAC","le.ip":"IP","le.expires":"到期","le.static":"静态","le.host":"主机名","le.duid":"DUID","le.ip6":"IPv6","le.yes":"是","le.no":"否",
-    "set.mode":"模式","set.webport":"Web 端口","set.ph.webport":"1024-65535","set.bridge":"桥接","set.bridge.up":"上游","set.bridge.down":"下游","set.bridge.macs":"MAC 表大小","set.ph.bridge":"网卡名称","set.ph.macs":"1-65536",
+    "br.title":"桥接","br.sub":"二层桥接状态（只读）","br.state":"状态","br.error":"失败原因","br.enabled":"已启用","br.up":"上游","br.down":"下游","br.maccount":"MAC 表条目","br.dropped":"丢帧","br.macev":"MAC 表逐出","br.neighborrej":"邻居表拒绝","br.hint_dropped":"桥接帧未能发送到对端端口。","br.hint_macev":"MAC 表已满,新设备会挤掉最久未活动的设备(被挤掉的设备流量会暂时广播)。可调大 MAC 表容量。","br.hint_restart":"桥接需在设置页启用或修改后重启生效","br.tablesize":"MAC 表容量","br.yes":"是","br.no":"否",
+    "le.title":"租约","le.sub":"DHCP 租约与静态绑定（只读）","le.counts":"DHCPv6：租约 {0} 条，静态绑定 {1} 条","le.mac":"MAC","le.ip":"IP","le.expires":"到期","le.static":"静态","le.host":"主机名","le.duid":"DUID","le.iaid":"IAID","le.ip6":"IPv6","le.yes":"是","le.no":"否","le.pool_exhausted":"DHCP 地址池已耗尽,没有可分配的地址。","le.persist_failed":"租约文件保存失败;映射仅存于内存,重启后丢失。","le.dropped":"部分持久化租约在加载时被丢弃(格式错误、过期或重复)。","le.corrupt":"租约文件已损坏并被另存;持久化映射未能恢复。","le.parse_rejected":"部分 DHCP 报文因严格校验未通过被拒绝。","le.rate_limited":"DHCPv6 请求因限速预算被丢弃:迄今 {0} 次(该客户端可能拿不到地址)。","le.storm_reset":"DHCP 防风暴窗口表曾被整表清空 {0} 次:期间所有客户端短暂失去限速保护,可疑网络风暴。","le.runtime":"运行时绑定仅本次启动有效；如需持久化，请在设置页保存配置。",
+    "set.mode":"模式","set.webport":"Web 端口","set.webenabled":"管理网页","set.ph.webport":"1024-65535","set.bridge":"桥接","set.bridge.up":"上游","set.bridge.down":"下游","set.bridge.macs":"MAC 表大小","set.ph.bridge":"网卡名称","set.ph.macs":"1-65536",
     "set.dhcp":"DHCP","set.dhcp.poolstart":"地址池起始","set.dhcp.poolend":"地址池结束","set.dhcp.lease":"租期（小时）","set.dhcp.dns":"DNS 服务器","set.ph.pool":"192.168.0.100","set.ph.lease":"1-8760","set.ph.dns":"8.8.8.8, 8.8.4.4",
-    "set.ipv6":"IPv6","set.ipv6.ula":"ULA 前缀","set.ipv6.prefix":"前缀长度","set.ipv6.ra":"RA 存留时间（秒）","set.ph.ula":"fd00::","set.ph.prefix":"64","set.ph.ra":"1800",
+    "set.ipv6":"IPv6","set.ipv6.ula":"ULA 前缀","set.ipv6.prefix":"前缀长度","set.ipv6.ra":"RA 存留时间（秒）","set.ipv6.dns":"IPv6 解析服务器","set.ph.ula":"fd00::","set.ph.prefix":"64","set.ph.ra":"1800","set.ph.dns6":"2001:4860:4860::8888",
     "set.dhcpv6":"DHCPv6","set.dhcpv6.poolstart":"DHCPv6 地址池起始","set.dhcpv6.poolend":"DHCPv6 地址池结束","set.dhcpv6.lease":"DHCPv6 租期（秒）","set.ph.pool6":"fd00::1000","set.ph.lease6":"3600",
     "st.maint":"维护","st.repair":"修复驱动","st.autostart":"随 Windows 启动","st.repair.confirm":"立即重新安装/修复抓包驱动？Windows 会请求管理员权限。","st.repair.ok":"已请求修复","st.fail":"操作失败","st.ok":"完成","st.autostart.on":"要设置 VGWW 随 Windows 自动启动吗？","st.autostart.off":"要停止 VGWW 随 Windows 自动启动吗？",
     "dev.lanYes":"是","dev.lanNo":"否",
     "err.invalid kbps":"无效的 kbps 值","err.read failed":"读取失败","err.headers too large":"请求头过大","err.malformed request line":"请求行格式错误","err.path too long":"路径过长","err.query too many parameters":"查询参数过多","err.malformed percent-encoding in path":"路径中的百分号编码无效","err.no such route":"不存在该路由","err.not found":"未找到","err.forbidden":"禁止访问","a11y.token":"认证令牌字段","a11y.langs":"筛选语言","a11y.devscope":"按侧筛选设备","a11y.devsort":"设备排序依据","a11y.devdir":"排序方向","a11y.pmproto":"协议","a11y.bankind":"匹配类型","a11y.banvalue":"要封禁的值","a11y.rlmac":"客户端 MAC","le.v4":"DHCPv4 租约","le.v6":"DHCPv6 租约","le.bind4":"IPv4 静态绑定","le.bind6":"IPv6 静态绑定","set.applied":"已应用的配置",
     "set.desc.mode":"改这里会让本机以另一种身份上网,普通上网请保持「自动分配(推荐)」。",
     "set.desc.webport":"管理网页的端口。改成别的端口后,要用新地址(IP:端口)才能打开。",
+    "set.desc.web.enabled":"是否提供这个管理网页。关闭后下一次启动生效,浏览器端就再也打不开了。",
     "set.desc.workers":"同时处理数据的线程数。调大更吃 CPU,一般保持默认。",
-    "set.desc.maxconns":"同时能建立的连接上限。调大更占内存,普通家庭网络不用改。",
+    "set.desc.maxconns":"同时能建立的连接上限。调大更占内存,普通家庭网络不用改。","set.dialtimeout":"拨号超时(毫秒)","set.ph.dialtimeout":"1-3600000","set.desc.dialtimeout":"连接外网最多等多久,超过就断开。网络慢可适当调大。","set.rxbatch":"每次收包帧数","set.ph.rxbatch":"1-4096","set.desc.rxbatch":"每次驱动调用读取的帧数。调大可摊薄开销;调小则单次延迟更低。","set.flowcap":"UDP 流上限","set.ph.flowcap":"1-65536","set.desc.flowcap":"每个工作线程跟踪的活动 UDP 流数。调大更占内存;到顶会按空闲淘汰。","set.ringcap":"环形缓冲容量","set.ph.ringcap":"1-1048576","set.desc.ringcap":"每个工作线程的缓冲深度。突发导致丢包时应先调大此项。","set.rxpoll":"收包轮询(毫秒)","set.ph.rxpoll":"1-200","set.desc.rxpoll":"驱动未发出信号时的最长等待。调低延迟更好,但唤醒更频繁。","set.flusheager":"立即冲刷","set.ph.flusheager":"开或关","set.desc.flusheager":"本批处理完立即发送控制面回包。关闭在高负载下少发驱动调用,但延迟更高。",
     "set.desc.bridge.enabled":"开启后本机变成两台网卡之间的桥;只有需要串接网络时才开。",
     "set.desc.bridge.up":"接外网(路由器)的那块网卡;选错会导致所有设备断网。",
     "set.desc.bridge.down":"接内网设备的那块网卡;选错会导致所有设备断网。",
@@ -1033,7 +1127,7 @@ const I18N = {
     "set.desc.ipv6.enabled":"关掉后其他设备拿不到 IPv6 地址,只用 IPv4 上网。",
     "set.desc.ipv6.ula":"IPv6 地址的前缀,必须和上联网段一致,否则设备无法上网。",
     "set.desc.ipv6.prefix":"前缀长度一般固定 64;改错会让 IPv6 地址无法生成。",
-    "set.desc.ipv6.ra":"路由器通告的有效时长,调小设备会更频繁地重新获取地址。",
+    "set.desc.ipv6.ra":"路由器通告的有效时长,调小设备会更频繁地重新获取地址。","set.desc.ipv6.dns":"通过 RDNSS 下发给客户端的解析服务器;留空用默认,填错会导致 IPv6 网页打不开。",
     "set.desc.dhcp6.enabled":"关掉后设备拿不到 IPv6 地址;只有确认不需要 IPv6 时才关。",
     "set.desc.dhcp6.poolstart":"IPv6 自动分配的起始地址,必须在上面前缀范围内。",
     "set.desc.dhcp6.poolend":"IPv6 自动分配的结束地址,要比起始地址大。",
@@ -1041,32 +1135,34 @@ const I18N = {
     "set.desc.theme":"切换界面深浅色,只影响外观,不影响服务。",
     "set.desc.autostart":"开机时自动启动本程序;只影响启动方式,不影响服务。",
     "set.desc.repair":"网络在驱动更新后失效时,用它重新安装抓包驱动。",
+    "set.portmap":"端口映射上限","set.pmmax":"中继表容量","set.ph.pmmax":"1-1048576","set.desc.pmmax":"端口映射可同时持有的中继总数。规则因容量拒绝绑定时应调大。","set.pmperrule":"单条规则中继数","set.ph.pmperrule":"1-1048576","set.desc.pmperrule":"一条规则可占用的中继数,不得超过全局容量。","set.pmidle":"空闲回收(秒)","set.ph.pmidle":"1-315360000","set.desc.pmidle":"中继静默多少秒后回收。填 0 关闭回收。",
   },
   "zh-TW": {
     "nav.dashboard":"儀表板","nav.portmap":"連接埠對映","nav.firewall":"防火牆","nav.ratelimit":"限速","nav.settings":"設定",
     "auth.placeholder":"驗證權杖","auth.save":"儲存權杖","auth.saved":"權杖已儲存","auth.unauthorized":"未授權：請在下欄設定驗證權杖",
     "dash.title":"儀表板","dash.sub":"即時閘道狀態 · 每 2 秒重新整理",
-    "dash.gw":"閘道","dash.ipv6":"IPv6","dash.rx":"接收訊框","dash.tx":"傳送訊框","dash.tcp":"TCP 連線","dash.drops":"丟棄","dash.pass":"直通","dash.vrx":"VLAN 接收","dash.vtx":"VLAN 傳送",
-    "dash.active":"已啟用","dash.off":"已關閉","dash.disabled":"(已停用)","dash.accepted":"已接受","dash.rxdrp":"接收丟棄","dash.host":"主機","dash.tagged":"帶標籤",
+    "dash.gw":"閘道","dash.ipv6":"IPv6","dash.rx":"接收訊框","dash.tx":"傳送訊框","dash.tcp":"TCP 連線","dash.drops":"丟棄","dash.faults":"限速與異常","dash.limitfault":"限速/異常","dash.pass":"直通","dash.arp":"ARP 應答","dash.icmp":"ICMP 應答","dash.vrx":"VLAN 接收","dash.vtx":"VLAN 傳送",
+    "dash.active":"已啟用","dash.off":"已關閉","dash.disabled":"(已停用)","dash.accepted":"已接受","dash.rxdrp":"接收丟棄","dash.dropsrc":"全部丟包來源","dash.drops.tip":"丟包 {0} 個:接收丟棄 {1},策略拒絕 {2},連接埠對映佇列滿 {3},找不到鄰居 {4},鄰居表拒絕 {5},UDP 流被擠出 {6}","dash.faults.tip":"限速與異常 {0} 個:主動限速 {1},ICMP 標籤池耗盡 {2},應答超長被拒 {3},速率表滿拒絕 {4},驅動傳送失敗 {5},連線被拒 {6},上游撥號失敗 {7},ICMP 應答重建失敗 {8},處理異常 {9},執行緒異常 {10},UDP 中繼傳送失敗 {11},ICMP 中繼傳送失敗 {12}","dash.host":"主機","dash.tagged":"帶標籤","dash.adapter":"網路卡","dash.adapterNone":"未連線網路卡","dash.linkUp":"鏈路正常","dash.linkDown":"鏈路斷線","dash.ethernet":"乙太網路","dash.wifi":"無線","dash.connOther":"其它","dash.notSet":"未設定","dash.noIpv6":"無",
     "pm.title":"連接埠對映","pm.sub":"將主機連接埠轉發至區域網路用戶端（虛擬伺服器）","pm.wanph":"WAN 連接埠","pm.lanph":"LAN 連接埠","pm.lanip":"區域網路 IP","pm.add":"新增規則",
-    "pm.colproto":"協定","pm.colwan":"WAN 連接埠","pm.collan":"LAN 目標","pm.del":"刪除",
-    "pm.added":"規則已新增","pm.addfail":"新增失敗：","pm.deleted":"已刪除","confirm.delete":"確認刪除該條目？","pm.delfail":"刪除失敗：","pm.empty":"暫無映射規則",
+    "pm.colproto":"協定","pm.colwan":"WAN 連接埠","pm.collan":"LAN 目標","pm.del":"刪除","pm.port_busy":"WAN 連接埠已被佔用,未繫結",
+    "pm.added":"規則已新增","pm.addfail":"新增失敗：","pm.faults":"轉發異常:接受錯誤 {0},完成處理失敗 {1},循環錯誤 {2},重掛失敗 {3},執行緒逃逸 {4},全域中繼上限拒絕 {5},單條規則上限拒絕 {6}","pm.live":"連接埠轉發運行中:已接受 {0} 個連線,撥號失敗 {1} 次。",
+  "pm.live_relays":"目前活躍中繼: {0} 個。","pm.idle_reaped":"閒置回收中繼: {0} 個。","pm.deleted":"已刪除","confirm.delete":"確認刪除該條目？","pm.delfail":"刪除失敗：","pm.empty":"暫無映射規則",
     "fw.title":"防火牆","fw.sub":"按 MAC 或 IP 封鎖流量","fw.valueph":"AA:BB:CC:DD:EE:FF 或 192.168.0.50","fw.block":"封鎖","fw.colkind":"類型","fw.colval":"值",
-    "fw.unblock":"解除","fw.empty":"暫無封鎖項目","fw.blocked":"已封鎖","fw.blockfail":"封鎖失敗：","fw.unblocked":"已解除","fw.unblockfail":"解除失敗：",
+    "fw.unblock":"解除","fw.empty":"暫無封鎖項目","fw.blocked":"已封鎖","fw.blockfail":"封鎖失敗：","fw.unblocked":"已解除","fw.unblockfail":"解除失敗：","fw.persist_failed":"規則檔案寫入失敗,變更只存在於記憶體,重新啟動後將遺失。","fw.discarded":"規則檔案中有無效項目被略過,從未生效。","fw.recovered":"規則檔案曾損毀並於 {0} 次恢復後重新可用;請查日誌確認遺失內容。",
     "rl.title":"限速","rl.sub":"按用戶端限速（權杖桶）","rl.uph":"上行 Kbps","rl.downph":"下行 Kbps","rl.limit":"限速","rl.edit":"編輯",
     "rl.colup":"上行","rl.coldown":"下行","rl.remove":"移除","rl.empty":"暫無限速規則","rl.applied":"限速已套用","rl.applyfail":"限速失敗：",
     "rl.removed":"已移除","rl.removefail":"移除失敗：",
     "dev.title":"裝置","dev.sub":"線上用戶端 · 內網裝置 · 即時吞吐","dev.ip":"IP 位址","dev.mac":"MAC 位址","dev.up":"上行","dev.down":"下行","dev.seen":"活躍","dev.empty":"暫無裝置","dev.all":"全部","dev.lan":"內網","dev.wan":"外網","dev.sort.rate":"依總速率","dev.sort.up":"依上行","dev.sort.down":"依下行","dev.sort.seen":"依活躍","dev.asc":"升序","dev.desc":"降序","sys.cpu":"CPU（VGWW）","sys.cores":"核心","sys.mem":"記憶體（工作集）","sys.ws":"工作集","sys.vmem":"虛擬記憶體","sys.virt":"虛擬","rate.b":" B/秒","rate.kib":" KiB/秒","rate.mib":" MiB/秒","dash.upnow":"目前上傳","dash.downnow":"目前下載","dash.clients":"線上用戶端","dash.unknown":"\u2014","dash.uptime":"執行時間","rate.per":"每秒","err.network":"網路錯誤：無法連線伺服器",
     "set.title":"設定","set.sub":"執行設定（持久化至 vgww.json）",
-    "set.adapter":"網路卡","set.gw":"閘道 IPv4","set.mask":"子網路遮罩","set.mac":"虛擬 MAC","set.workers":"工作執行緒","set.maxconns":"最大連線數","set.vlan":"VLAN","set.off":"關閉","set.tt.adapter":"網路卡名稱（如 Intel I225 · 留空自動）","set.tt.gw":"閘道 IPv4（如 192.168.0.1）","set.tt.mask":"子網路遮罩（如 255.255.255.0）","set.tt.mac":"虛擬 MAC（如 02:00:00:00:00:01）","set.tt.vlan":"VLAN ID 1-4094 · 0=關閉","set.ph.adapter":"Intel I225","set.ph.gw":"192.168.0.1","set.ph.mask":"255.255.255.0","set.ph.mac":"02:00:00:00:00:01","set.ph.workers":"1-8","set.ph.maxconns":"1-1048576","set.ph.vlan":"1-4094","lang.name":"語言", "set.vlanid":"VLAN ID","set.save":"儲存","set.saved":"設定已儲存，重新啟動後生效","set.moved":"Web 主控台已移至:","set.saved.applied":"已儲存並立即生效","set.saved.pending":"已寫入設定檔，但立即生效未獲確認 — 依賴前請查看日誌","ui.storefail":"無法寫入瀏覽器儲存，本次修改僅在目前工作階段生效","dash.dp.stopped":"資料面未執行","dash.dp.error":"資料面錯誤：","set.savefail":"儲存失敗： ","set.badnum":"不是數字： ","set.badrange":"超出範圍： ","set.dirty":"有未儲存的變更",  "err.lan_ip required":"缺少區域網路 IP","err.binding exists":"該綁定已存在","err.binding not found":"找不到該綁定","err.body too large":"請求主體過大","err.busy":"系統忙碌，請稍後重試","err.duid and ip required":"缺少 DUID 和 IP","err.duid required":"缺少 DUID","err.duplicate header field":"重複的請求標頭欄位","err.enabled must be boolean":"enabled 必須為布林值","err.enabled required":"缺少 enabled","err.index or id required":"缺少 index 或 id","err.internal error":"伺服器內部錯誤","err.invalid content-length":"無效的 Content-Length","err.invalid duid":"無效的 DUID","err.invalid duid/ip or hostname too long":"DUID/IP 無效，或主機名稱過長","err.invalid http version":"無效的 HTTP 版本","err.invalid id":"無效的 id","err.invalid mac":"無效的 MAC","err.invalid mac/ip or hostname too long":"MAC/IP 無效，或主機名稱過長","err.invalid replace_mac":"無效的 replace_mac","err.mac and ip required":"缺少 MAC 和 IP","err.malformed header field":"請求標頭欄位格式錯誤","err.malformed header field name":"請求標頭欄位名稱格式錯誤","err.malformed percent-encoding in query":"查詢字串的百分比編碼格式錯誤","err.method not allowed":"不允許使用該請求方法","err.no such id":"無此 id","err.rule tombstone store is full":"已刪除的規則過多 - 重啟以壓縮","err.query param too long":"查詢參數過長","err.request timeout":"請求逾時","err.short body":"請求主體不完整","err.too many bindings":"綁定項目過多","err.unauthorized":"未授權","err.unavailable":"服務無法使用","err.unsupported transfer-encoding":"不支援的 Transfer-Encoding","err.port out of range":"連接埠超出範圍","err.ports must be non-zero":"連接埠必須非零","err.too many portmaps":"連接埠對映規則過多","err.index required":"缺少索引","err.invalid index":"無效索引","err.no such index":"無此索引","err.kind and value required":"缺少類型和值","err.kind must be ip or mac":"類型必須為 ip 或 mac","err.invalid ip address":"無效 IP 位址","err.invalid mac address":"無效 MAC 位址","err.too many bans":"封鎖項目過多","err.mac required":"缺少 MAC","err.at least one direction > 0":"至少一個方向必須大於 0","err.too many ratelimits":"限速規則過多","err.only tcp port-forwarding is supported":"僅支援 TCP 連接埠轉發","err.wan endpoint already mapped":"WAN 端點已被對映","err.invalid configuration rejected":"設定無效已拒絕","err.cannot open config":"無法開啟設定","err.config write failed":"設定寫入失敗","err.config save failed":"設定儲存失敗","err.service not running":"服務未執行",
+    "set.adapter":"網路卡","set.gw":"閘道 IPv4","set.mask":"子網路遮罩","set.mac":"虛擬 MAC","set.workers":"工作執行緒","set.maxconns":"最大連線數","set.vlan":"VLAN","set.off":"關閉","set.tt.adapter":"網路卡名稱（如 Intel I225 · 留空自動）","set.tt.gw":"閘道 IPv4（如 192.168.0.1）","set.tt.mask":"子網路遮罩（如 255.255.255.0）","set.tt.mac":"虛擬 MAC（如 02:00:00:00:00:01）","set.tt.vlan":"VLAN ID 1-4094 · 0=關閉","set.ph.adapter":"Intel I225","set.ph.gw":"192.168.0.1","set.ph.mask":"255.255.255.0","set.ph.mac":"02:00:00:00:00:01","set.ph.workers":"1-8","set.ph.maxconns":"1-1048576","set.ph.vlan":"1-4094","lang.name":"語言", "set.vlanid":"VLAN ID","set.save":"儲存","set.saved":"設定已儲存，重新啟動後生效","set.moved":"Web 主控台已移至:","set.saved.applied":"已儲存並立即生效","set.saved.pending":"已寫入設定檔，但立即生效未獲確認 — 依賴前請查看日誌","ui.storefail":"無法寫入瀏覽器儲存，本次修改僅在目前工作階段生效","dash.dhcp":"DHCP 服務","dash.dhcp.on":"v4 已執行","dash.dhcp.off":"未提供服務","dash.dhcp6.on":"v6 已執行","dash.dp.stopped":"資料面未執行","dash.dp.error":"資料面錯誤：","set.savefail":"儲存失敗： ","set.badnum":"不是數字： ","set.badrange":"超出範圍： ","set.dirty":"有未儲存的變更",  "err.lan_ip required":"缺少區域網路 IP","err.binding exists":"該綁定已存在","err.binding not found":"找不到該綁定","err.body too large":"請求主體過大","err.busy":"系統忙碌，請稍後重試","err.duid and ip required":"缺少 DUID 和 IP","err.duid required":"缺少 DUID","err.duplicate header field":"重複的請求標頭欄位","err.enabled must be boolean":"enabled 必須為布林值","err.enabled required":"缺少 enabled","err.index or id required":"缺少 index 或 id","err.internal error":"伺服器內部錯誤","err.invalid content-length":"無效的 Content-Length","err.invalid duid":"無效的 DUID","err.invalid duid/ip or hostname too long":"DUID/IP 無效，或主機名稱過長","err.invalid http version":"無效的 HTTP 版本","err.invalid id":"無效的 id","err.invalid mac":"無效的 MAC","err.invalid mac/ip or hostname too long":"MAC/IP 無效，或主機名稱過長","err.invalid replace_mac":"無效的 replace_mac","err.mac and ip required":"缺少 MAC 和 IP","err.malformed header field":"請求標頭欄位格式錯誤","err.malformed header field name":"請求標頭欄位名稱格式錯誤","err.malformed percent-encoding in query":"查詢字串的百分比編碼格式錯誤","err.method not allowed":"不允許使用該請求方法","err.no such id":"無此 id","err.rule tombstone store is full":"已刪除的規則過多 - 重啟以壓縮","err.query param too long":"查詢參數過長","err.request timeout":"請求逾時","err.short body":"請求主體不完整","err.too many bindings":"綁定項目過多","err.unauthorized":"未授權","err.unavailable":"服務無法使用","err.unsupported transfer-encoding":"不支援的 Transfer-Encoding","err.port out of range":"連接埠超出範圍","err.ports must be non-zero":"連接埠必須非零","err.too many portmaps":"連接埠對映規則過多","err.index required":"缺少索引","err.invalid index":"無效索引","err.no such index":"無此索引","err.kind and value required":"缺少類型和值","err.kind must be ip or mac":"類型必須為 ip 或 mac","err.invalid ip address":"無效 IP 位址","err.invalid mac address":"無效 MAC 位址","err.too many bans":"封鎖項目過多","err.mac required":"缺少 MAC","err.at least one direction > 0":"至少一個方向必須大於 0","err.too many ratelimits":"限速規則過多","err.only tcp port-forwarding is supported":"僅支援 TCP 連接埠轉發","err.wan endpoint already mapped":"WAN 端點已被對映","err.invalid configuration rejected":"設定無效已拒絕","err.cannot open config":"無法開啟設定","err.config write failed":"設定寫入失敗","err.config save failed":"設定儲存失敗","err.service not running":"服務未執行",
     "nav.bridge":"橋接","nav.leases":"租約","nav.console":"主控台","nav.about":"關於",
-    "cl.title":"主控台","cl.sub":"擷取的標準輸出/錯誤輸出（唯讀，權杖行已過濾）","cl.copy":"複製","cl.empty":"（無輸出）","cl.copied":"已複製","cl.copyfail":"複製失敗",
+    "cl.title":"主控台","cl.sub":"擷取的標準輸出/錯誤輸出（唯讀，權杖行已過濾）","cl.copy":"複製","cl.empty":"（無輸出）","cl.dropped":"主控台環形緩衝已丟棄 {0} 列較早的日誌。","cl.copied":"已複製","cl.copyfail":"複製失敗",
     "ab.title":"關於","ab.sub":"建置與執行資訊","ab.version":"版本","ab.memory":"記憶體後端","ab.memory.default":"系統預設","ab.config":"設定檔","ab.uptime":"執行時間","ab.driver":"驅動程式狀態","drv.running":"運行中","drv.stopped":"已停止",
-    "br.title":"橋接","br.sub":"第二層橋接狀態（唯讀）","br.state":"狀態","br.enabled":"已啟用","br.up":"上游","br.down":"下游","br.maccount":"MAC 表項目","br.yes":"是","br.no":"否",
-    "le.title":"租約","le.sub":"DHCP 租約與靜態綁定（唯讀）","le.mac":"MAC","le.ip":"IP","le.expires":"到期","le.static":"靜態","le.host":"主機名稱","le.duid":"DUID","le.ip6":"IPv6","le.yes":"是","le.no":"否",
-    "set.mode":"模式","set.webport":"Web 連接埠","set.ph.webport":"1024-65535","set.bridge":"橋接","set.bridge.up":"上游","set.bridge.down":"下游","set.bridge.macs":"MAC 表大小","set.ph.bridge":"網路卡名稱","set.ph.macs":"1-65536",
+    "br.title":"橋接","br.sub":"第二層橋接狀態（唯讀）","br.state":"狀態","br.error":"失敗原因","br.enabled":"已啟用","br.up":"上游","br.down":"下游","br.maccount":"MAC 表項目","br.dropped":"遺失框架","br.macev":"MAC 表逐出","br.neighborrej":"鄰居表拒絕","br.hint_dropped":"橋接框未能傳送到對端連接埠。","br.hint_macev":"MAC 表已滿,新裝置會擠掉最久未活動的裝置(被擠掉的裝置流量會暫時廣播)。可調大 MAC 表容量。","br.hint_restart":"橋接需在設定頁啟用或修改後重新啟動才會生效","br.tablesize":"MAC 表容量","br.yes":"是","br.no":"否",
+    "le.title":"租約","le.sub":"DHCP 租約與靜態綁定（唯讀）","le.counts":"DHCPv6：租約 {0} 條，靜態綁定 {1} 條","le.mac":"MAC","le.ip":"IP","le.expires":"到期","le.static":"靜態","le.host":"主機名稱","le.duid":"DUID","le.iaid":"IAID","le.ip6":"IPv6","le.yes":"是","le.no":"否","le.pool_exhausted":"DHCP 位址池已耗盡,沒有可分配的位址。","le.persist_failed":"租約檔案儲存失敗;映射僅存於記憶體,重新啟動後遺失。","le.dropped":"部分持久化租約在載入時被丟棄(格式錯誤、過期或重複)。","le.corrupt":"租約檔案已損毀並另存;持久化映射未能復原。","le.parse_rejected":"部分 DHCP 訊息因嚴格驗證未通過而遭拒絕。","le.rate_limited":"DHCPv6 要求因限速預算被丟棄:迄今 {0} 次(該用戶端可能拿不到位址)。","le.storm_reset":"DHCP 防風暴視窗表曾被整表清空 {0} 次:期間所有用戶端短暫失去限速保護,可疑網路風暴。","le.runtime":"執行階段繫結僅在本次啟動有效；如需持久化，請在設定頁儲存組態。",
+    "set.mode":"模式","set.webport":"Web 連接埠","set.webenabled":"管理網頁","set.ph.webport":"1024-65535","set.bridge":"橋接","set.bridge.up":"上游","set.bridge.down":"下游","set.bridge.macs":"MAC 表大小","set.ph.bridge":"網路卡名稱","set.ph.macs":"1-65536",
     "set.dhcp":"DHCP","set.dhcp.poolstart":"位址集區起始","set.dhcp.poolend":"位址集區結束","set.dhcp.lease":"租約（小時）","set.dhcp.dns":"DNS 伺服器","set.ph.pool":"192.168.0.100","set.ph.lease":"1-8760","set.ph.dns":"8.8.8.8, 8.8.4.4",
-    "set.ipv6":"IPv6","set.ipv6.ula":"ULA 前置字元","set.ipv6.prefix":"前置字元長度","set.ipv6.ra":"RA 存留時間（秒）","set.ph.ula":"fd00::","set.ph.prefix":"64","set.ph.ra":"1800",
+    "set.ipv6":"IPv6","set.ipv6.ula":"ULA 前置字元","set.ipv6.prefix":"前置字元長度","set.ipv6.ra":"RA 存留時間（秒）","set.ipv6.dns":"IPv6 解析伺服器","set.ph.ula":"fd00::","set.ph.prefix":"64","set.ph.ra":"1800","set.ph.dns6":"2001:4860:4860::8888",
     "set.dhcpv6":"DHCPv6","set.dhcpv6.poolstart":"DHCPv6 位址集區起始","set.dhcpv6.poolend":"DHCPv6 位址集區結束","set.dhcpv6.lease":"DHCPv6 租約（秒）","set.ph.pool6":"fd00::1000","set.ph.lease6":"3600",
     "set.theme":"主題","set.theme.auto":"跟隨系統","set.theme.light":"亮色","set.theme.dark":"暗色",
     "st.maint":"維護","st.repair":"修復驅動程式","st.autostart":"隨 Windows 啟動","st.repair.confirm":"立即重新安裝/修復抓取驅動程式？Windows 會要求系統管理員權限。","st.repair.ok":"已要求修復","st.fail":"操作失敗","st.ok":"完成","st.autostart.on":"要設定 VGWW 隨 Windows 自動啟動嗎？","st.autostart.off":"要停止 VGWW 隨 Windows 自動啟動嗎？",
@@ -1074,8 +1170,9 @@ const I18N = {
     "err.invalid kbps":"無效的 kbps 值","err.read failed":"讀取失敗","err.headers too large":"請求標頭過大","err.malformed request line":"請求行格式錯誤","err.path too long":"路徑過長","err.query too many parameters":"查詢參數過多","err.malformed percent-encoding in path":"路徑中的百分號編碼無效","err.no such route":"不存在該路由","err.not found":"找不到","err.forbidden":"禁止存取","a11y.token":"驗證權杖欄位","a11y.langs":"篩選語言","a11y.devscope":"依側篩選裝置","a11y.devsort":"裝置排序依據","a11y.devdir":"排序方向","a11y.pmproto":"協定","a11y.bankind":"比對類型","a11y.banvalue":"要封鎖的值","a11y.rlmac":"用戶端 MAC","le.v4":"DHCPv4 租約","le.v6":"DHCPv6 租約","le.bind4":"IPv4 靜態綁定","le.bind6":"IPv6 靜態綁定","set.applied":"已套用的設定",
     "set.desc.mode":"改這裡會讓本機以另一種身分上網,一般上網請保持「自動分配(推薦)」。",
     "set.desc.webport":"管理網頁的連接埠。改成別的連接埠後,要用新位址(IP:連接埠)才能開啟。",
+    "set.desc.web.enabled":"是否提供這個管理網頁。關閉後下一次啟動生效,瀏覽器端就再也打不開了。",
     "set.desc.workers":"同時處理資料的執行緒數。調大更吃 CPU,一般保持預設。",
-    "set.desc.maxconns":"同時能建立的連線上限。調大更佔記憶體,一般家庭網路不用改。",
+    "set.desc.maxconns":"同時能建立的連線上限。調大更佔記憶體,一般家庭網路不用改。","set.dialtimeout":"撥號逾時(毫秒)","set.ph.dialtimeout":"1-3600000","set.desc.dialtimeout":"連線外網最多等多久,超過就斷開。網路慢可適當調大。","set.rxbatch":"每次收幀數","set.ph.rxbatch":"1-4096","set.desc.rxbatch":"每次驅動程式呼叫讀取的幀數。調大可攤薄負擔;調小則單次延遲較低。","set.flowcap":"UDP 流上限","set.ph.flowcap":"1-65536","set.desc.flowcap":"每個工作執行緒追蹤的作用中 UDP 流數。調大更佔記憶體;到頂會依閒置淘汰。","set.ringcap":"環形緩衝容量","set.ph.ringcap":"1-1048576","set.desc.ringcap":"每個工作執行緒的緩衝深度。突發導致丟包時應先調大此項。","set.rxpoll":"輪詢間隔(毫秒)","set.ph.rxpoll":"1-200","set.desc.rxpoll":"驅動程式未發出訊號時的最長等待。調低延遲較佳,但喚醒較頻繁。","set.flusheager":"立即沖刷","set.ph.flusheager":"開或關","set.desc.flusheager":"本批處理完立即傳送控制面回包。關閉在高負載下減少驅動程式呼叫,但延遲較高。","set.portmap":"連接埠對應上限","set.pmmax":"中繼表容量","set.ph.pmmax":"1-1048576","set.desc.pmmax":"連接埠對應可同時持有的中繼總數。規則因容量拒絕繫結時應調大。","set.pmperrule":"單條規則中繼數","set.ph.pmperrule":"1-1048576","set.desc.pmperrule":"一條規則可佔用的中繼數,不得超過全域容量。","set.pmidle":"閒置回收(秒)","set.ph.pmidle":"1-315360000","set.desc.pmidle":"中繼靜默多少秒後回收。填 0 關閉回收。",
     "set.desc.bridge.enabled":"開啟後本機變成兩張網卡之間的橋;只有需要串接網路時才開。",
     "set.desc.bridge.up":"接外網(路由器)的那張網卡;選錯會導致所有裝置斷網。",
     "set.desc.bridge.down":"接內網裝置的那張網卡;選錯會導致所有裝置斷網。",
@@ -1088,7 +1185,7 @@ const I18N = {
     "set.desc.ipv6.enabled":"關掉後其他裝置拿不到 IPv6 位址,只用 IPv4 上網。",
     "set.desc.ipv6.ula":"IPv6 位址的前綴,必須和上聯網段一致,否則裝置無法上網。",
     "set.desc.ipv6.prefix":"前綴長度一般固定 64;改錯會讓 IPv6 位址無法產生。",
-    "set.desc.ipv6.ra":"路由器通告的有效時長,調小裝置會更頻繁地重新取得位址。",
+    "set.desc.ipv6.ra":"路由器通告的有效時長,調小裝置會更頻繁地重新取得位址。","set.desc.ipv6.dns":"透過 RDNSS 下發給用戶端的解析伺服器;留空用預設,填錯會導致 IPv6 網頁打不開。",
     "set.desc.dhcp6.enabled":"關掉後裝置拿不到 IPv6 位址;只有確認不需要 IPv6 時才關。",
     "set.desc.dhcp6.poolstart":"IPv6 自動分配的起始位址,必須在上面前綴範圍內。",
     "set.desc.dhcp6.poolend":"IPv6 自動分配的結束位址,要比起始位址大。",
@@ -3940,12 +4037,120 @@ window.addEventListener("hashchange", () => activate(location.hash));
 
 const $ = s => document.querySelector(s);
 
+// Composite dashboard counters use one descriptor list for the numeric parts,
+// total and translated tooltip. Keep all counter arithmetic in decimal strings:
+// api() quotes unsafe JSON integers so Number would silently round uint64s.
+const DASHBOARD_COUNTER_GROUPS = {
+  drops: [
+    { path: "stats.rx_dropped", slot: 1 },
+    { path: "stats.policy_dropped", slot: 2 },
+    { path: "stats.portmap_send_dropped", slot: 3 },
+    { path: "stats.mac_misses", slot: 4 },
+    { path: "bridge.neighbor_rejections", slot: 5 },
+    { path: "udp_flow_evictions", slot: 6 },
+  ],
+  faults: [
+    { path: "stats.rate_limited", slot: 1 },
+    { path: "stats.icmp_tag_exhausted", slot: 2 },
+    { path: "stats.icmp_too_big", slot: 3 },
+    { path: "stats.rate_table_dropped", slot: 4 },
+    { path: "stats.tx_send_failed_frames", slot: 5 },
+    { path: "stats.tcp_accept_rejected", slot: 6 },
+    { path: "stats.tcp_dial_failed", slot: 7 },
+    { path: "stats.icmp_reply_build_failed", slot: 8 },
+    { path: "stats.handler_errors", slot: 9 },
+    { path: "stats.thread_errors", slot: 10 },
+    { path: "stats.udp_relay_send_failures", slot: 11 },
+    { path: "stats.icmp_relay_send_failures", slot: 12 },
+  ],
+};
+
+function dashboardPath(status, path) {
+  let value = status;
+  for (const part of path.split(".")) {
+    if (value == null) return undefined;
+    if (typeof value !== "object" || Array.isArray(value)) throw new Error("err.network");
+    value = value[part];
+  }
+  return value;
+}
+
+function normalizeDashboardCounter(value) {
+  if (value == null) return "0";
+  let text;
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error("err.network");
+    text = String(value);
+  } else if (typeof value === "string") {
+    text = value.trim();
+    if (!/^\d+$/.test(text)) throw new Error("err.network");
+  } else {
+    throw new Error("err.network");
+  }
+  const decimal = text.replace(/^0+(?=\d)/, "") || "0";
+  if (decimal.length > 20 || (decimal.length === 20 && decimal > "18446744073709551615")) {
+    throw new Error("err.network");
+  }
+  return decimal;
+}
+
+function addDashboardCounters(left, right) {
+  let i = left.length - 1;
+  let j = right.length - 1;
+  let carry = 0;
+  let sum = "";
+  while (i >= 0 || j >= 0 || carry) {
+    const digit = (i >= 0 ? left.charCodeAt(i--) - 48 : 0) +
+      (j >= 0 ? right.charCodeAt(j--) - 48 : 0) + carry;
+    sum = String(digit % 10) + sum;
+    carry = Math.floor(digit / 10);
+  }
+  return sum;
+}
+
+function dashboardParts(status, descriptors) {
+  return descriptors.map((descriptor) => ({
+    slot: descriptor.slot,
+    value: normalizeDashboardCounter(dashboardPath(status, descriptor.path)),
+  }));
+}
+
+function dashboardTotal(parts) {
+  return parts.reduce((total, part) => addDashboardCounters(total, part.value), "0");
+}
+
+function formatDashboardCounter(value) {
+  const decimal = normalizeDashboardCounter(value);
+  const safe = decimal.length < 16 ||
+    (decimal.length === 16 && decimal <= "9007199254740991");
+  return safe ? fmt(Number(decimal)) : decimal;
+}
+
+function dashboardTooltip(key, total, parts) {
+  let tip = t(key).replace("{0}", formatDashboardCounter(total));
+  for (const part of parts) {
+    tip = tip.replace("{" + part.slot + "}", formatDashboardCounter(part.value));
+  }
+  return tip;
+}
+
 // ---- dashboard ----
 async function refreshStatus() {
   const stillCurrent = beginRender("status");
+  let statusReady = false;
   try {
     const s = await api("/api/status");
     if (!stillCurrent()) return;
+    if (!s || typeof s !== "object" || Array.isArray(s) ||
+        !s.stats || typeof s.stats !== "object" || Array.isArray(s.stats) ||
+        !s.bridge || typeof s.bridge !== "object" || Array.isArray(s.bridge) ||
+        !s.gateway || typeof s.gateway !== "object" || Array.isArray(s.gateway)) {
+      throw new Error("err.network");
+    }
+    const dropParts = dashboardParts(s, DASHBOARD_COUNTER_GROUPS.drops);
+    const faultParts = dashboardParts(s, DASHBOARD_COUNTER_GROUPS.faults);
+    const dropTotal = dashboardTotal(dropParts);
+    const faultTotal = dashboardTotal(faultParts);
     // P146 D11: /api/status reports dataplane_running / dataplane_error and the
     // console ignored both. A --web-only run (README.md:64, main.cpp:492) has
     // the dataplane OFF as its NORMAL state, and "RX 0 / TX 0" then reads as
@@ -3963,6 +4168,50 @@ async function refreshStatus() {
     } else if (dpError) {
       dpTiles.push({ k: t("ab.driver"), v: dpError, small: t("dash.dp.error") });
     }
+    // P265: /api/status publishes dhcp_active / dhcp6_active - whether each
+    // DHCP server object was actually CONSTRUCTED. That is not the config
+    // checkbox: dataplane.cpp:1216 builds `dhcp_` only when mode == kMain AND
+    // dhcp.enabled, so a bridge-mode gateway with DHCP ticked serves nothing
+    // while every settings page still shows the box checked. Neither console
+    // read the flags, so the divergence had no symptom at all.
+    {
+      const v4 = s.dhcp_active === true;
+      const v6 = s.dhcp6_active === true;
+      const state = (v4 ? t("dash.dhcp.on") : t("dash.dhcp.off")) + " · " +
+                    (v6 ? t("dash.dhcp6.on") : t("dash.dhcp.off"));
+      dpTiles.push({ k: t("dash.dhcp"), v: state, small: "" });
+    }
+    // P231: the adapter line. The native dashboard reads
+    // "adapter · ethernet · ip/prefix · v6" and marks an unbound adapter; the
+    // Web console published none of it, so "gateway quiet" could not be told
+    // from "no NIC / NIC link down". The values are read from THIS response
+    // (adapter_name/adapter_link_up/adapter_ipv4/adapter_ipv6/
+    // adapter_if_type); a missing key must degrade to the neutral wording,
+    // never to "undefined".
+    const adapterTiles = [];
+    {
+      const name = s.adapter_name == null ? "" : String(s.adapter_name);
+      if (name) {
+        const connType = s.adapter_if_type === 71 ? t("dash.wifi")
+                        : s.adapter_if_type === 6 ? t("dash.ethernet")
+                        : t("dash.connOther");
+        const ips = Array.isArray(s.adapter_ipv4) ? s.adapter_ipv4 : [];
+        const v6s = Array.isArray(s.adapter_ipv6) ? s.adapter_ipv6 : [];
+        const up = s.adapter_link_up !== false;
+        const detail = [connType,
+                        ips.length ? String(ips[0]) : t("dash.notSet"),
+                        v6s.length ? String(v6s[0]) : t("dash.noIpv6")]
+                           .join(" · ");
+        adapterTiles.push({
+          k: name,
+          v: up ? t("dash.linkUp") : t("dash.linkDown"),
+          small: detail,
+        });
+      } else {
+        adapterTiles.push({ k: t("dash.adapter"), v: t("dash.adapterNone"),
+                            small: "" });
+      }
+    }
     paintCards($("#cards"), [
       { k: t("dash.gw"), v: s.gateway.ip || "-", small: "" },
       { k: t("dash.ipv6"), v: s.gateway.ipv6 ? t("dash.active") : t("dash.off"),
@@ -3973,19 +4222,73 @@ async function refreshStatus() {
       // dashboard (paintCards writes item.v straight into textContent). The
       // existing guards prove the authors expected the key could be absent; the
       // three bare ones were an oversight, not a policy.
-      { k: t("dash.rx"), v: fmt(s.stats.rx_frames ?? 0), small: "" },
-      { k: t("dash.tx"), v: fmt(s.stats.tx_frames ?? 0), small: "" },
+      { k: t("dash.rx"), v: formatDashboardCounter(dashboardPath(s, "stats.rx_frames")), small: "" },
+      { k: t("dash.tx"), v: formatDashboardCounter(dashboardPath(s, "stats.tx_frames")), small: "" },
       // batch194: the other eight counters run through fmt(), which picks a
       // unit once the value is large; this one printed the raw number, so a
       // listener that had accepted 1,234,567 connections painted "1234567"
       // beside neighbours reading "1.2 M". The counter only ever grows, so
       // every long-running instance reaches a visibly inconsistent row.
-      { k: t("dash.tcp"), v: fmt(s.stats.tcp_accepted ?? 0), small: t("dash.accepted") },
-      { k: t("dash.drops"), v: fmt(s.stats.rx_dropped ?? 0), small: t("dash.rxdrp") },
-      { k: t("dash.pass"), v: fmt(s.stats.host_passthrough ?? 0), small: t("dash.host") },
-      { k: t("dash.vrx"), v: fmt(s.stats.rx_vlan_frames ?? 0), small: t("dash.tagged") },
-      { k: t("dash.vtx"), v: fmt(s.stats.tx_vlan_frames ?? 0), small: t("dash.tagged") },
-    ].concat(dpTiles));
+      { k: t("dash.tcp"), v: formatDashboardCounter(dashboardPath(s, "stats.tcp_accepted")), small: t("dash.accepted") },
+      // P207/P208: the native dashboard's "dropped packets" is the sum of
+      // every loss source, and a SYN refused by the accept-backlog bound is one
+      // of them. The Web console used to show only rx_dropped (and, after
+      // P207, that plus the accept refusals), so three real losses - port-map
+      // queue overruns, frames with no neighbour entry, neighbour-table
+      // refusals, UDP flow evictions - left no trace at all on this page.
+      // P219: the same divergence reappeared for the fault counters. Since
+      // P210-A/P212/P215/P216 the native "limits and faults" total also counts
+      // upstream dial failures, failed ICMP reply rebuilds, UDP/ICMP relay send
+      // failures, completion-body errors and worker-thread escapes; the WebUI
+      // still summed only the loss sources, so the two consoles disagreed and a
+      // dying thread or a dial loop left no trace here. `?? 0` keeps an older
+      // /api/status response from painting NaN.
+      //
+      // P278: the hint said "rx dropped" - the name of ONE of the six families
+      // this number sums. The native tile has a seven-slot breakdown tooltip
+      // naming each source; the Web tile had none, so the only text on screen
+      // attributed every policy refusal (P263: "your ban works", fix = look at
+      // the ban list) to ring pressure (fix = raise ring_capacity). Those need
+      // opposite responses, so the hint names the family set and `tip` carries
+      // the same per-source breakdown the native tile shows.
+      { k: t("dash.drops"), v: formatDashboardCounter(dropTotal),
+        // Source paths: s.stats.rx_dropped, s.stats.policy_dropped,
+        // s.stats.portmap_send_dropped, s.stats.mac_misses,
+        // Source fields: s.stats.rx_dropped, s.stats.policy_dropped,
+        // s.stats.portmap_send_dropped, s.stats.mac_misses,
+        // s.stats.neighbor_rejections and s.udp_flow_evictions.
+        small: t("dash.dropsrc"),
+        tip: dashboardTooltip("dash.drops.tip", dropTotal, dropParts) },
+      // P241: the native dashboard keeps TWO disjoint tiles - "drops"
+      // (packet-loss sources only) and "limits and faults" (capacity,
+      // driver, dial and thread failures). The WebUI folded both families
+      // into one number labelled "Drops", so a capacity refusal or a dead
+      // worker read as a packet loss, and the two consoles disagreed on the
+      // same counter. Mirror the native set exactly.
+      { k: t("dash.faults"), v: formatDashboardCounter(faultTotal),
+        // Source paths: s.stats.rate_limited, s.stats.icmp_tag_exhausted,
+        // s.stats.icmp_too_big, s.stats.rate_table_dropped,
+        // s.stats.tx_send_failed_frames, s.stats.tcp_accept_rejected,
+        // s.stats.tcp_dial_failed, s.stats.icmp_reply_build_failed,
+        // s.stats.handler_errors, s.stats.thread_errors,
+        // s.stats.udp_relay_send_failures, s.stats.icmp_relay_send_failures.
+        small: t("dash.limitfault"),
+        // P278: mirrors the native thirteen-slot breakdown. P272 fixed a native
+        // template that carried six slots for thirteen values and dropped seven
+        // silently; carrying the same sentence here without its slots would
+        // reintroduce that reading on the Web side, so check-i18n.mjs pins the
+        // slot set and this call site fills all thirteen.
+        tip: dashboardTooltip("dash.faults.tip", faultTotal, faultParts) },
+       { k: t("dash.pass"), v: formatDashboardCounter(dashboardPath(s, "stats.host_passthrough")), small: t("dash.host") },
+       { k: t("dash.vrx"), v: formatDashboardCounter(dashboardPath(s, "stats.rx_vlan_frames")), small: t("dash.tagged") },
+       { k: t("dash.vtx"), v: formatDashboardCounter(dashboardPath(s, "stats.tx_vlan_frames")), small: t("dash.tagged") },
+      // P252: ARP and ICMP replies are what a gateway is asked to do most
+      // often, and neither console displayed them - the counters existed,
+      // /api/status published them, and no page ever read them.
+       { k: t("dash.arp"), v: formatDashboardCounter(dashboardPath(s, "stats.arp_replies")), small: "" },
+       { k: t("dash.icmp"), v: formatDashboardCounter(dashboardPath(s, "stats.icmp_replies")), small: "" },
+      ].concat(adapterTiles, dpTiles));
+    statusReady = true;
 
     // batch50 (B18 parity): render the device table first so the clients tile
     // reuses the same /api/clients snapshot (an independent fetch would race
@@ -3997,8 +4300,11 @@ async function refreshStatus() {
     // then beat the fresh one. Stop here instead.
     if (!stillCurrent()) return;
     await renderSystem();
-  } catch (e) {
-    if (!stillCurrent()) return;
+    } catch (e) {
+      if (!stillCurrent()) return;
+      if (!statusReady) {
+        paintCards($("#cards"), [{ k: "-", v: t("err.network"), small: "" }]);
+      }
     // Painted through the same helper as the rows, so the body is in one
     // consistent shape and the next successful poll reconciles from it.
     paintTable(document.querySelector("#dev-table tbody"), [],
@@ -4302,6 +4608,7 @@ function paintCards(container, items) {
     const label = (item.k == null ? "" : String(item.k));
     const small = (item.small == null ? "" : String(item.small));
     const shown = (item.v == null ? "" : String(item.v));
+    const tip = (item.tip == null ? "" : String(item.tip));
     const k = card.children[0];
     if (k.textContent !== label) k.textContent = label;
     const v = card.children[1];
@@ -4312,6 +4619,18 @@ function paintCards(container, items) {
     const text = small ? shown + " " : shown;
     if (value.textContent !== text) value.textContent = text;
     if (hint.textContent !== small) hint.textContent = small;
+    // P278: a composite counter's per-source breakdown. The native dashboard
+    // has always shown one (drops -> 7 values, limits/faults -> 13) on the
+    // number's tooltip; the Web console showed none, so the only text beside a
+    // six-family sum was a label naming ONE family. `tip` belongs on the value
+    // row so it covers both the number and its hint, and it is cleared when a
+    // tile stops carrying one - a stale breakdown would describe a total the
+    // tile no longer shows.
+    if (tip) {
+      if (v.getAttribute("title") !== tip) v.setAttribute("title", tip);
+    } else if (v.getAttribute("title") != null) {
+      v.removeAttribute("title");
+    }
   });
 }
 
@@ -4444,7 +4763,7 @@ function paintActionTable(tbody, rows, spanCols, emptyText, fallbackId) {
       const tr = document.createElement("tr");
       const td = makeCell("td", emptyText);
       if (spanCols) td.setAttribute("colspan", String(spanCols));
-      td.className = "muted";
+    td.className = "muted empty-state";
       tr.appendChild(td);
       tbody.appendChild(tr);
     }
@@ -4524,6 +4843,90 @@ async function loadPortMap() {
           }],
     })),
     tableSpan("pm-table"), t("pm.empty"), "pm-add");
+  // P221: the health line under the table. The native page shows accepted /
+  // dial_failed while a rule is live and the summed relay faults when any is
+  // non-zero; both numbers are in /api/status.portmap_health.
+  let health = null;
+  try {
+    const st = await api("/api/status");
+    if (stillCurrent()) health = st && st.portmap_health;
+  } catch (e) {
+    // no health line is better than failing the whole list render
+  }
+  if (!stillCurrent()) return;
+  const statusEl = document.getElementById("pm-status");
+  // P221: the element is persistent, so a missing/failed health read must CLEAR
+  // it. Leaving the last poll's text in place would show a stale summary as if
+  // it were current - the same "unknown state painted as a fact" failure the
+  // lease tables guard against.
+  if (statusEl) {
+    let text = "";
+    if (health) {
+      const h = health;
+      const num = (k) => (h[k] == null ? 0 : Number(h[k]));
+      const faults = num("accept_errors") + num("handler_errors") +
+                     num("loop_errors") + num("rearm_errors") +
+                     num("escaped_handler_errors") +
+                     num("relay_cap_refused") + num("rule_cap_refused");
+      const rules2 = Array.isArray(rules) ? rules : [];
+      // P229: a bind failure is the "rule is in the table but nothing is
+      // forwarded" case. The native page names the exact ports (batch34f);
+      // without that list an operator cannot tell WHICH rule is dead. It is
+      // tried first, because a rule that never bound has not earned the live
+      // summary, and its fault line (if any) belongs under the same line.
+      const busy = Array.isArray(h.failed_ports)
+        ? h.failed_ports.map((p) => String(p)) : [];
+      if (num("bind_failed") > 0 && busy.length > 0) {
+        let line = t("pm.port_busy");
+        line += " (";
+        line += busy.join(", ");
+        line += ")";
+        if (faults > 0) {
+          line += "\n";
+          line += t("pm.faults")
+                  .replace("{0}", fmt(num("accept_errors")))
+                  .replace("{1}", fmt(num("handler_errors")))
+                  .replace("{2}", fmt(num("loop_errors")))
+                  .replace("{3}", fmt(num("rearm_errors")))
+                  .replace("{4}", fmt(num("escaped_handler_errors")))
+                  // P264: the two capacity refusals were counted into
+                  // `faults` but had no slot, so a WAN connection closed by
+                  // `max_relays` printed a fault line of five zeros.
+                  .replace("{5}", fmt(num("relay_cap_refused")))
+                  .replace("{6}", fmt(num("rule_cap_refused")));
+        }
+        text = line;
+      } else if (faults > 0) {
+        text = t("pm.faults")
+                .replace("{0}", fmt(num("accept_errors")))
+                .replace("{1}", fmt(num("handler_errors")))
+                .replace("{2}", fmt(num("loop_errors")))
+                .replace("{3}", fmt(num("rearm_errors")))
+                .replace("{4}", fmt(num("escaped_handler_errors")))
+                // P264: see the identical chain above - the capacity refusals
+                // are counted into `faults`, so they must be readable on the
+                // line that reports the total.
+                .replace("{5}", fmt(num("relay_cap_refused")))
+                .replace("{6}", fmt(num("rule_cap_refused")));
+      } else if (rules2.length > 0) {
+        text = t("pm.live").replace("{0}", fmt(num("accepted")))
+                            .replace("{1}", fmt(num("dial_failed")));
+        // P257: `accepted` is cumulative and the rules come from RuleStore, so
+        // before this line "3 rules exist" and "3 connections are forwarding"
+        // read identically. `idle_reaped` shows clients that open mappings and
+        // abandon them - also invisible until now.
+        if (num("live_relays") > 0) {
+          text += "\n" + t("pm.live_relays")
+                            .replace("{0}", fmt(num("live_relays")));
+        }
+        if (num("idle_reaped") > 0) {
+          text += "\n" + t("pm.idle_reaped")
+                            .replace("{0}", fmt(num("idle_reaped")));
+        }
+      }
+    }
+    statusEl.textContent = text;
+  }
 }
 
 /// Clear the given fields once a submit has landed.
@@ -4637,6 +5040,39 @@ async function loadBans() {
           }],
     })),
     tableSpan("ban-table"), t("fw.empty"), "ban-add");
+  // P228: the rule document's health. Read from /api/status.rules (the ban list
+  // itself says nothing about persistence). A failed or PAUSED writer means the
+  // in-memory rules are not on disk and die on restart; discarded entries never
+  // took effect. Both are silent otherwise.
+  const healthEl = document.getElementById("fw-health");
+  if (healthEl) {
+    let text = "";
+    try {
+      const st = await api("/api/status");
+      if (stillCurrent() && st && st.rules) {
+        const r = st.rules;
+        const lines = [];
+        if (r.persist_failures > 0 || r.persist_blocked) {
+          lines.push(t("fw.persist_failed"));
+        }
+        if (r.discarded > 0) {
+          lines.push(t("fw.discarded"));
+        }
+          // P253: a recovery means the document WAS corrupt (or its writer WAS
+          // paused) and the store healed itself. Published since batch91 and read
+          // by neither console, so the one event worth knowing about left no trace.
+          if (r.recoveries > 0) {
+            lines.push(t("fw.recovered").replace("{0}", fmt(r.recoveries)));
+          }
+        // One hint element, several conditions: join with a newline so each
+        // keeps its own line, matching the native page's separate rows.
+        text = lines.join("\n");
+      }
+    } catch (e) {
+      // no health line is better than failing the table render
+    }
+    if (stillCurrent()) healthEl.textContent = text;
+  }
 }
 
 async function addBan() {
@@ -4908,6 +5344,20 @@ async function loadConsole() {
   // selection (so a log line could never be selected to copy - the next poll
   // wiped it) and re-runs layout for up to 2000 lines even when the ring did
   // not grow. Only touch the DOM when the visible text really changed.
+  //
+  // P227: the evicted-line count rides in the SAME response and changes on a
+  // different clock than the text (the ring can hold the same lines while more
+  // are evicted). It must therefore be written BEFORE the text-equality early
+  // return - otherwise a stale count reads as current.
+  const droppedEl = document.getElementById("cl-dropped");
+  if (droppedEl) {
+    const dropped = r && r.dropped != null ? Number(r.dropped) : 0;
+    const droppedText = dropped > 0
+      ? t("cl.dropped").replace("{0}", fmt(dropped)) : "";
+    if (droppedEl.textContent !== droppedText) {
+      droppedEl.textContent = droppedText;
+    }
+  }
   if (out.textContent === shown) return;
   out.textContent = shown;
 }
@@ -4980,10 +5430,38 @@ async function loadBridge() {
     if (el) el.textContent = (v == null ? "" : String(v));
   };
   set("br-state", b.state);
+  // P247: pair the state with the reason the native banner carries. A blank
+  // reason is the healthy case and must render blank, never "undefined".
+  set("br-error", b.error);
   set("br-enabled", b.enabled ? t("br.yes") : t("br.no"));
   set("br-up", b.upstream);
   set("br-down", b.downstream);
+  // P234: the configured capacity, paired with the live entry count. An absent
+  // key stays blank (an older /api/status), never NaN.
+  set("br-tablesize", b.table_size == null ? "" : fmt(b.table_size));
   set("br-maccount", b.mac_count);
+  // P220: counters absent from an older /api/status must stay blank, not NaN.
+  set("br-dropped", b.dropped_frames == null ? "" : fmt(b.dropped_frames));
+  set("br-macev", b.mac_evictions == null ? "" : fmt(b.mac_evictions));
+  set("br-neighborrej",
+      b.neighbor_rejections == null ? "" : fmt(b.neighbor_rejections));
+  // P271: the native page explains the two counters above instead of leaving
+  // the operator to know which one matters (bridge_page.cpp:147-161). Same
+  // precedence: an actual loss (a frame that was decided and then could not be
+  // sent) outranks a capacity condition (a full MAC table, which still
+  // forwards but evicts), and both outrank the idle "enable bridging" hint.
+  const hint = document.getElementById("br-hint");
+  if (hint) {
+    const dropped = Number(b.dropped_frames);
+    const evicted = Number(b.mac_evictions);
+    if (isFinite(dropped) && dropped > 0) {
+      hint.textContent = t("br.hint_dropped");
+    } else if (isFinite(evicted) && evicted > 0) {
+      hint.textContent = t("br.hint_macev");
+    } else {
+      hint.textContent = t("br.hint_restart");
+    }
+  }
 }
 
 // ---- leases (batch22 B2: read-only projection of the DHCP endpoints) ----
@@ -5052,35 +5530,130 @@ async function loadLeases() {
                                   ? t("le.static")
                                   : fmtFixedTime(r.expires_in_s),
                  r.is_static ? t("le.yes") : t("le.no"), r.hostname]);
+  // P276: DHCPv6 leases are keyed by (DUID, IAID), so one client can hold one
+  // address per IAID and the DUID column alone rendered several rows that read
+  // identically. The endpoint has published `iaid` all along
+  // (web_api.cpp:3931); nothing displayed it. An absent key stays blank rather
+  // than showing "undefined" against an older server.
+  const iaidText = (r) => {
+    const v = r == null ? null : r.iaid;
+    return v == null ? "" : String(v);
+  };
   fillRowsIfKnown("le-v6", value(1),
-           r => [r.duid, r.ip, r.is_static
+           r => [r.duid, iaidText(r), r.ip, r.is_static
                                   ? t("le.static")
                                   : fmtFixedTime(r.expires_in_s),
-                 r.hostname]);
+                 r.is_static ? t("le.yes") : t("le.no"), r.hostname]);
   fillRowsIfKnown("le-bind", value(2),
            r => [r.mac, r.ip, r.hostname]);
   fillRowsIfKnown("le-bind6", value(3),
            r => [r.duid, r.ip, r.hostname]);
+
+  // P223: the per-family fault hint. The native page picks one condition per
+  // active family; here a single line serves both families, so the v4 and v6
+  // conditions are tried in the same precedence order the native page uses.
+  const hintEl = document.getElementById("le-hint");
+  if (hintEl) {
+    let text = "";
+    try {
+      const st = await api("/api/status");
+      if (stillCurrent() && st) {
+        const d4 = st.dhcp || {};
+        const d6 = st.dhcp6 || {};
+        const num = (o, k) => (o[k] == null ? 0 : Number(o[k]));
+        // P253: the two published v6 counts (leases6_count / bindings6_count)
+        // had no reader anywhere; surface them next to the fault hint.
+        const countsEl = document.getElementById("le-counts");
+        if (countsEl) {
+          countsEl.textContent = t("le.counts")
+              .replace("{0}", fmt(num(d6, "leases6_count")))
+              .replace("{1}", fmt(num(d6, "bindings6_count")));
+        }
+        if (num(d4, "pool_exhausted") > 0) {
+          text = t("le.pool_exhausted");
+        } else if (d4.persistence_paused || num(d4, "persist_failures") > 0 ||
+                   st.stop_persist_failed) {
+          text = t("le.persist_failed");
+        } else if (num(d4, "leases_dropped") > 0) {
+          text = t("le.dropped");
+        } else if (d4.leases_corrupt) {
+          text = t("le.corrupt");
+        } else if (num(d4, "parse_rejected") > 0) {
+          text = t("le.parse_rejected");
+        } else if (num(d6, "pool_exhausted") > 0) {
+          text = t("le.pool_exhausted");
+        } else if (d6.persistence_paused || num(d6, "persist_failures") > 0 ||
+                   st.stop_persist_failed) {
+          text = t("le.persist_failed");
+        } else if (num(d6, "leases_dropped") > 0) {
+          text = t("le.dropped");
+        } else if (d6.leases_corrupt) {
+          text = t("le.corrupt");
+        } else if (num(d6, "parse_rejected") > 0) {
+          text = t("le.parse_rejected");
+        } else if (num(d4, "rate_limit_resets") + num(d6, "rate_limit_resets") >
+                   0) {
+          // P226: the wholesale window reset is a cross-family safety event,
+          // so it is tried after both families' per-frame conditions.
+          text = t("le.storm_reset")
+                     .replace("{0}", fmt(num(d4, "rate_limit_resets") +
+                                         num(d6, "rate_limit_resets")));
+        } else if (num(d6, "rate_limited_frames") > 0) {
+          text = t("le.rate_limited").replace(
+              "{0}", fmt(num(d6, "rate_limited_frames")));
+        } else {
+          // P233: the native page's third branch. When nothing is wrong it does
+          // NOT go silent - it states that a binding added here lives only for
+          // this process unless it is saved on the Settings page. That sentence
+          // applies to every row, and without it a healthy page reads as "this
+          // page has nothing to say" instead of warning about the one thing an
+          // operator must do to keep a change.
+          text = t("le.runtime");
+        }
+      }
+    } catch (e) {
+      // no hint is better than failing the four tables
+    }
+    if (stillCurrent()) hintEl.textContent = text;
+  }
 }
 
 // ---- settings ----
-// batch158: every numeric field also carries the i18n key of its own LABEL, so
+// batch158: every numeric field also carries the i18n key of its own LABEL, so// P235: SET_FIELDS paths the operator actually edited since the last load.
+// A field the server never published is left out of /api/config on save; a
+// field that WAS published but is blank here (the operator cleared it) is
+// still written. Declared before loadSettings because the loader reads it,
+// and const has no hoisting.
+const settingsTouched = new Set();
+// P235: the last /api/config document the form loaded, kept so the validators
+// can tell "the server never published this field" from "the operator cleared
+// a published one". Read only.
+let lastConfigSnapshot = null;
+
 // a value the form refuses can name the field. (Kept out of the array literal:
 // the API-contract gate parses SET_FIELDS entry by entry.)
+// P258: ipv6.dns (RDNSS servers) is edited by the native settings page and
+// published by GET /api/config, but the Web form had no field: a value set
+// natively was invisible here and could never be changed. kind csv because
+// the server stores an array and an emptied field must clear it.
 const SET_FIELDS = [
   { path: "adapter", id: "set-adapter", kind: "string", adapter: true, label: "set.adapter" },
   { path: "gateway.ipv4", id: "set-gw", kind: "string", ipv4: true, required: true, label: "set.gw" },
   { path: "gateway.mask", id: "set-mask", kind: "string", ipv4: true, mask: true, required: true, label: "set.mask" },
   { path: "gateway.mac", id: "set-mac", kind: "string", mac: true, required: true, label: "set.mac" },
   { path: "perf.workers", id: "set-workers", kind: "number", label: "set.workers", min: 1, max: 8, ph: "set.ph.workers" },
-  { path: "perf.max_conns", id: "set-maxconns", kind: "number", label: "set.maxconns", min: 1, max: 1048576, ph: "set.ph.maxconns" },
+  { path: "perf.max_conns", id: "set-maxconns", kind: "number", label: "set.maxconns", min: 1, max: 1048576, ph: "set.ph.maxconns" },  { path: "perf.dial_timeout_ms", id: "set-dialtimeout", kind: "number", label: "set.dialtimeout", min: 1, max: 3600000, ph: "set.ph.dialtimeout" },  { path: "perf.rx_batch", id: "set-rxbatch", kind: "number", label: "set.rxbatch", min: 1, max: 4096, ph: "set.ph.rxbatch" },  { path: "perf.udp_flow_cap", id: "set-flowcap", kind: "number", label: "set.flowcap", min: 1, max: 65536, ph: "set.ph.flowcap" },  { path: "perf.ring_capacity", id: "set-ringcap", kind: "number", label: "set.ringcap", min: 1, max: 1048576, ph: "set.ph.ringcap" },  { path: "perf.rx_poll_ms", id: "set-rxpoll", kind: "number", label: "set.rxpoll", min: 1, max: 200, ph: "set.ph.rxpoll" },  { path: "perf.rx_flush_eager", id: "set-flusheager", kind: "bool" },
   { path: "vlan.id", id: "set-vlan", kind: "number", label: "set.vlanid", min: 0, max: 4094, ph: "set.ph.vlan" },
   // batch22 S1: mode / web.port / bridge.
   { path: "mode", id: "set-mode", kind: "string" },
   { path: "web.port", id: "set-webport", kind: "number", label: "set.webport", min: 1024, max: 65535, ph: "set.ph.webport" },
+  { path: "web.enabled", id: "set-web-enabled", kind: "bool" },
   { path: "bridge.enabled", id: "set-bridge-enabled", kind: "bool" },
   { path: "bridge.upstream", id: "set-bridge-up", kind: "string", adapter: true, label: "set.bridge.up" },
   { path: "bridge.downstream", id: "set-bridge-down", kind: "string", adapter: true, label: "set.bridge.down" },
+  { path: "portmap.max_relays", id: "set-pmmax", kind: "number", label: "set.pmmax", min: 1, max: 1048576, ph: "set.ph.pmmax" },
+  { path: "portmap.max_relays_per_rule", id: "set-pmperrule", kind: "number", label: "set.pmperrule", min: 1, max: 1048576, ph: "set.ph.pmperrule" },
+  { path: "portmap.idle_timeout_s", id: "set-pmidle", kind: "number", label: "set.pmidle", min: 0, max: 315360000, ph: "set.ph.pmidle" },
   { path: "bridge.mac_table_size", id: "set-bridge-macs", kind: "number", label: "set.bridge.macs", min: 1, max: 65536, ph: "set.ph.macs" },
   // batch22 S2: DHCPv4 (the GET emits pool as a 2-array; dns as an array).
   { path: "dhcp.enabled", id: "set-dhcp-enabled", kind: "bool" },
@@ -5093,6 +5666,7 @@ const SET_FIELDS = [
   { path: "ipv6.ula_prefix", id: "set-ipv6-ula", kind: "string", ula: true, label: "set.ipv6.ula" },
   { path: "ipv6.prefix_len", id: "set-ipv6-prefix", kind: "number", label: "set.ipv6.prefix", min: 1, max: 64 },
   { path: "ipv6.ra_lifetime_s", id: "set-ipv6-ra", kind: "number", label: "set.ipv6.ra", min: 1, max: 65535 },
+  { path: "ipv6.dns", id: "set-ipv6-dns", kind: "csv", label: "set.ipv6.dns" },
   { path: "ipv6.dhcpv6.enabled", id: "set-dhcp6-enabled", kind: "bool" },
   { path: "ipv6.dhcpv6.pool_start", id: "set-dhcp6-poolstart", kind: "string", pool6: true, label: "set.dhcpv6.poolstart" },
   { path: "ipv6.dhcpv6.pool_end", id: "set-dhcp6-poolend", kind: "string", pool6: true, label: "set.dhcpv6.poolend" },
@@ -5128,7 +5702,7 @@ function setByPath(o, path, v) {
 async function loadSettings(force) {
   const stillCurrent = beginRender("settings");
   const cfg = await api("/api/config");
-  if (!stillCurrent()) return;
+  if (!stillCurrent()) return;  lastConfigSnapshot = cfg;
   // batch148: once the operator has typed into the form it is a DRAFT, and an
   // unasked-for reload must not destroy it. Every reload used to refill the
   // fields from the server and then reset settingsSnapshot to the refilled
@@ -5146,7 +5720,15 @@ async function loadSettings(force) {
     const el = document.getElementById(field.id);
     if (!el) return;
     const v = getByPath(cfg, field.path);
-    // batch22 S1: boolean fields load/save through a checkbox.
+    // batch22 S1: boolean fields load/save through a checkbox.    // P235: a field the server did NOT publish was never edited, so it must
+    // not be filled and must not be written back. Without this the
+    // dial-timeout box loaded as empty and saveSettings turned that into 0 -
+    // outside [1, 3600000] - so every save of an unrelated setting was
+    // refused as "not a number", naming the wrong field.
+    if (v == null && field.kind === "number" && !settingsTouched.has(field.path)) {
+      return;
+    }
+
     if (field.kind === "bool") {
       el.checked = !!v;
       return;
@@ -5159,7 +5741,8 @@ async function loadSettings(force) {
     el.value = (v == null ? "" : String(v));
   });
 
-  renderSettingsReference(cfg);
+  renderSettingsReference(cfg);  settingsTouched.clear();
+
 
   // batch49 (B19 parity): after the applied values land in the form, remember
   // them as the snapshot; the dirty badge compares the live form against it.
@@ -5567,6 +6150,17 @@ function rejectField(bad) {
 /// wholesale when they do not parse (:152-155, :261-273). They are declared
 /// with `ipv4: true` in SET_FIELDS so there is still exactly ONE list.
 function firstBadSettingField() {
+  // P267: config.cpp:1297-1301 refuses `ipv6.dhcpv6.enabled && !ipv6.enabled`
+  // and names no field. Both flags are BOOL, so the numeric loop below skips
+  // them entirely - this is a cross-field rule that has to run on its own.
+  {
+    const v6 = document.getElementById("set-ipv6-enabled");
+    const dhcp6 = document.getElementById("set-dhcp6-enabled");
+    if (v6 && dhcp6 && dhcp6.checked && !v6.checked) {
+      const f = SET_FIELDS.find((x) => x.path === "ipv6.dhcpv6.enabled");
+      return { id: dhcp6.id, label: f ? f.label : "", reason: "set.badrange" };
+    }
+  }
   for (const field of SET_FIELDS) {
     // batch220/221: a field's KIND only decides how it is edited, never whether
     // it needs checking - gateway.ipv4/mask and the dhcp pool bounds are all
@@ -5585,7 +6179,12 @@ function firstBadSettingField() {
         field.kind !== "number") continue;
     const el = document.getElementById(field.id);
     if (!el) continue;
-    const raw = String(el.value == null ? "" : el.value).trim();
+    const raw = String(el.value == null ? "" : el.value).trim();    // P235: not this form to validate - its box loads blank and the numeric
+    // check below would call that "not a number", refusing the whole save.
+    if (field.kind === "number" && !settingsTouched.has(field.path)) {
+      const snap = lastConfigSnapshot;
+      if (snap == null || getByPath(snap, field.path) == null) continue;
+    }
     if (isDns4) {
       // batch223: config.cpp:312-378. The gateway and mask come from their own
       // boxes; both were already validated earlier in this same loop (SET_FIELDS
@@ -5730,6 +6329,27 @@ function firstBadSettingField() {
     if (n < field.min || n > field.max) {
       return { id: field.id, label: field.label, reason: "set.badrange" };
     }
+    // P239: config.cpp:1422 - a full read batch must fit the ring, or the
+    // producer can never drain it and the overflow becomes an invisible cap.
+    // The loader names no field, so the form has to catch it here.
+    if (field.path === "perf.rx_batch") {
+      const ringEl = document.getElementById("set-ringcap");
+      const ringText = String((ringEl || {}).value || "").trim();
+      const ring = ringText === "" ? NaN : Number(ringText);
+      if (isFinite(ring) && isFinite(n) && n > ring) {
+        return { id: field.id, label: field.label, reason: "set.badrange" };
+      }
+    }
+    // P238: config.cpp:1451-1455 refuses a per-rule budget above the global
+    // cap and names no field - the form must catch it here.
+    if (field.path === "portmap.max_relays_per_rule") {
+      const capEl = document.getElementById("set-pmmax");
+      const capText = String((capEl || {}).value || "").trim();
+      const cap = capText === "" ? NaN : Number(capText);
+      if (isFinite(cap) && isFinite(n) && n > cap) {
+        return { id: field.id, label: field.label, reason: "set.badrange" };
+      }
+    }
   }
   return null;
 }
@@ -5780,7 +6400,11 @@ async function saveSettings() {
     SET_FIELDS.forEach(field => {
       const el = document.getElementById(field.id);
       if (!el) return;
-      // batch22 S1: booleans come from the checkbox, not the text value.
+      // batch22 S1: booleans come from the checkbox, not the text value.    // P235: never write back a field the server did not publish unless the
+    // operator actually edited it.
+    if (getByPath(cfg, field.path) == null && !settingsTouched.has(field.path)) {
+      return;
+    }
       if (field.kind === "bool") {
         setByPath(cfg, field.path, !!el.checked);
         return;
@@ -5817,6 +6441,18 @@ async function saveSettings() {
         // key and must NOT be re-written here; a complete pair is assigned in
         // order, which keeps the array the loader expects.
         if (poolCleared || raw === "") return;
+      }
+      // P268: a blank DHCPv6 pool bound is the FORM spelling of "use the
+      // default range", but the loader parses every PRESENT bound as a full
+      // address and refuses "" outright (config.cpp:1101-1103) - so clearing a
+      // configured pool posted ["",""], the server answered 400, and the page
+      // said only "invalid configuration rejected". The native dialog
+      // normalises the same blank to the all-zero address
+      // (settings.cpp:164-172), which ValidateConfig reads as "derive
+      // ::1000-::1fff" (config.cpp:1349-1354). Post that spelling here too.
+      if (field.pool6 === true && raw === "") {
+        setByPath(cfg, field.path, "::");
+        return;
       }
       let v = raw;
       // kind comes from SET_FIELDS: the backend loader is strict (perf.workers
@@ -5976,7 +6612,14 @@ window.saveSettings = noDup(saveSettings, "set-save");
 // batch49 (B19 parity): every settings field feeds the dirty badge.
 document.querySelectorAll("#page-settings input, #page-settings select").forEach(el => {
   el.addEventListener("input", syncDirty);
-  el.addEventListener("change", syncDirty);
+  el.addEventListener("change", syncDirty);  // P235: remember WHICH field was edited, so a field the server never
+  // published is written only after the operator touches it.
+  const mark = () => {
+    const f = SET_FIELDS.find(x => x.id === el.id);
+    if (f) settingsTouched.add(f.path);
+  };
+  el.addEventListener("input", mark);
+  el.addEventListener("change", mark);
 });
 
 // batch179: same Enter contract for the settings form. Bound here rather than in

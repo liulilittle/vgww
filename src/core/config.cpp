@@ -625,11 +625,15 @@ namespace vgww {
                 }
                 if (const auto e = it->find("dns"); e != it->end()) {
                     // RDNSS servers handed to SLAAC clients (RFC 8106). Each
-                    // must be a full address without a "/len" suffix; more
-                    // than 3 makes no sense on a LAN and is rejected.
-                    if (!e->is_array() || e->size() > 3) {
-                        error = "ipv6.dns must be an array of at most 3 "
-                                "IPv6 addresses";
+                    // must be a full address without a "/len" suffix. The cap
+                    // is the shared frame-size budget (limits.h), not a bare
+                    // literal: the RA builder clamps to the SAME number, so a
+                    // list accepted here can never be silently dropped there.
+                    if (!e->is_array() ||
+                        e->size() > limits::kMaxRdnssServers) {
+                        error = "ipv6.dns must be an array of at most " +
+                                std::to_string(limits::kMaxRdnssServers) +
+                                " IPv6 addresses";
                         return;
                     }
                     for (size_t i = 0; i < e->size(); ++i) {
@@ -1526,7 +1530,7 @@ namespace vgww {
                 error = "ipv6.ra_lifetime_s must be in [1, 65535]";
                 return false;
             }
-            if (config.ipv6.dns.size() > 3) {
+            if (config.ipv6.dns.size() > limits::kMaxRdnssServers) {
                 error = "ipv6.dns too many entries";
                 return false;
             }

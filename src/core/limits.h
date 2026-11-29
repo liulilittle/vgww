@@ -21,8 +21,20 @@ namespace vgww::core::limits {
     constexpr size_t kMaxBans = 4096;
     constexpr size_t kMaxRateLimits = 4096;
     constexpr size_t kMaxStaticBindings = 1024;
-    constexpr size_t kMaxStatusEntries = 1024;
     constexpr size_t kMaxDhcpDns = 4;
+    /// RFC 8106 RDNSS option: the RA carries at most this many servers. The
+    /// value is a FRAME-SIZE budget, not a protocol limit - the option costs
+    /// 8 + 16*n octets and the RA must still fit one Ethernet frame - so the
+    /// config validator (config.cpp) and the RA builder (ndp.cpp) MUST agree:
+    /// a list the loader accepts but the builder clamps is a value that
+    /// silently never reaches the client. Single-sourced for that reason.
+    ///
+    /// `ipv6.dns` is also the source list for the DHCPv6 option 23 reply
+    /// (kMaxDhcp6Dns above), which has its own, larger budget. The loader
+    /// therefore caps the list at the SMALLER of the two; test_dhcp6 asserts
+    /// that ordering at compile time so neither side can silently drop a
+    /// configured resolver.
+    constexpr size_t kMaxRdnssServers = 3;
     // DHCP hostname (option 12) value ceiling: one TLV length octet caps a
     // single option value at 255 bytes, and 253 is the length the loader /
     // ValidateConfig have always enforced for static bindings. Single-sourced
@@ -76,6 +88,13 @@ namespace vgww::core::limits {
     // (runtime) and the native form's text check (ui) - and a value one layer
     // accepts must never be refused by another.
     constexpr size_t kMaxDuidBytes = 128;
+    /// DHCPv6 option 23 (DNS servers, RFC 8415) carries at most this many
+    /// addresses. It is NOT the same budget as kMaxRdnssServers: the RA RDNSS
+    /// option is limited by the Ethernet frame size, while this one is limited
+    /// by how many resolvers a DHCPv6 reply is allowed to advertise. The two
+    /// share ONE config field (`ipv6.dns`), so the loader caps it at the
+    /// SMALLER of the two - otherwise a configured server would reach one
+    /// protocol and be silently dropped by the other.
     constexpr size_t kMaxDhcp6Dns = 4;
     // Neighbor-table cap (H1): the published L2 neighbor table holds at most
     // this many entries; a rebuild over the cap evicts the oldest entries

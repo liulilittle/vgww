@@ -314,7 +314,7 @@ for (const [lang, values] of valuesByLang) {
 // allowed to stay identical to en; everything else that is visibly English
 // defeats the localized UI (S4-W2 style regression gate for batch37).
 const CORE_LANGS = ['zh-CN', 'zh-TW'];
-const CORE_TECH_RE = /^(IPv6|VLAN|MAC|CPU|TCP|WLAN|DUID|TLS|HTTP|API|RA|DHCPv?[0-9]*)$/;
+const CORE_TECH_RE = /^(IPv6|VLAN|MAC|CPU|TCP|WLAN|DUID|IAID|TLS|HTTP|API|RA|DHCPv?[0-9]*)$/;
 const CORE_ALLOW_SAME = new Set(['set.ph.adapter', 'dash.ipv6', 'set.vlan']);
 const coreMissing = [];
 const coreSameAsEn = [];
@@ -565,6 +565,143 @@ if (fieldLabels.length < 10) {
 }
 const unknownFieldLabels = [...new Set(fieldLabels)].filter((k) => !enKeys.has(k)).sort();
 
+// --------------------------------------------------- {N} slot contract (P274)
+// P272/P273 closed the same hole on the NATIVE side twice: a sentence that
+// carries fewer {N}/%s slots than its caller fills silently DROPS the extra
+// values (the fill loop stops when the slots run out), so a tooltip's named
+// parts no longer add up to the total printed beside them. The Web console uses
+// the identical scheme - `t("pm.faults").replace("{0}", ...)` - and this gate
+// checked every OTHER property of those strings (missing, empty, RTL, copied
+// from en, {N} ORDER in the native tables) but never the slots themselves.
+// P264 is the measured instance: `relay_cap_refused` and `rule_cap_refused`
+// were counted into `faults` without slots, so a WAN connection closed by
+// `max_relays` printed a fault line of five zeros. It was found by reading the
+// source, not by this gate.
+//
+// The contract has three parts, all of them checkable statically:
+//   1. every `t("literal")` call that fills `{N}` must fill exactly the indexes
+//      the en template declares - no missing index (dropped value) and no extra
+//      index (a replace() that can never match);
+//   2. every translation must declare the same {N} SET as en, otherwise that
+//      language drops values the English sentence shows;
+//   3. an en template must not repeat an index (the second replace() would be a
+//      no-op on the already-substituted text).
+// A slotted key used as a `data-i18n` MARKUP label is wrong by construction:
+// applyI18n() assigns the raw string, so the literal "{0}" would be painted.
+const SLOT_RE = /\{(\d+)\}/g;
+const slotIndexes = (raw) => {
+  const v = String(raw).trim();
+  const body = (v[0] === '"' || v[0] === "'" || v[0] === '`') ? v.slice(1, -1) : v;
+  return [...body.matchAll(SLOT_RE)].map((m) => Number(m[1]));
+};
+const chainedFills = (code, from) => {
+  const got = [];
+  let i = from;
+  for (;;) {
+    let j = i;
+    for (;;) {
+      while (j < code.length && /\s/.test(code[j])) j++;
+      if (code[j] === '/' && code[j + 1] === '/') { const nl = code.indexOf('\n', j); j = nl < 0 ? code.length : nl + 1; continue; }
+      if (code[j] === '/' && code[j + 1] === '*') { const end = code.indexOf('*/', j + 2); j = end < 0 ? code.length : end + 2; continue; }
+      break;
+    }
+    if (!code.startsWith('.replace(', j)) break;
+    const open = j + '.replace('.length - 1;
+    let close = -1;
+    try { close = skipBalanced(code, open); } catch (e) { break; }
+    const arg = code.slice(open + 1, close - 1);
+    const m = arg.match(/^\s*"\{(\d+)\}"\s*,/);
+    if (!m) break;
+    got.push(Number(m[1]));
+    i = close;
+  }
+  return got;
+};
+
+const slotProblems = [];
+{
+  const enSlotKeys = [];
+  const enSlots = new Map();
+  for (const [key, raw] of enValues) {
+    const idx = slotIndexes(raw);
+    if (idx.length === 0) continue;
+    enSlotKeys.push(key);
+    enSlots.set(key, idx);
+    const seen = new Map();
+    for (const n of idx) seen.set(n, (seen.get(n) || 0) + 1);
+    const dup = [...seen].filter(([, c]) => c > 1);
+    if (dup.length > 0) {
+      slotProblems.push(`en:${key} repeats placeholder index ${dup.map(([n, c]) => `{${n}} x${c}`).join(', ')} - the second replace() can never match`);
+    }
+  }
+  // Refuse to report OK on an empty set: the extractor breaking is the same
+  // "vacuous truth" trap this gate has hit for the markup and server-token
+  // scanners (batch168).
+  if (enSlotKeys.length === 0) {
+    fail('parsed 0 {N} template(s) from the en table - the slot extractor is broken, refusing to report OK');
+  }
+
+  // (2) translations must declare the same slot SET as en. Compare SETS, not
+  // sequences: a translation may reorder the words around a placeholder but
+  // may not drop or invent one. A language that simply lacks the key is a
+  // missing-key problem handled above; do not report it twice.
+  const translatedSlotRows = [];
+  for (const [lang, values] of valuesByLang) {
+    if (lang === 'en') continue;
+    for (const key of enSlotKeys) {
+      if (!values.has(key)) continue;
+      const want = [...new Set(enSlots.get(key))].sort((a, b) => a - b);
+      const have = [...new Set(slotIndexes(values.get(key)))].sort((a, b) => a - b);
+      translatedSlotRows.push(1);
+      if (want.join(',') !== have.join(',')) {
+        slotProblems.push(`${lang}:${key} declares slots [${have.join(',')}] but en declares [${want.join(',')}] - that language drops or invents a value`);
+      }
+    }
+  }
+  if (translatedSlotRows.length === 0) {
+    fail('compared 0 translated {N} entries - the translation scan is broken, refusing to report OK');
+  }
+
+  // (3) a slotted key must not be used as a static markup label.
+  for (const m of html.matchAll(/\bdata-i18n(?:-title|-ph|-aria)?\s*=\s*"([^"]+)"/g)) {
+    if (enSlots.has(m[1])) {
+      slotProblems.push(`www/index.html: ${m[1]} is used as a data-i18n* markup label but it is a {N} template - applyI18n() paints the raw "{0}"`);
+    }
+  }
+
+  // (1) call sites. Only STATIC keys are readable; a computed key
+  // (`t(enabled ? "a" : "b")`, `t(key)`) cannot be resolved here and is counted
+  // instead of silently skipped.
+  const codeStart = bodyClose;
+  const code = script.slice(codeStart);
+  let dynamicCallSites = 0;
+  let staticCallSites = 0;
+  for (const m of code.matchAll(/\bt\s*\(\s*("(?:[^"\\]|\\.)*")\s*\)/g)) {
+    staticCallSites++;
+    const key = m[1].slice(1, -1);
+    const want = enSlots.get(key);
+    if (!want) continue;
+    const filled = chainedFills(code, m.index + m[0].length);
+    const wantSorted = [...want].sort((a, b) => a - b).join(',');
+    const haveSorted = [...new Set(filled)].sort((a, b) => a - b).join(',');
+    const line = code.slice(0, m.index).split('\n').length;
+    if (filled.length === 0) {
+      slotProblems.push(`www/index.html:${line}: t("${key}") fills no {N} slot but the template declares [${wantSorted}] - the placeholders ship as literal text`);
+    } else if (haveSorted !== wantSorted) {
+      slotProblems.push(`www/index.html:${line}: t("${key}") fills [${haveSorted || 'none'}] but the template declares [${wantSorted}]`);
+    }
+  }
+  for (const m of code.matchAll(/\bt\s*\(/g)) {
+    if (!/^\s*"/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 8))) dynamicCallSites++;
+  }
+  if (staticCallSites === 0) {
+    fail('parsed 0 static t("...") call sites - the call-site scanner is broken, refusing to report OK');
+  }
+  if (dynamicCallSites > 0) {
+    console.log(`${NAME}: ${dynamicCallSites} t() call(s) use a computed key and cannot be checked statically (${staticCallSites} static)`);
+  }
+}
+
 // ------------------------------------------------------------ allowlist stale
 const liveMissing = new Set(missingPairs);
 const liveExtra = new Set(extraPairs);
@@ -658,6 +795,10 @@ if (err401.length) {
   for (const e of err401) failLines.push(`  ${e}`);
 }
 
+if (slotProblems.length) {
+  failLines.push('{N} slot contract (see the P274 block above):');
+  for (const p of slotProblems) failLines.push(`  ${p}`);
+}
 if (failLines.length) {
   console.error(`FAIL ${NAME}:`);
   for (const l of failLines) console.error(`  ${l}`);

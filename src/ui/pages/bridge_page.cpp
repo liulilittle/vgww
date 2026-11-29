@@ -145,7 +145,13 @@ namespace vgww {
                 // device, whose traffic then floods. Surface it instead of
                 // letting the operator wonder why one host keeps broadcasting.
                 if (hint_ != nullptr) {
-                    if (snapshot.bridge_mac_evictions > 0) {
+                    // P210: forward-failure losses outrank the table-full hint:
+                    // a full table is a capacity condition, but a frame that
+                    // was decided and then could not be sent is actual loss.
+                    if (snapshot.bridge_dropped_frames > 0) {
+                        hint_->SetText(i18n.T(Str::BridgeDroppedFrames));
+                        hint_->SetColor(ColorToken::Warning);
+                    } else if (snapshot.bridge_mac_evictions > 0) {
                         hint_->SetText(i18n.T(Str::BridgeMacTableFull));
                         hint_->SetColor(ColorToken::Warning);
                     } else {

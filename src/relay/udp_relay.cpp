@@ -41,18 +41,27 @@ namespace vgww {
             }
         }
 
+        void UdpRelay::NoteSendFailure() noexcept {
+            if (nullptr != owner_table_) {
+                owner_table_->AddSendFailure();
+            }
+        }
+
         void UdpRelay::SendToRemote(const uint8_t* payload, size_t len) {
-            Touch(Clock::now());
-            // Synchronous send: the caller's buffer is a borrow of a data
+            Touch(Clock::now());            // Synchronous send: the caller's buffer is a borrow of a data
             // plane pool block with a lifetime SHORTER than any async
             // completion, so async_send would have read already-recycled
             // memory (use-after-free). A synchronous send copies into the
             // kernel immediately and returns; UDP loss on error is by design.
             if (!socket_.is_open()) {
+                NoteSendFailure();
                 return;
             }
             std::error_code ignored;
             socket_.send(asio::buffer(payload, len), 0, ignored);
+            if (ignored) {
+                NoteSendFailure();
+            }
         }
 
         void UdpRelay::ArmReceive() {
@@ -173,6 +182,7 @@ namespace vgww {
             }
             flows_.emplace(key, relay);
             LinkFront(*relay);
+            relay->owner_table_ = this;  // owner-thread-only write (GetOrCreate)
             relay->ArmReceive();
             return relay;
         }

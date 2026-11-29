@@ -128,7 +128,12 @@ namespace vgww {
                 return handler_errors_.load(std::memory_order_relaxed);
             }
 
-            // Receive buffer sizing is a memory/coverage trade-off:
+            /// P213: datagrams NOT sent because the upstream socket was closed
+            /// (an eviction/teardown race) or the kernel refused the send. UDP
+            /// loss is normal, but a whole flow silently dying (socket gone)
+            /// previously looked exactly like an idle flow. Accounted on the
+            /// owning table so the reader never walks `flows_`.
+            void NoteSendFailure() noexcept;            // Receive buffer sizing is a memory/coverage trade-off:
             // 8 KiB covers the datagrams real clients expect intact
             // (EDNS0 4096, DNSSEC, TFTP large blocks) at +6 KiB per flow.
             // Sizes above this get silently truncated by the kernel read; a
@@ -156,6 +161,10 @@ namespace vgww {
             UdpRelay* lru_prev_ = nullptr;
             UdpRelay* lru_next_ = nullptr;
             std::atomic<uint64_t> handler_errors_{0};
+            /// P213: see SendFailures(). Set by the owning table so a send
+            /// failure is accounted on the table (readable cross-thread
+            /// without walking `flows_`).
+            UdpFlowTable* owner_table_ = nullptr;
         };
 
         /// Per-worker flow table (owner thread only).
@@ -184,6 +193,16 @@ namespace vgww {
             /// aborts an in-flight UDP conversation (its socket is closed), so
             /// the peer sees the flow die - previously with no counter.
             uint64_t Evictions() const noexcept { return evictions_; }
+            /// P213: datagrams dropped because a relay's send could not go out
+            /// (socket closed mid-flow, or kernel refusal). Maintained by the
+            /// owner thread on every relay it owns; read without walking the
+            /// map (a web-thread reader must not touch `flows_`).
+            uint64_t SendFailures() const noexcept {
+                return send_failures_;
+            }
+            /// Owner-thread accounting: called when one of this table's relays
+            /// fails a send.
+            void AddSendFailure() noexcept { ++send_failures_; }
 
         private:
             void LinkFront(UdpRelay& relay) noexcept;
@@ -191,6 +210,8 @@ namespace vgww {
 
             size_t capacity_;
             uint64_t evictions_ = 0;
+            /// P213: send failures across this table's relays (owner thread).
+            std::atomic<uint64_t> send_failures_{0};
             Clock::duration idle_timeout_;
             UdpRelay* lru_head_ = nullptr;  ///< most recently active
             UdpRelay* lru_tail_ = nullptr;  ///< least recently active

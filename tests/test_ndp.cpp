@@ -16,9 +16,13 @@
 
 #include "proto/ndp.h"
 #include "net/checksum.h"
+#include "core/config.h"
+#include "core/limits.h"
 
 #include <array>
 #include <cstdio>
+#include <fstream>
+#include <string>
 #include <vector>
 
 namespace vgww {
@@ -433,6 +437,152 @@ namespace vgww {
         std::fprintf(stderr, "ndp echo reply: short-body guard passed\n");
         return 0;
     }
+
+    // -----------------------------------------------------------------------
+    // P260: the RDNSS budget was a bare `3` in FOUR independent places
+    //   config.cpp  parse   (ipv6.dns array cap)
+    //   config.cpp  validate(ValidateConfig)
+    //   ndp.cpp     build   (RA clamp)
+    //   ndp.h       doc     ("max 3")
+    // so the loader and the frame builder could disagree: a list the config
+    // ACCEPTS but the builder CLAMPS is a resolver the operator configured and
+    // the client never learns about, with no error anywhere. The constant is
+    // now single-sourced (core::limits::kMaxRdnssServers).
+    //
+    // These cases pin the CONTRACT between the two layers rather than the
+    // literal value: the builder must emit exactly as many servers as the
+    // validator accepts, and one more must be refused - so raising the
+    // constant moves both sides together.
+    static int TestP260RdnssBudgetIsSingleSourced() {
+        using vgww::core::limits::kMaxRdnssServers;
+        // The budget is a frame-size choice, not a protocol field width; keep
+        // it sane so a typo cannot silently allow a huge option. This is a
+        // COMPILE-TIME property, so assert it as one - a runtime CHECK on a
+        // constant is C4127 ("conditional expression is constant") and the
+        // build is warning-free.
+        static_assert(kMaxRdnssServers >= 1,
+                      "an RDNSS budget of 0 would disable the option entirely");
+        static_assert(kMaxRdnssServers <= 8,
+                      "the RDNSS budget must stay within one RA frame");
+
+        // Build an RA with EXACTLY the accepted maximum: every configured
+        // server must reach the wire (option length = 1 + 2*n 8-byte units).
+        const net::WireMac gw_mac3{{0x02, 0, 0, 0, 0, 0x01}};
+        uint8_t ll_addr3[16] = {0xFE, 0x80};
+        uint8_t prefix3[16] = {0xFD, 0x00};
+        std::vector<std::array<uint8_t, 16>> max_dns;
+        for (size_t i = 0; i < kMaxRdnssServers; ++i) {
+            std::array<uint8_t, 16> a{};
+            a[0] = 0xFD;
+            a[15] = static_cast<uint8_t>(0x10 + i);
+            max_dns.push_back(a);
+        }
+        std::vector<uint8_t> ra_max;
+        proto::BuildRouterAdvertisementFrame(gw_mac3, ll_addr3, prefix3, 64,
+                                            1800, false, false, 0, max_dns,
+                                            ra_max);
+        // Layout: RA header(16) + prefix(32) = 48; no MTU option here.
+        const uint8_t* icmpm = ra_max.data() + net::kEthernetHeaderLen + 40;
+        const uint8_t* rdnssm = icmpm + 48;
+        CHECK(rdnssm[0] == 25);
+        CHECK(rdnssm[1] == 1 + 2 * kMaxRdnssServers);
+        // The LAST accepted server must be present, byte for byte.
+        const std::array<uint8_t, 16>& last = max_dns[kMaxRdnssServers - 1];
+        CHECK(0 == std::memcmp(rdnssm + 8 + (kMaxRdnssServers - 1) * 16,
+                               last.data(), 16));
+
+        // One MORE than the budget must be clamped to the same length - the
+        // builder may not exceed what the validator would accept.
+        std::vector<std::array<uint8_t, 16>> over = max_dns;
+        std::array<uint8_t, 16> extra{};
+        extra[0] = 0xFD;
+        extra[15] = 0xEE;
+        over.push_back(extra);
+        std::vector<uint8_t> ra_over;
+        proto::BuildRouterAdvertisementFrame(gw_mac3, ll_addr3, prefix3, 64,
+                                            1800, false, false, 0, over,
+                                            ra_over);
+        CHECK(ra_over.size() == ra_max.size());
+        const uint8_t* rdnss_over =
+            ra_over.data() + net::kEthernetHeaderLen + 40 + 48;
+        CHECK(rdnss_over[0] == 25);
+        CHECK(rdnss_over[1] == 1 + 2 * kMaxRdnssServers);
+        // The clamped tail must be the LAST accepted server, not the extra one.
+        CHECK(0 == std::memcmp(rdnss_over + 8 + (kMaxRdnssServers - 1) * 16,
+                               last.data(), 16));
+
+        // The validator must accept exactly kMaxRdnssServers and reject one
+        // more, so "accepted by the loader" and "emitted by the builder" are
+        // the SAME set. Without this the two could drift apart again.
+        core::Config cfg;
+        cfg.adapter = "test";
+        // ValidateConfig checks the WHOLE document, so a minimal but complete
+        // gateway is required - otherwise the probe fails on an unrelated
+        // field and the case proves nothing about the RDNSS budget. The
+        // addresses go through the real parser so the byte order matches what
+        // the loader produces.
+        bool ip_ok = false;
+        cfg.gateway.ipv4 = core::ParseIpv4("10.0.0.1", ip_ok);
+        CHECK(ip_ok);
+        cfg.gateway.mask = core::ParseIpv4("255.255.255.0", ip_ok);
+        CHECK(ip_ok);
+        cfg.gateway.mac = {{0x02, 0, 0, 0, 0, 0x01}};
+        cfg.ipv6.enabled = true;
+        // ipv6.enabled requires a ULA prefix (the loader's own rule), so the
+        // probe must supply one or it fails on an unrelated field.
+        CHECK(core::ParseIpv6("fd00::", cfg.ipv6.ula_prefix));
+        cfg.ipv6.dns = max_dns;
+        std::string err;
+        CHECK(core::ValidateConfig(cfg, err));
+        if (!err.empty()) {
+            std::fprintf(stderr, "unexpected validation error: %s\n",
+                         err.c_str());
+        }
+        cfg.ipv6.dns.push_back(extra);
+        err.clear();
+        CHECK(!core::ValidateConfig(cfg, err));
+        CHECK(err.find("ipv6.dns") != std::string::npos);
+
+        // The PARSE path applies the same budget with a DIAGNOSTIC message
+        // ("...at most N IPv6 addresses"), while ValidateConfig uses the
+        // generic "...too many entries". LoadFromFile runs BOTH, so asserting
+        // only "rejected" cannot tell which layer refused - measured: with the
+        // parse-time cap mutated away the case still passed, because the
+        // validator caught it. Assert the MESSAGE so each layer is pinned.
+        {
+            const std::string path = "p260_rdnss_parse_probe.json";
+            auto write_cfg = [&](size_t n) {
+                std::ofstream o(path, std::ios::binary);
+                o << "{\"mode\":\"bypass\",\"adapter\":\"t\","
+                     "\"gateway\":{\"ipv4\":\"10.0.0.1\","
+                     "\"mask\":\"255.255.255.0\","
+                     "\"mac\":\"02:00:00:00:00:01\"},"
+                     "\"ipv6\":{\"enabled\":false,\"ra_lifetime_s\":1800,"
+                     "\"prefix_len\":64,\"ula_prefix\":\"fd00::\",\"dns\":[";
+                for (size_t i = 0; i < n; ++i) {
+                    if (i) o << ",";
+                    o << "\"fd00::" << (i + 1) << "\"";
+                }
+                o << "]}}";
+            };
+            std::string perr;
+            write_cfg(kMaxRdnssServers);
+            auto at_max = core::Config::LoadFromFile(path, perr);
+            CHECK(at_max.has_value());
+            if (at_max) CHECK(at_max->ipv6.dns.size() == kMaxRdnssServers);
+
+            perr.clear();
+            write_cfg(kMaxRdnssServers + 1);
+            auto over_parse = core::Config::LoadFromFile(path, perr);
+            CHECK(!over_parse.has_value());
+            CHECK(perr.find("ipv6.dns") != std::string::npos);
+            // The parse-time wording, which ValidateConfig does not produce.
+            CHECK(perr.find("IPv6 addresses") != std::string::npos);
+            std::remove(path.c_str());
+        }
+        std::fprintf(stderr, "P260 rdnss budget single-sourced: passed\n");
+        return 0;
+    }
 }  // namespace vgww
 
 int main() {
@@ -446,6 +596,9 @@ int main() {
         return 1;
     }
     if (0 != vgww::TestEchoReplyV6RejectsShortIcmpBody()) {
+        return 1;
+    }
+    if (0 != vgww::TestP260RdnssBudgetIsSingleSourced()) {
         return 1;
     }
     return vgww::RunTests();

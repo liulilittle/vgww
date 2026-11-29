@@ -122,6 +122,8 @@ namespace vgww {
             /// Decimal text within [lo, hi]; an empty field reads as 0 (the
             /// range check then decides, e.g. web.port 0 is rejected by
             /// core::ValidateConfig with its specific message).
+            // config.cpp:108 - the loader's own management-port floor.
+            constexpr uint32_t kMinWebPortSetting = 1024;
             bool ParseUint(const std::wstring& text, uint32_t lo, uint32_t hi,
                            uint32_t& out) {
                 if (text.empty()) {
@@ -198,6 +200,10 @@ namespace vgww {
                 std::wstring bridge_up;
                 std::wstring bridge_down;
                 std::wstring bridge_table_size;
+                // P238: the portmap budget knobs.
+                std::wstring pm_max_relays;
+                std::wstring pm_max_relays_per_rule;
+                std::wstring pm_idle_timeout_s;
                 /// batch20: "auto" or a 25-step percent string (100..500).
                 std::wstring ui_scale = L"auto";
                 /// batch22 A1: "dark" (default) / "light" / "auto".
@@ -210,6 +216,14 @@ namespace vgww {
                 /// "performance" section names it explicitly, so it is now an
                 /// editable row with a plain-language hint.
                 std::wstring perf_dial_timeout_ms;
+                /// P237: the remaining performance knobs. They are validated
+                /// against the same model ranges ValidateConfig enforces, so a
+                /// value the operator cannot save locally never reaches disk.
+                std::wstring perf_rx_batch;
+                std::wstring perf_udp_flow_cap;
+                std::wstring perf_ring_capacity;
+                std::wstring perf_rx_poll_ms;
+                bool perf_rx_flush_eager = true;
                 /// batch22 A8-2: the NEW Web token typed by the operator (empty
                 /// means "keep the current one") plus the explicit-clear flag.
                 std::wstring web_token;
@@ -254,6 +268,10 @@ namespace vgww {
                 draft.bridge_up = Widen(view.bridge_up);
                 draft.bridge_down = Widen(view.bridge_down);
                 draft.bridge_table_size = std::to_wstring(view.bridge_table_size);
+                draft.pm_max_relays = std::to_wstring(view.pm_max_relays);
+                draft.pm_max_relays_per_rule =
+                    std::to_wstring(view.pm_max_relays_per_rule);
+                draft.pm_idle_timeout_s = std::to_wstring(view.pm_idle_timeout_s);
                 draft.ui_scale =
                     Widen(view.ui_scale.empty() ? "auto" : view.ui_scale);
                 draft.theme = Widen(view.theme.empty() ? "dark" : view.theme);
@@ -261,6 +279,12 @@ namespace vgww {
                 draft.perf_max_conns = std::to_wstring(view.perf_max_conns);
                 draft.perf_dial_timeout_ms =
                     std::to_wstring(view.perf_dial_timeout_ms);
+                draft.perf_rx_batch = std::to_wstring(view.perf_rx_batch);
+                draft.perf_udp_flow_cap = std::to_wstring(view.perf_udp_flow_cap);
+                draft.perf_ring_capacity =
+                    std::to_wstring(view.perf_ring_capacity);
+                draft.perf_rx_poll_ms = std::to_wstring(view.perf_rx_poll_ms);
+                draft.perf_rx_flush_eager = view.perf_rx_flush_eager;
                 draft.web_enabled = view.web_enabled;
                 return draft;
             }
@@ -309,6 +333,11 @@ namespace vgww {
                     err = i18n.T(Str::ErrSettingsNumber);
                     return false;
                 }
+                // config.cpp:414 - 0 makes leases expire instantly.
+                if (hours_value < 1) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
                 out.dhcp.lease_seconds = hours_value * 3600u;
                 out.dhcp.dns.clear();
                 for (const std::string& entry : SplitList(Narrow(dhcp_dns))) {
@@ -333,10 +362,20 @@ namespace vgww {
                     err = i18n.T(Str::ErrSettingsNumber);
                     return false;
                 }
+                // config.cpp:592/1518 - the SLAAC interface ID needs 1..64.
+                if (prefix_value < 1 || prefix_value > 64u) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
                 out.ipv6.prefix_len = static_cast<uint8_t>(prefix_value);
                 uint32_t ra_value = 0;
                 if (!ParseUint(ipv6_ra_lifetime, 0, 65535, ra_value)) {
                     err = i18n.T(Str::ErrSettingsNumber);
+                    return false;
+                }
+                // config.cpp:606/1524 - a zero RA lifetime stops advertising.
+                if (ra_value < 1) {
+                    err = i18n.T(Str::ErrSettingsRange);
                     return false;
                 }
                 out.ipv6.ra_lifetime_s = ra_value;
@@ -351,6 +390,14 @@ namespace vgww {
                     out.ipv6.dns.push_back(addr);
                 }
 
+                // P267: config.cpp:1297-1301 refuses "DHCPv6 on while IPv6 is
+                // off" and names no field, so the dialog has to catch it here.
+                // Both are checkboxes, so the per-field range checks above never
+                // see the pair; this is the only place it can be decided.
+                if (dhcp6_enabled && !ipv6_enabled) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
                 out.ipv6.dhcpv6.enabled = dhcp6_enabled;
                 std::array<uint8_t, 16> pool6_start_value{};
                 std::array<uint8_t, 16> pool6_end_value{};
@@ -373,11 +420,23 @@ namespace vgww {
                     err = i18n.T(Str::ErrSettingsNumber);
                     return false;
                 }
+                // config.cpp:843/1496 - privileged/ephemeral ports rejected.
+                if (port_value < kMinWebPortSetting) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
                 out.web.port = static_cast<uint16_t>(port_value);
 
                 uint32_t vlan_value = 0;
-                if (!ParseUint(vlan_id, 0, 4095, vlan_value)) {
+                if (!ParseUint(vlan_id, 0, 65535, vlan_value)) {
                     err = i18n.T(Str::ErrSettingsNumber);
+                    return false;
+                }
+                // config.cpp:111 - 4095 is the reserved 802.1Q codepoint; 0
+                // stays legal ("untagged" = feature off).
+                constexpr uint32_t vlan_max_setting = 4094;
+                if (vlan_value > vlan_max_setting) {
+                    err = i18n.T(Str::ErrSettingsRange);
                     return false;
                 }
                 out.vlan.id = static_cast<uint16_t>(vlan_value);
@@ -385,12 +444,57 @@ namespace vgww {
                 out.bridge.enabled = bridge_enabled;
                 out.bridge.upstream = Narrow(bridge_up);
                 out.bridge.downstream = Narrow(bridge_down);
+                // config.cpp:1468-1480: an ENABLED bridge needs two distinct
+                // named ports. The Web form refuses the pair (firstBadSettingField);
+                // the draft must too, or it posts a config ValidateConfig rejects
+                // wholesale with a message naming no field.
+                if (bridge_enabled && (out.bridge.upstream.empty() ||
+                                       out.bridge.downstream.empty())) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                if (bridge_enabled && out.bridge.upstream ==
+                                          out.bridge.downstream) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
                 uint32_t table_value = 0;
                 if (!ParseUint(bridge_table_size, 0, 65536, table_value)) {
                     err = i18n.T(Str::ErrSettingsNumber);
                     return false;
                 }
+                // config.cpp:1481 - a zero table size cannot bind any MAC.
+                if (table_value < 1) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
                 out.bridge.mac_table_size = table_value;
+                uint32_t pm_max_value = 0;
+                if (!ParseUint(pm_max_relays, 1, 1048576u, pm_max_value)) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.portmap.max_relays = pm_max_value;
+                uint32_t pm_per_rule_value = 0;
+                if (!ParseUint(pm_max_relays_per_rule, 1, 1048576u,
+                              pm_per_rule_value)) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                // config.cpp:1451-1455: a per-rule budget above the global cap
+                // is refused by the loader and names no field.
+                if (pm_per_rule_value > pm_max_value) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.portmap.max_relays_per_rule = pm_per_rule_value;
+                uint32_t pm_idle_value = 0;
+                if (!ParseUint(pm_idle_timeout_s, 0, 315360000u,
+                              pm_idle_value)) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.portmap.idle_timeout_s = pm_idle_value;
 
                 // batch20: the UI scale is an ASCII token ("auto"/"100".."500");
                 // an unexpected value falls back to auto (ValidateConfig also
@@ -468,6 +572,56 @@ namespace vgww {
                     return false;
                 }
                 out.perf.dial_timeout_ms = perf_dial_value;
+                // P237: same contract as the three above - refuse a value the
+                // loader would reject wholesale, with the range-specific key.
+                uint32_t rx_batch_value = 0;
+                if (!parse_u32(perf_rx_batch, rx_batch_value)) {
+                    err = i18n.T(Str::ErrSettingsNumber);
+                    return false;
+                }
+                if (rx_batch_value < 1 || rx_batch_value > 4096u) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.perf.rx_batch = rx_batch_value;
+                uint32_t flow_cap_value = 0;
+                if (!parse_u32(perf_udp_flow_cap, flow_cap_value)) {
+                    err = i18n.T(Str::ErrSettingsNumber);
+                    return false;
+                }
+                if (flow_cap_value < 1 || flow_cap_value > 65536u) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.perf.udp_flow_cap = flow_cap_value;
+                uint32_t ring_value = 0;
+                if (!parse_u32(perf_ring_capacity, ring_value)) {
+                    err = i18n.T(Str::ErrSettingsNumber);
+                    return false;
+                }
+                if (ring_value < 1 || ring_value > 1048576u) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.perf.ring_capacity = ring_value;
+                // config.cpp:1422: a full read batch must fit the ring -
+                // otherwise the producer can never drain it and the cap is
+                // invisible. Blame the smaller box (the one to raise).
+                if (rx_batch_value > ring_value) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                uint32_t poll_value = 0;
+                if (!parse_u32(perf_rx_poll_ms, poll_value)) {
+                    err = i18n.T(Str::ErrSettingsNumber);
+                    return false;
+                }
+                if (poll_value < 1 || poll_value > 200u) {
+                    err = i18n.T(Str::ErrSettingsRange);
+                    return false;
+                }
+                out.perf.rx_poll_ms = poll_value;
+                out.perf.rx_flush_eager = perf_rx_flush_eager;
                 // batch22 A8-2: token policy. `out` is seeded from the on-disk
                 // file, so:
                 //   explicit clear  -> "" (the operator confirmed it);
@@ -521,11 +675,19 @@ namespace vgww {
                        bridge_up == other.bridge_up &&
                        bridge_down == other.bridge_down &&
                        bridge_table_size == other.bridge_table_size &&
+                pm_max_relays == other.pm_max_relays &&
+                pm_max_relays_per_rule == other.pm_max_relays_per_rule &&
+                pm_idle_timeout_s == other.pm_idle_timeout_s &&
                        ui_scale == other.ui_scale &&
                        theme == other.theme &&
                        perf_workers == other.perf_workers &&
                        perf_max_conns == other.perf_max_conns &&
                        perf_dial_timeout_ms == other.perf_dial_timeout_ms &&
+                perf_rx_batch == other.perf_rx_batch &&
+                perf_udp_flow_cap == other.perf_udp_flow_cap &&
+                perf_ring_capacity == other.perf_ring_capacity &&
+                perf_rx_poll_ms == other.perf_rx_poll_ms &&
+                perf_rx_flush_eager == other.perf_rx_flush_eager &&
                        web_token == other.web_token &&
                        web_token_clear == other.web_token_clear &&
                        web_enabled == other.web_enabled;
@@ -594,6 +756,13 @@ namespace vgww {
                 TextInputElement* perf_max_conns_ = nullptr;
                 /// batch28: upstream dial timeout (ms).
                 TextInputElement* perf_dial_timeout_ = nullptr;
+                /// P237: the remaining performance knobs (rx batch / UDP flow
+                /// cap / ring capacity / RX poll) plus the eager-flush switch.
+                TextInputElement* perf_rx_batch_ = nullptr;
+                TextInputElement* perf_udp_flow_cap_ = nullptr;
+                TextInputElement* perf_ring_capacity_ = nullptr;
+                TextInputElement* perf_rx_poll_ms_ = nullptr;
+                Checkbox* perf_flush_eager_ = nullptr;
                 /// batch20: while the config is "auto", the select displays the
                 /// effective percent; these track that so ReadDraft reports
                 /// "auto" (not a false fixed value / false dirty) until the
@@ -653,6 +822,9 @@ namespace vgww {
                 TextInputElement* bridge_up_ = nullptr;
                 TextInputElement* bridge_down_ = nullptr;
                 TextInputElement* bridge_table_size_ = nullptr;
+                TextInputElement* pm_max_relays_ = nullptr;
+                TextInputElement* pm_max_relays_per_rule_ = nullptr;
+                TextInputElement* pm_idle_timeout_s_ = nullptr;
                 SettingsDraft applied_;
                 /// P147 P2-7: `Save()` adopts the submitted draft as `applied_`
                 /// the moment the command is QUEUED, but the real save+apply is
@@ -1156,6 +1328,24 @@ namespace vgww {
                 perf_dial_timeout_ = add_text(*perf, Str::FormDialTimeout,
                                               "settings.perf_dial_timeout",
                                               Str::SettingsHintDialTimeout);
+                // P237: the same knobs the Web form now exposes, so the two
+                // surfaces offer one set of controls and neither needs a
+                // hand-edited vgww.json.
+                perf_rx_batch_ = add_text(*perf, Str::FormRxBatches,
+                                          "settings.perf_rx_batch",
+                                          Str::SettingsHintRxBatches);
+                perf_udp_flow_cap_ = add_text(*perf, Str::FormFlowCap,
+                                             "settings.perf_udp_flow_cap",
+                                             Str::SettingsHintFlowCap);
+                perf_ring_capacity_ = add_text(*perf, Str::FormRingCapacity,
+                                              "settings.perf_ring_capacity",
+                                              Str::SettingsHintRingCapacity);
+                perf_rx_poll_ms_ = add_text(*perf, Str::FormRxPollMs,
+                                           "settings.perf_rx_poll_ms",
+                                           Str::SettingsHintRxPollMs);
+                perf_flush_eager_ = add_check(*perf, Str::FormFlushEager,
+                                              "settings.perf_flush_eager",
+                                              Str::SettingsHintFlushEager);
 
                 StackPanel* bridge = add_group(*adv, Str::FormGroupBridge, "settings.group.bridge");
                 bridge_enabled_ =
@@ -1172,6 +1362,20 @@ namespace vgww {
                     add_text(*bridge, Str::FormBridgeTable,
                              "settings.bridge_table_size",
                              Str::SettingsHintBridgeTable);
+            // P238: the portmap budget knobs, on the same page as the
+            // WebUI so neither surface needs a hand-edited JSON.
+            pm_max_relays_ =
+                add_text(*bridge, Str::FormPmMaxRelays,
+                          "settings.pm_max_relays",
+                          Str::SettingsHintPmMaxRelays);
+            pm_max_relays_per_rule_ =
+                add_text(*bridge, Str::FormPmMaxRelaysPerRule,
+                          "settings.pm_max_relays_per_rule",
+                          Str::SettingsHintPmMaxRelaysPerRule);
+            pm_idle_timeout_s_ =
+                add_text(*bridge, Str::FormPmIdleTimeout,
+                          "settings.pm_idle_timeout_s",
+                          Str::SettingsHintPmIdleTimeout);
 
                 // batch20: the UI group (DPI / UI scale). 17 absolute percents
                 // (25-step). "auto" is not a separate option: it is shown as
@@ -1263,6 +1467,12 @@ namespace vgww {
                 draft.perf_workers = value(perf_workers_);
                 draft.perf_max_conns = value(perf_max_conns_);
                 draft.perf_dial_timeout_ms = value(perf_dial_timeout_);
+                draft.perf_rx_batch = value(perf_rx_batch_);
+                draft.perf_udp_flow_cap = value(perf_udp_flow_cap_);
+                draft.perf_ring_capacity = value(perf_ring_capacity_);
+                draft.perf_rx_poll_ms = value(perf_rx_poll_ms_);
+                draft.perf_rx_flush_eager =
+                    perf_flush_eager_ != nullptr && perf_flush_eager_->checked;
                 // batch22 A8-2: the write-only token field + the clear flag
                 // (never the current secret - it is not in the snapshot).
                 {
@@ -1297,6 +1507,9 @@ namespace vgww {
                 draft.bridge_up = value(bridge_up_);
                 draft.bridge_down = value(bridge_down_);
                 draft.bridge_table_size = value(bridge_table_size_);
+                draft.pm_max_relays = value(pm_max_relays_);
+                draft.pm_max_relays_per_rule = value(pm_max_relays_per_rule_);
+                draft.pm_idle_timeout_s = value(pm_idle_timeout_s_);
                 return draft;
             }
 
@@ -1321,6 +1534,21 @@ namespace vgww {
                 }
                 if (perf_dial_timeout_ != nullptr) {
                     perf_dial_timeout_->SetValue(draft.perf_dial_timeout_ms);
+                }
+                if (perf_rx_batch_ != nullptr) {
+                    perf_rx_batch_->SetValue(draft.perf_rx_batch);
+                }
+                if (perf_udp_flow_cap_ != nullptr) {
+                    perf_udp_flow_cap_->SetValue(draft.perf_udp_flow_cap);
+                }
+                if (perf_ring_capacity_ != nullptr) {
+                    perf_ring_capacity_->SetValue(draft.perf_ring_capacity);
+                }
+                if (perf_rx_poll_ms_ != nullptr) {
+                    perf_rx_poll_ms_->SetValue(draft.perf_rx_poll_ms);
+                }
+                if (perf_flush_eager_ != nullptr) {
+                    perf_flush_eager_->checked = draft.perf_rx_flush_eager;
                 }
                 if (web_enabled_ != nullptr) {
                     web_enabled_->checked = draft.web_enabled;
@@ -1366,6 +1594,9 @@ namespace vgww {
                 set(bridge_up_, draft.bridge_up);
                 set(bridge_down_, draft.bridge_down);
                 set(bridge_table_size_, draft.bridge_table_size);
+                set(pm_max_relays_, draft.pm_max_relays);
+                set(pm_max_relays_per_rule_, draft.pm_max_relays_per_rule);
+                set(pm_idle_timeout_s_, draft.pm_idle_timeout_s);
                 // batch25a: derive the plain-language preset from the saved
                 // configuration (automatic == main + DHCP). This never changes
                 // any field by itself; it only reflects the current mode.

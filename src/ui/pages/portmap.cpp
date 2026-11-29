@@ -324,10 +324,17 @@ namespace vgww {
                         // silently stop forwarding. The relay's own swallowed
                         // failures are summed here so "no traffic" is never
                         // indistinguishable from "traffic was dropped".
+                        // P209: and neither is a capacity refusal - a WAN
+                        // connection accepted by the listener then closed
+                        // because `max_relays` (global) or
+                        // `max_relays_per_rule` was reached. Without these two
+                        // numbers an external user being silently closed looks
+                        // exactly like a rule that forwards fine.
                         const uint64_t faults =
                             st.accept_errors + st.handler_errors +
                             st.loop_errors + st.rearm_errors +
-                            st.escaped_handler_errors;
+                            st.escaped_handler_errors +
+                            st.relay_cap_refused + st.rule_cap_refused;
                         if (faults > 0) {
                             busy_line += L"\n";
                             busy_line += i18n.Format(
@@ -336,25 +343,75 @@ namespace vgww {
                                  std::to_wstring(st.handler_errors),
                                  std::to_wstring(st.loop_errors),
                                  std::to_wstring(st.rearm_errors),
-                                 std::to_wstring(st.escaped_handler_errors)});
+                                 std::to_wstring(st.escaped_handler_errors),
+                                 std::to_wstring(st.relay_cap_refused),
+                                 std::to_wstring(st.rule_cap_refused)});
                         }
                         status_->SetText(busy_line);
                         status_->SetColor(ColorToken::Warning);
-                    } else if (!snapshot.portmaps.empty()) {
-                        // batch333: format the template through I18n::Format
-                        // instead of hand-replacing two literal "%s" tokens
-                        // positionally. The old loop silently dropped the
-                        // dial-failure count when the template carried only
-                        // one token and swapped the two numbers when a
-                        // translation reordered them; the indexed template
-                        // "{0}"/"{1}" is checked for order by the i18n gate
-                        // across every language.
-                        status_->SetText(i18n.Format(Str::PortmapLiveSummary,
-                                                     {std::to_wstring(st.accepted),
-                                                      std::to_wstring(st.dial_failed)}));
-                        status_->SetColor(ColorToken::TextDim);
                     } else {
-                        status_->SetText(std::wstring());
+                        // P270: the fault line was reachable ONLY through the
+                        // busy-port branch above (`bind_failed > 0 &&
+                        // !failed_ports.empty()`). A relay that swallowed
+                        // completion / loop / re-arm failures without also
+                        // failing a bind therefore rendered the LIVE summary
+                        // (or nothing at all when there were no rules), so the
+                        // page said "forwarding is live" while work was being
+                        // dropped. The Web console has always had its own
+                        // `else if (faults > 0)` branch, so the two consoles
+                        // disagreed on the one state an operator must not miss.
+                        const uint64_t faults =
+                            st.accept_errors + st.handler_errors +
+                            st.loop_errors + st.rearm_errors +
+                            st.escaped_handler_errors +
+                            st.relay_cap_refused + st.rule_cap_refused;
+                        if (faults > 0) {
+                            status_->SetText(i18n.Format(
+                                Str::PortmapFaultSummary,
+                                {std::to_wstring(st.accept_errors),
+                                 std::to_wstring(st.handler_errors),
+                                 std::to_wstring(st.loop_errors),
+                                 std::to_wstring(st.rearm_errors),
+                                 std::to_wstring(st.escaped_handler_errors),
+                                 std::to_wstring(st.relay_cap_refused),
+                                 std::to_wstring(st.rule_cap_refused)}));
+                            status_->SetColor(ColorToken::Warning);
+                        } else if (!snapshot.portmaps.empty()) {
+                            // batch333: format the template through I18n::Format
+                            // instead of hand-replacing two literal "%s" tokens
+                            // positionally. The old loop silently dropped the
+                            // dial-failure count when the template carried only
+                            // one token and swapped the two numbers when a
+                            // translation reordered them; the indexed template
+                            // "{0}"/"{1}" is checked for order by the i18n gate
+                            // across every language.
+                            std::wstring live_line = i18n.Format(
+                                Str::PortmapLiveSummary,
+                                {std::to_wstring(st.accepted),
+                                 std::to_wstring(st.dial_failed)});
+                            // P257: the two runtime numbers the manager maintained
+                            // but never published. `accepted` is cumulative and the
+                            // rules live in RuleStore, so before this line "3 rules
+                            // exist" and "3 connections are forwarding" read the
+                            // same, and a client that opens mappings and abandons
+                            // them left no trace at all.
+                            if (st.live_relays > 0) {
+                                live_line += L"\n";
+                                live_line += i18n.Format(
+                                    Str::PortmapLiveRelays,
+                                    {std::to_wstring(st.live_relays)});
+                            }
+                            if (st.idle_reaped > 0) {
+                                live_line += L"\n";
+                                live_line += i18n.Format(
+                                    Str::PortmapIdleReaped,
+                                    {std::to_wstring(st.idle_reaped)});
+                            }
+                            status_->SetText(live_line);
+                            status_->SetColor(ColorToken::TextDim);
+                        } else {
+                            status_->SetText(std::wstring());
+                        }
                     }
                 }
                 if (pending_error_ != Str::_Count) {

@@ -57,7 +57,8 @@ namespace vgww {
         /// and clear for pure SLAAC. `mtu` != 0 appends an MTU option
         /// (RFC 4861 section 4.6.3) so SLAAC clients learn a link MTU smaller
         /// than
-        /// 1500 when needed. `dns_servers` (max 3) appends an RDNSS option
+        /// 1500 when needed. `dns_servers` (at most
+        /// core::limits::kMaxRdnssServers) appends an RDNSS option
         /// (RFC 8106, type 25) carrying v6 recursive DNS servers so
         /// SLAAC-only clients can resolve names; the option's Lifetime field
         /// mirrors `router_lifetime_s` (a zero lifetime would tell clients

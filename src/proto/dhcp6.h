@@ -178,6 +178,10 @@ namespace vgww {
             bool AllowFrame(const std::vector<uint8_t>& duid,
                             std::chrono::steady_clock::time_point now);
 
+            /// P211: frames refused by that budget (monotonic). v4's dataplane
+            /// path counts its refusals; this one silently returned false.
+            uint64_t RateLimitedFrames() const noexcept;
+
             /// Parks an address after a DECLINE (600 s) and drops the lease.
             void Decline(const std::vector<uint8_t>& duid, uint32_t iaid,
                          const std::array<uint8_t, 16>& ip,
@@ -386,6 +390,10 @@ namespace vgww {
     /// batch34j: times the per-client rate window map was cleared wholesale
     /// because it hit kMaxRateEntries (anti-storm protection lost briefly).
     mutable std::atomic<uint64_t> rate_limit_resets_{0};
+            /// P211: frames REFUSED by the per-DUID anti-storm budget. v4's
+            /// dataplane path counts its refusals; this one silently returned
+            /// false, so a DHCPv6 client storm left no trace at all.
+            mutable std::atomic<uint64_t> rate_limited_frames_{0};
             std::atomic<uint64_t> pool_exhausted_{0};
             mutable std::atomic<uint64_t> last_pool_log_ms_{0};
             /// batch114: lease-record probes done by the pool walk.

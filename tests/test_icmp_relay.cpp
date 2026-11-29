@@ -7,6 +7,7 @@
 // ============================================================================
 #include "relay/icmp_relay.h"
 
+#include <asio.hpp>
 #include <cstdio>
 
 namespace {
@@ -164,6 +165,27 @@ int main() {
     TestFreeListReuseAfterExpiredConsume();
     TestFreeListReuseAfterSweep();
     TestGiveUpWhenFull();  // last: leaves the allocator table full
+
+    // P213: a relay whose raw socket is CLOSED must count a refused send
+    // (segment shorter than an ICMP echo header, or the socket gone). A dead
+    // relay used to look exactly like an idle one.
+    {
+        asio::io_context io;
+        asio::ip::icmp::socket sock(io);
+        std::error_code ec;
+        sock.open(asio::ip::icmp::v4(), ec);
+        vgww::relay::IcmpRelay relay(std::move(sock));
+        const std::array<uint8_t, 4> dst{127, 0, 0, 1};
+        const uint8_t seg[16] = {};
+        relay.SendEchoRequest(seg, sizeof(seg), dst);  // open -> no failure
+        CHECK(0 == relay.SendFailures());
+        relay.Socket().close(ec);
+        relay.SendEchoRequest(seg, sizeof(seg), dst);  // closed -> counted
+        CHECK(1 == relay.SendFailures());
+        relay.SendEchoRequest(seg, 4, dst);  // too short -> counted
+        CHECK(2 == relay.SendFailures());
+    }
+
     if (0 == g_failures) {
         std::puts("test_icmp_relay: ALL PASS");
         return 0;

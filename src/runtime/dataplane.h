@@ -135,6 +135,14 @@ namespace vgww {
             /// entry out; that device then floods until it speaks again).
             uint64_t GetBridgeMacEvictions() const;
 
+            /// P210: frames the bridge decided to forward but could NOT put on
+            /// the peer adapter - either the send itself failed, or the control
+            /// queue hit kBridgeControlQueueCap under a burst. Counted since
+            /// forever but with no reader anywhere, so bridged loss was
+            /// indistinguishable from "nothing to forward". Read-only (quiescent
+            /// snapshot like GetLifecycleCounts), monotonic across Start/Stop.
+            uint64_t GetBridgeDroppedFrames() const;
+
             /// batch34i: ARP/NDP learns REFUSED because the pending neighbour
             /// map hit kMaxPendingNeighbors. The guard stops a spoof flood, but
             /// while it is saturated a legitimate new device cannot resolve at
@@ -233,7 +241,21 @@ namespace vgww {
 
             struct Stats {
                 std::atomic<uint64_t> rx_frames{0};
-                std::atomic<uint64_t> rx_dropped{0};       ///< malformed/unroutable
+                /// P263: an INBOUND frame the gateway could not serve -
+                /// malformed, truncated, unroutable, or lost because a ring /
+                /// buffer pool refused it. Deliberately NOT a policy refusal
+                /// (that is policy_dropped) and NOT a loss on the way out (a
+                /// probe, a stack egress, a reply): those never were inbound.
+                /// The distinction is operational - docs/en/performance.md
+                /// tells the operator to raise `ring_capacity` when this
+                /// climbs, which only helps the capacity subset.
+                std::atomic<uint64_t> rx_dropped{0};
+                /// P263: an inbound frame refused by an explicit rule - a ban
+                /// hit, a foreign 802.1Q VLAN, or a bridge refusal. The frame
+                /// arrived intact; the gateway chose not to serve it. Kept
+                /// apart from rx_dropped because "your ban works" and "the
+                /// ring is too small" need opposite operator responses.
+                std::atomic<uint64_t> policy_dropped{0};
                 std::atomic<uint64_t> tx_frames{0};
                 std::atomic<uint64_t> arp_replies{0};
                 std::atomic<uint64_t> icmp_replies{0};
@@ -266,6 +288,30 @@ namespace vgww {
                 /// One count per frame (not per batch) so it is comparable with the
                 /// other frame-level counters.
                 std::atomic<uint64_t> tx_send_failed_frames{0};
+
+                /// P206: accepted flows REFUSED because the worker's pending-accept
+                /// backlog hit kMaxPendingAccepts. The refusal itself is correct
+                /// (bound a SYN flood), but it used to be silent: a client whose
+                /// connect was RST by the overflow guard left no trace, so a
+                /// saturated backlog looked identical to an idle data plane.
+                std::atomic<uint64_t> tcp_accept_rejected{0};
+
+                /// P210: an accepted flow whose UPSTREAM dial failed (refused,
+                /// unreachable, timed out) and was therefore torn down with an
+                /// RST. The dial is the gateway acting as a client; before this
+                /// counter such a failure had no field at all (the manager has
+                /// its own `dial_failed`, but that counts only port-map rules),
+                /// so "the LAN host is down" and "the gateway never got the
+                /// connection" were indistinguishable on screen.
+                std::atomic<uint64_t> tcp_dial_failed{0};
+
+                /// P212: an ICMP echo reply whose relay tag was CONSUMED (so it
+                /// was ours) but which could not be rewritten back to the
+                /// client (malformed / inconsistent). The tag is spent either
+                /// way, so the client's ping is lost with no retry and - before
+                /// this - no trace. Distinct from the unknown/expired-tag early
+                /// return, which is normal.
+                std::atomic<uint64_t> icmp_reply_build_failed{0};
             };
 
             const Stats& GetStats() const noexcept;
@@ -290,6 +336,11 @@ namespace vgww {
             /// count is visible through GetStats().rx_dropped. Production
             /// never calls this.
             size_t AppendDownForTest(const uint8_t* frame, size_t len);
+
+            /// P203 test seam: how many times a worker took a frame from the
+            /// idle TxFrame pool (a hit means a heap allocation was avoided).
+            /// 0 before Start(). Production never calls this.
+            uint64_t TxFramePoolHitsForTest() const noexcept;
 
             /// P158 test seam: makes the worker's ICMP relay branch take its
             /// RX buffer-pool exhaustion path (BufRef::Acquire returns empty),
@@ -316,6 +367,13 @@ namespace vgww {
             /// to the three containers that really grow with max_conns.
             /// Returns 0 when the data plane has not been started.
             size_t PendingAcceptReserveForTest() const noexcept;
+
+            /// P206 test seam: current total depth of every worker's
+            /// pending-accept queue. Diagnostic only - the cap guard under
+            /// test reads the same queues, and a zero here while the accept
+            /// counter advances means the worker is draining faster than the
+            /// RX thread fills (the guard is then unreachable).
+            size_t PendingAcceptDepthForTest();
 
             /// One second-window snapshot of a LAN client's throughput.
             struct ClientRate {
@@ -439,6 +497,24 @@ namespace vgww {
                 uint64_t loop_errors = 0;
                 uint64_t rearm_errors = 0;
                 uint64_t escaped_handler_errors = 0;
+                /// P209: a WAN connection accepted by the listener then
+                /// REFUSED because the relay budget was exhausted - globally
+                /// (`max_relays`) or for this rule
+                /// (`max_relays_per_rule`). Counted inside the manager but
+                /// never published, so an external user being silently closed
+                /// was indistinguishable from a rule that forwards fine.
+                uint64_t relay_cap_refused = 0;
+                uint64_t rule_cap_refused = 0;
+                /// P257: live relays right now (sockets currently forwarding).
+                /// The rules live in RuleStore and `accepted` is cumulative, so
+                /// without this number "the table has 3 rules" and "3
+                /// connections are actually being forwarded" looked identical.
+                /// `max_relays` is the ceiling it counts against.
+                uint64_t live_relays = 0;
+                /// P257: relays reclaimed by the idle sweep. Cumulative. A
+                /// rising value with no live relays means clients keep opening
+                /// mappings and abandoning them, which is otherwise invisible.
+                uint64_t idle_reaped = 0;
                 /// Ports that failed to bind (newest last, capped).
                 std::vector<uint16_t> failed_ports;
             };
@@ -488,6 +564,19 @@ namespace vgww {
             uint64_t DhcpRateLimitResets() const noexcept;
             /// batch34j: same for DHCPv6.
             uint64_t Dhcp6RateLimitResets() const noexcept;
+            /// P211: DHCPv6 frames refused by the per-DUID anti-storm budget.
+            /// v4's dataplane path counts its refusals; this one silently
+            /// returned false, so a client storm had no trace at all.
+            uint64_t Dhcp6RateLimitedFrames() const noexcept;
+            /// P213: UDP relay datagrams that could not be sent (socket closed
+            /// mid-flow, or kernel refusal). Summed over the live per-worker
+            /// flow tables (owner-thread state, same contract as
+            /// UdpFlowEvictions).
+            uint64_t UdpRelaySendFailures() const;
+            /// P213: ICMP echo requests that could not be sent, summed over the
+            /// per-worker relay slots. A dead raw socket looked like an idle
+            /// relay before this existed.
+            uint64_t IcmpRelaySendFailures() const;
             /// batch34j: UDP relay flows pushed out by the capacity cap (each
             /// eviction kills an in-flight conversation).
             uint64_t UdpFlowEvictions() const;

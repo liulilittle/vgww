@@ -72,6 +72,10 @@ function runGate(script, repoRoot) {
 // defect cannot touch the working tree.
 const NEEDED = [
   'www/index.html',
+  // P262: check-limits-liveness reads limits.h AND every reader under src/,
+  // so the whole tree has to be present or its "every constant is read" answer
+  // would be computed against a partial tree (and report false deaths).
+  'src',
   'scripts/rtl-languages.txt',
   'scripts/i18n-missing.allowlist',
   'scripts/api-backend-only.allowlist',
@@ -164,6 +168,23 @@ const CASES = [
     needle: /validates \[1, 8\]/,
   },
   {
+    script: 'check-api-contract.mjs', name: 'api-contract (perf range drift)',
+    // P236: RANGE_PATHS only named nine fields, and perf.rx_batch /
+    // udp_flow_cap / ring_capacity / dial_timeout_ms / rx_poll_ms were among the
+    // five it skipped - so a backend bound could tighten while the form still
+    // offered the old one and the gate stayed green. The form's own bounds for
+    // those five are the honest input: they must equal what config.cpp validates.
+    mutate(dir) {
+      const cfgPath = 'src/core/config.cpp';
+      const cfg = readIn(dir, cfgPath);
+      const narrowed = cfg.replace('"perf.rx_batch must be in [1, 4096]"',
+                                  '"perf.rx_batch must be in [1, 512]"');
+      if (narrowed === cfg) throw new Error('api-contract perf range: the rx_batch fixture moved - update this case');
+      writeIn(dir, cfgPath, narrowed);
+    },
+    needle: /perf\.rx_batch/,
+  },
+  {
     script: 'check-web-css.mjs', name: 'web-css (empty rule)',
     mutate(dir) {
       const html = readIn(dir, 'www/index.html');
@@ -238,6 +259,110 @@ const CASES = [
     needle: /not translated \(identical to en\): NavLeases/,
   },
   {
+    // P272: a %s template whose slot count does not match the caller's fill
+    // array. The shipped defect summed twelve counters under a six-slot
+    // sentence: the fill loop ran out of slots and dropped seven counters, so
+    // the tooltip's named parts no longer added up to the total beside them.
+    script: 'check-native-i18n.mjs', name: 'native-i18n (%s slots vs parts)',
+    // This gate validates a DERIVED artifact against the source, so the
+    // injected source change only becomes reachable after the resource is
+    // rebuilt - the same reason the placeholder-order case rebuilds.
+    rebuild: 'gen-native-i18n.mjs',
+    mutate(dir) {
+      const cppPath = 'src/ui/i18n.cpp';
+      const cpp = readIn(dir, cppPath);
+      // Drop the last six %s slots from the en sentence: the template then
+      // carries 7 slots while dashboard.cpp still fills 13.
+      const from = ', handler errors %s, worker thread escapes %s, UDP relay send failures %s, ICMP relay send failures %s)"';
+      const to = ')"';
+      const shrunk = cpp.replace(from, to);
+      if (shrunk === cpp) {
+        throw new Error('native-i18n: the DashFaultsBreakdown fixture moved - update this case');
+      }
+      writeIn(dir, cppPath, shrunk);
+    },
+    needle: /%s slots but parts\[\d+\] fills it/,
+  },
+  {
+    // P273: a translation may carry FEWER %s slots than en. The parts[] check
+    // above only reads the en template, and placeholderMismatch() only reads
+    // {N}, so a Chinese sentence with six slots under a thirteen-slot English
+    // one passed every check while the Chinese dashboard silently dropped
+    // seven counters. Measured: this exact mutation left the gate green.
+    script: 'check-native-i18n.mjs', name: 'native-i18n (translated %s slots)',
+    rebuild: 'gen-native-i18n.mjs',
+    mutate(dir) {
+      const cppPath = 'src/ui/i18n.cpp';
+      const cpp = readIn(dir, cppPath);
+      // Keep the two extra enumerators in the sentence so only the SLOT COUNT
+      // differs between the languages.
+      const at2 = cpp.indexOf('L"异常 %s 个:主动限速');
+      if (at2 < 0) {
+        throw new Error('native-i18n: the zh DashFaultsBreakdown fixture moved - update this case');
+      }
+      const endQuote = cpp.indexOf('"', at2 + 2);
+      // Replace the whole zh literal with a six-slot version.
+      const lineEnd = cpp.indexOf('\n', at2);
+      const line = cpp.slice(at2, lineEnd);
+      if (!line.includes('ICMP 中继发送失败 %s')) {
+        throw new Error('native-i18n: the zh fixture no longer ends with the ICMP relay slot');
+      }
+      const shrunkLine = line.replace(
+        ',连接被拒 %s,上游拨号失败 %s,ICMP 应答重建失败 %s,处理异常 %s,线程异常 %s,UDP 中继发送失败 %s,ICMP 中继发送失败 %s', '');
+      if (shrunkLine === line) {
+        throw new Error('native-i18n: the zh tail slots moved - update this case');
+      }
+      writeIn(dir, cppPath, cpp.slice(0, at2) + shrunkLine + cpp.slice(lineEnd));
+    },
+    needle: /zh-CN DashFaultsBreakdown: \d+ %s slot\(s\), en has \d+/,
+  },
+  {
+    // P274: the Web console fills {N} templates with a hand-written
+    // .replace("{0}", ...) chain, and NOTHING checked the chain against the
+    // sentence. P264 is the measured defect: `relay_cap_refused` and
+    // `rule_cap_refused` were summed into `faults` with no slot, so a WAN
+    // connection closed by `max_relays` printed a fault line of five zeros.
+    // P272/P273 closed the same hole twice on the NATIVE side; the Web side had
+    // no gate at all. This case drops the two capacity fills, which is exactly
+    // the P264 shape: the sentence keeps its {5}/{6} slots and prints them as
+    // literal text.
+    script: 'check-i18n.mjs', name: 'i18n ({N} slots vs fills)',
+    mutate(dir) {
+      const htmlPath = 'www/index.html';
+      const html = readIn(dir, htmlPath);
+      const from = '                  .replace("{5}", fmt(num("relay_cap_refused")))\n' +
+                   '                  .replace("{6}", fmt(num("rule_cap_refused")));';
+      const trimmed = html
+        .split(/\r?\n/)
+        .join('\n')
+        .replace(from, ';');
+      if (trimmed === html.split(/\r?\n/).join('\n')) {
+        throw new Error('i18n: the pm.faults capacity-fill fixture moved - update this case');
+      }
+      writeIn(dir, htmlPath, trimmed);
+    },
+    needle: /\{N\} slot contract/,
+  },
+  {
+    // P274: a translation may carry a DIFFERENT slot set than en. This is the
+    // same class P273 covered for native %s templates - one language silently
+    // dropping a value the English sentence shows. Shrinking zh-CN's pm.faults
+    // to six slots leaves the English console correct and the Chinese one
+    // short, which no missing-key or empty-value check can see.
+    script: 'check-i18n.mjs', name: 'i18n ({N} slots per language)',
+    mutate(dir) {
+      const htmlPath = 'www/index.html';
+      const html = readIn(dir, htmlPath);
+      const from = ',全局中继上限拒绝 {5},单条规则上限拒绝 {6}"';
+      const trimmed = html.split(/\r?\n/).join('\n').replace(from, '"');
+      if (trimmed === html.split(/\r?\n/).join('\n')) {
+        throw new Error('i18n: the zh-CN pm.faults fixture moved - update this case');
+      }
+      writeIn(dir, htmlPath, trimmed);
+    },
+    needle: /zh-CN:pm\.faults declares slots/,
+  },
+  {
     script: 'check-source-hygiene.mjs', name: 'source-hygiene (editor leftover)',
     // batch226: an editor backup in src/ui/pages/ made every text query about
     // the tree answer with stale code (OnIntent appeared 11 times instead of 8).
@@ -286,22 +411,294 @@ const CASES = [
   {
     script: 'check-web-logic.mjs', name: 'web-logic (shrunken suite)',
     // A suite that can shrink silently is a suite that can reach zero while
-    // every run stays green. This case deletes a whole registered case and
-    // requires the gate to notice the COUNT, not just the pass/fail of what
-    // is left - the two are different properties and only one was covered.
+    // every run stays green. This case deletes whole registered cases and
+    // requires the gate to notice the COUNT, not just the pass/fail of what is
+    // left - the two are different properties and only one was covered.
+    //
+    // P227: deleting ONE case stopped being enough once MIN_CASES grew past
+    // the deletion (the shrunken suite still met the floor, so the gate stayed
+    // green). The floor is read from the gate itself and the loop removes
+    // cases until the suite is BELOW it, which is the property under test.
     mutate(dir) {
       const gatePath = 'scripts/check-web-logic.mjs';
-      const gate = readIn(dir, gatePath);
-      const marker = "cases.push(['a double submit is dropped while the first is in flight'";
-      const idx = gate.indexOf(marker);
-      const end = idx < 0 ? -1 : gate.indexOf('}]);', idx);
-      if (idx < 0 || end < 0) throw new Error('web-logic: the case fixture moved - update this case');
-      // Drop the whole case, leaving a suite that still passes.
-      writeIn(dir, gatePath, gate.slice(0, idx) + gate.slice(end + 4));
+      let gate = readIn(dir, gatePath);
+      const floor = Number((gate.match(/const MIN_CASES = (\d+)/) || [])[1] || 0);
+      if (!(floor > 0)) {
+        throw new Error('web-logic: MIN_CASES not found - update this case');
+      }
+      // Registered count as the gate itself computes it.
+      const registered = (gate.match(/cases\.push\(/g) || []).length;
+      const remove = Math.max(1, registered - floor + 1);
+      let removed = 0;
+      for (let i = 0; i < remove; ++i) {
+        const idx = gate.indexOf("cases.push(['");
+        if (idx < 0) break;
+        const end = gate.indexOf('}]);', idx);
+        if (end < 0) break;
+        gate = gate.slice(0, idx) + gate.slice(end + 4);
+        ++removed;
+      }
+      if (removed === 0) {
+        throw new Error('web-logic: no case could be removed - update this case');
+      }
+      writeIn(dir, gatePath, gate);
     },
-    needle: /at least 71|MIN_CASES/,
+    needle: /MIN_CASES|at least \d+/,
   },
-];
+  {
+    script: 'check-web-contrast.mjs', name: 'web-contrast (low contrast token)',
+    mutate(dir) {
+      const html = readIn(dir, 'www/index.html');
+      // Make the light theme background identical to its panel so panel vs bg
+      // collapses to 1:1 and every surface-separation assertion fails.
+      const from = '--bg:#e8ecef;--panel:#ffffff;';
+      const to = '--bg:#ffffff;--panel:#ffffff;';
+      const swapped = html.replace(from, to);
+      if (swapped === html) throw new Error('web-contrast: the light-theme bg fixture moved - update this case');
+      writeIn(dir, 'www/index.html', swapped);
+    },
+        needle: /below the WCAG minimum/,
+      },
+      {
+        // P244: the border token had its own unguarded blind spot - `--line` on
+        // `--panel2` was 1.07:1 (light) / 1.14:1 (dark), i.e. the 1px edge of
+        // every input, select and toast was invisible. Collapsing it onto the
+        // surface it is drawn on must fail FOR THAT REASON, not because some
+        // other pair happens to break first.
+        script: 'check-web-contrast.mjs', name: 'web-contrast (invisible border token)',
+        mutate(dir) {
+          const html = readIn(dir, 'www/index.html');
+          const from = '--panel2:#d6dae2;--line:#b3c1d6;';
+          const to = '--panel2:#d6dae2;--line:#d6dae2;';
+          const swapped = html.replace(from, to);
+          if (swapped === html) throw new Error('web-contrast: the light-theme line fixture moved - update this case');
+          writeIn(dir, 'www/index.html', swapped);
+        },
+        needle: /--line on --panel2/,
+      },
+      {
+        // P245: badge text paints on a semi-transparent tint composited over
+        // the page surface. Asserting the token pair alone read 6.9:1 while
+        // the real badge (in #page-settings, over --bg) was 4.24:1. Reverting
+        // --warn to the pre-fix value must fail FOR THAT REASON.
+        script: 'check-web-contrast.mjs', name: 'web-contrast (badge tint contrast)',
+        mutate(dir) {
+          const html = readIn(dir, 'www/index.html');
+          const from = '--warn:#6d4600;';
+          const to = '--warn:#8a5a00;';
+          const swapped = html.replace(from, to);
+          if (swapped === html) throw new Error('web-contrast: the light-theme warn fixture moved - update this case');
+          writeIn(dir, 'www/index.html', swapped);
+        },
+        needle: /\.badge\.warn color var\(--warn\)/,
+      },
+      {
+        // P262: limits.h is the single source for every compiled-in budget, so
+        // a constant there must be READ by something. `kMaxStatusEntries` sat
+        // in the header from the initial snapshot with zero readers - a
+        // "budget" nothing enforces, which also makes the header's premise
+        // false. Re-introducing exactly that constant must fail FOR THAT
+        // REASON (not because some other drift broke first).
+        script: 'check-limits-liveness.mjs', name: 'limits-liveness (dead constant)',
+        mutate(dir) {
+          const p = 'src/core/limits.h';
+          const header = readIn(dir, p);
+          const from = 'constexpr size_t kMaxDhcpDns = 4;';
+          if (!header.includes(from)) {
+            throw new Error('limits-liveness: the kMaxDhcpDns anchor moved - update this case');
+          }
+          writeIn(dir, p, header.replace(
+            from, 'constexpr size_t kMaxStatusEntries = 1024;\n    ' + from));
+        },
+        needle: /kMaxStatusEntries/,
+      },
+      {
+        // P262, the other direction: a constant that WAS live must go red when
+        // its last reader disappears. Without this case a gate that only ever
+        // flags never-read-from-birth constants would pass while a future edit
+        // silently orphaned a live budget.
+        script: 'check-limits-liveness.mjs', name: 'limits-liveness (orphaned live constant)',
+        mutate(dir) {
+          const p = 'src/core/limits.h';
+          const header = readIn(dir, p);
+          // Pick a constant that is definitely read elsewhere, then strip every
+          // reader. kMaxHostnameBytes is enforced at three layers.
+          const name = 'kMaxHostnameBytes';
+          if (!header.includes(`constexpr size_t ${name} = `)) {
+            throw new Error('limits-liveness: the kMaxHostnameBytes anchor moved - update this case');
+          }
+          const targets = [];
+          (function walk(x) {
+            for (const e of readdirSync(x, { withFileTypes: true })) {
+              const q = join(x, e.name);
+              if (e.isDirectory()) walk(q);
+              else if (/\.(cpp|h)$/.test(e.name) && !q.endsWith('limits.h')) targets.push(q);
+            }
+          })(join(dir, 'src'));
+          let stripped = 0;
+          for (const t of targets) {
+            const s = readIn(dir, t.slice(dir.length + 1));
+            if (!new RegExp(`\\b${name}\\b`).test(s)) continue;
+            writeIn(dir, t.slice(dir.length + 1), s.replace(new RegExp(`\\b${name}\\b`, 'g'), 'kRenamedHostnameCap'));
+            stripped += 1;
+          }
+          if (0 === stripped) {
+            throw new Error('limits-liveness: no reader of kMaxHostnameBytes found - the tree layout changed');
+          }
+        },
+        needle: /kMaxHostnameBytes/,
+      },
+      {
+        // P266: the array sweep is the newest of the three shapes and the one
+        // that was still uncovered. Stripping the web reads of adapter_ipv4 /
+        // adapter_ipv6 must fail FOR THAT REASON - if the pattern ever stops
+        // matching, the gate would silently skip every array again.
+        script: 'check-stats-surface-coverage.mjs', name: 'stats-surface-coverage (unread array key)',
+        mutate(dir) {
+          const p = 'www/index.html';
+          let html = readIn(dir, p);
+          let hits = 0;
+          for (const k of ['adapter_ipv4', 'adapter_ipv6']) {
+            const re = new RegExp('\\.' + k + '\\b', 'g');
+            hits += (html.match(re) || []).length;
+            html = html.replace(re, '.__gone__');
+          }
+          if (0 === hits) {
+            throw new Error('stats-surface-coverage: the adapter_ipv4/6 readers moved - update this case');
+          }
+          writeIn(dir, p, html);
+        },
+        needle: /adapter_ipv6 \(array\)/,
+      },
+      {
+        // P266: same for the scalar sweep - the branch that P265 added. A gate
+        // whose scalar pattern drifted would report OK forever.
+        script: 'check-stats-surface-coverage.mjs', name: 'stats-surface-coverage (unread scalar)',
+        mutate(dir) {
+          // The gate passes if EITHER console reads the key, and P265 added both
+          // readers, so the mutation has to strip BOTH sides or it proves nothing.
+          for (const p of ['www/index.html', 'src/ui/pages/dashboard.cpp']) {
+            const text = readIn(dir, p);
+            const from = '.dhcp_active';
+            if (!text.includes(from)) {
+              throw new Error('stats-surface-coverage: the dhcp_active reader moved in ' + p + ' - update this case');
+            }
+            writeIn(dir, p, text.split(from).join('.__unread__'));
+          }
+        },
+        needle: /dhcp_active \(top-level\)/,
+      },
+      {
+        // P269: the dashboard gate compared only the two COMPOSITE totals
+        // (`lost`, `faults`). Every other tile reads exactly one counter, so a
+        // tile pointing at the wrong field on one console was outside its
+        // reach - and all three historical drift bugs (P219/P224/P241) were on
+        // single-counter tiles. Swap the Web vrx tile to the tx counter: the
+        // gate must fail FOR THE vlan_rx_ TILE, not for some other reason.
+        script: 'check-dashboard-parity.mjs', name: 'dashboard-parity (single-counter tile drift)',
+        mutate(dir) {
+          const p = 'www/index.html';
+          const html = readIn(dir, p);
+          const from = '{ k: t("dash.vrx"), v: formatDashboardCounter(dashboardPath(s, "stats.rx_vlan_frames")), small: t("dash.tagged") },';
+          if (!html.includes(from)) {
+            throw new Error('dashboard-parity: the dash.vrx tile moved - update this case');
+          }
+          writeIn(dir, p, html.replace(from, from.replace('rx_vlan_frames', 'tx_vlan_frames')));
+        },
+        needle: /vlan_rx_/
+      },
+      {
+        // P270: the native portmap status line lost its standalone fault
+        // branch, so a relay that swallowed failures WITHOUT failing a bind
+        // said "forwarding is live" on the desktop page. The gate compares the
+        // ordered branch conditions; disabling the native `faults > 0` branch
+        // must fail FOR THAT REASON (the branch sequence, not a parse error).
+        script: 'check-portmap-status-parity.mjs', name: 'portmap-status-parity (native fault branch removed)',
+        mutate(dir) {
+          const p = 'src/ui/pages/portmap.cpp';
+          const text = readIn(dir, p);
+          const from = text.indexOf("if (faults > 0) {");
+          if (from < 0) {
+            throw new Error('portmap-status-parity: the native fault branch moved - update this case');
+          }
+          // Disable the branch in place; keep the file EOL untouched.
+          writeIn(dir, p,
+            text.slice(0, from) + "if (false) {" + text.slice(from + "if (faults > 0) {".length));
+        },
+        needle: /status-line branches differ/
+      },
+      {
+        // P275: the native leases page stopped testing the PAUSED flag, so a
+        // blocked writer (which never increments persist_failures) rendered as
+        // healthy on the desktop while the browser warned. The first version of
+        // this gate stayed GREEN on exactly this mutation because the field name
+        // survived in the declaration; the gate now requires the flag to reach
+        // an if/else-if condition, directly or through a bool local.
+        script: 'check-persistence-paused-parity.mjs', name: 'persistence-paused-parity (leases branch ignores pause)',
+        mutate(dir) {
+          const p = 'src/ui/pages/leases.cpp';
+          const text = readIn(dir, p);
+          const from = '} else if (persist_hits > 0 || persist_paused) {';
+          if (!text.includes(from)) {
+            throw new Error('persistence-paused-parity: the leases persist branch moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from, '} else if (persist_hits > 0) {'));
+        },
+        needle: /never reaches an if\/else-if condition/,
+      },
+      {
+        // P275: the publisher stops copying the real state into the snapshot, so
+        // the field exists but stays at its default and every native page reads
+        // "not paused" forever.
+        script: 'check-persistence-paused-parity.mjs', name: 'persistence-paused-parity (controller stops publishing)',
+        mutate(dir) {
+          const p = 'src/ui/controller.cpp';
+          const text = readIn(dir, p);
+          const lines = text.split(/\r?\n/);
+          const at = lines.findIndex((l) => l.includes('snapshot->rules_persist_paused'));
+          if (at < 0) {
+            throw new Error('persistence-paused-parity: the controller publish line moved - update this case');
+          }
+          lines.splice(at, 1);
+          writeIn(dir, p, lines.join(text.includes('\r\n') ? '\r\n' : '\n'));
+        },
+        needle: /controller\.cpp never publishes "rules_persist_paused"/,
+      },
+      {
+        // P276: a NEW unread key appears on a GET route. The gate must name it
+        // rather than reporting OK - route_key_consumption is the only gate that
+        // looks outside /api/status, so a silent pass here leaves every other
+        // route unpoliced.
+        script: 'check-route-key-consumption.mjs', name: 'route-key-consumption (unread key published)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const text = readIn(dir, p);
+          const from = '<< "\\",\\"iaid\\":" << lease.iaid';
+          if (!text.includes(from)) {
+            throw new Error('route-key-consumption: the dhcp6 lease key block moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from,
+            '<< "\\",\\"iaid\\":" << lease.iaid << ",\\"iaid_probe\\":" << lease.iaid'));
+        },
+        needle: /iaid_probe/,
+      },
+      {
+        // P276: the exemption list rots into a blanket pass when an entry no
+        // longer names a published key.
+        script: 'check-route-key-consumption.mjs', name: 'route-key-consumption (stale exemption)',
+        mutate(dir) {
+          const p = 'scripts/check-route-key-consumption.mjs';
+          const text = readIn(dir, p);
+          const from = "  ['attempt_id', 'request half of the apply-status pair; the client completes on completed_id'],";
+          if (!text.includes(from)) {
+            throw new Error('route-key-consumption: the ALLOWED list shape moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from,
+            from + "\n  ['ghost_probe_key', 'stale exemption'],"));
+        },
+        needle: /ghost_probe_key/,
+      },
+    ];
 
 const failures = [];
 const notes = [];

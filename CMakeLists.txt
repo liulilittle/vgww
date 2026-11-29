@@ -505,6 +505,8 @@ if(VGWW_BUILD_TESTS)
     # stub and asserts the JSON body the page posts, so a state-machine
     # regression is a red test instead of a rule silently deleted in production.
     add_test(NAME web_logic COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-logic.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P278: behavior guards exercise the mutation worker contract and temp-root containment.
+    add_test(NAME web_logic_runner_guards COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-logic-runner-guards.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # batch153: every class name the page puts on an element must have a rule in
     # its own <style>. `.cl-out` (the console box) and `.spd` (the live-traffic
     # cue) both shipped as dead names: the markup promised a style nobody wrote,
@@ -530,6 +532,66 @@ if(VGWW_BUILD_TESTS)
     # (must fail FOR THAT REASON) - so weakening a gate now fails the build
     # instead of waiting for the next manual mutation.
     add_test(NAME gates_selftest COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-gates-selftest.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME web_contrast COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-contrast.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P250: the CI Gates step keeps its own list of gate names, and nothing
+    # compared it with these add_test() registrations. web_contrast was
+    # registered here but never appended to the CI array, so a colour
+    # regression passed the merge gate while ctest caught it locally.
+    add_test(NAME ci_gate_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-ci-gate-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P251: every UiSnapshot member is written by the controller on each
+    # publish tick. A member nobody reads still costs its getter (DhcpActive
+    # takes a shared_mutex) four times a second, and the operator sees
+    # nothing - dead code by C12.
+    add_test(NAME snapshot_consumption COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-snapshot-consumption.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P252: /api/status publishes a stats object; a key no console renders is
+    # invisible work (arp_replies/icmp_replies were counted, published and
+    # displayed nowhere).
+    add_test(NAME stats_surface_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-stats-surface-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P254: the native dashboard and the Web console drifted three times on
+    # what a tile counts (P219/P224/P241). Both expressions are now compared
+    # key-for-key.
+    add_test(NAME dashboard_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dashboard-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P256: .opencode/ is not under git, so nothing but this gate can notice
+    # when the memory files rot. A PowerShell here-string silently expands
+    # backslash escapes and eats the following letter.
+    add_test(NAME memory_integrity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-memory-integrity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P259: every Config leaf that round-trips through the config file must be
+    # reachable from GET /api/config, the Web form AND the native page, or carry
+    # a written exemption. Found by hand twice (P147 P2-4, P258) and the second
+    # hand pass still missed web.enabled.
+    add_test(NAME config_surface_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-config-surface-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P262: limits.h calls itself the single source for every compiled-in
+    # budget. kMaxStatusEntries sat there from the initial snapshot and nothing
+    # ever read it - a "budget" no code enforces, which also makes the header's
+    # premise quietly false. Every constant must have at least one reader.
+    add_test(NAME limits_liveness COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-limits-liveness.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
+    # P270: the native portmap status line rendered its fault breakdown ONLY
+    # inside the busy-port branch, while the Web console had a dedicated
+    # `else if (faults > 0)`. A relay that swallowed completion/loop/re-arm
+    # failures without also failing a bind therefore said "forwarding is live"
+    # on the desktop page and reported the faults in the browser. No gate
+    # looked at BRANCH STRUCTURE - dashboard_parity compares the counters
+    # inside a tile, not the conditions that choose a status line.
+    add_test(NAME portmap_status_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-portmap-status-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
+    # P275: /api/status publishes three "the writer is PAUSED" flags
+    # (dhcp.persistence_paused, dhcp6.persistence_paused, rules.persist_blocked).
+    # A paused writer never attempts a write, so persist_failures stays 0 while
+    # nothing on disk matches memory. The Web console read all three; the native
+    # pages read only the counters, so a paused store rendered as saved.
+    add_test(NAME persistence_paused_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-persistence-paused-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
+    # P276: /api/dhcp6/leases has published `iaid` since the endpoint existed and
+    # NEITHER console rendered it, even though the DHCPv6 lease map is keyed by
+    # (DUID, IAID) - one client legitimately holds one address per IAID, so the
+    # lease table showed several rows that read identically.
+    #
+    # stats_surface_coverage only parses the /api/status handler, so every other
+    # GET route published keys with no coverage gate at all. This one covers all
+    # of them, with an explicit, reasoned exemption list for the keys that are
+    # deliberately publish-only.
+    add_test(NAME route_key_consumption COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-route-key-consumption.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
     # The built-in installer (src/driver/installer.cpp) resolves the ndisrd
     # payload from the vgww.exe directory; fail if the build did not place
@@ -552,7 +614,7 @@ if(VGWW_BUILD_TESTS)
     # makes the removal reviewable.
     get_property(vgww_registered_tests DIRECTORY PROPERTY TESTS)
     list(LENGTH vgww_registered_tests vgww_test_count)
-    set(VGWW_MIN_TESTS 49)
+    set(VGWW_MIN_TESTS 60)
     if(vgww_test_count LESS VGWW_MIN_TESTS)
         message(FATAL_ERROR
             "Only ${vgww_test_count} test(s) are registered, but at least ${VGWW_MIN_TESTS} are required. "
