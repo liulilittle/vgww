@@ -1889,6 +1889,7 @@ namespace {
         CHECK(dataplane.Dhcp6Active());
         CHECK(dataplane.ReplaceDhcpBinding(std::string(), "02:00:00:00:02:01",
                                            "192.168.40.20", "parked"));
+        CHECK(dataplane.GetDhcpBindings().size() == 1);
 
         int stage = 0;
         std::mutex gate_mutex;
@@ -1954,8 +1955,16 @@ namespace {
         // The parked read observed a live server (the static binding is listed
         // by the binding accessor, not by Leases(), which reports dynamic
         // leases only) ...
-        CHECK(bindings.size() == 1);
+        // W11: three accessors each take the shared lifecycle lock on their
+        // own; a Stop's exclusive section may legally land between any two of
+        // them, after which `dhcp_` is already reset and the accessor returns
+        // the documented empty snapshot. The size is therefore 0 or 1 here -
+        // the "binding existed" proof lives in the quiescent assertion above.
+        CHECK(bindings.size() <= 1);
         CHECK(leases.size() <= 1);
+        // W11: Stop has joined, so the assembled server is gone and the
+        // binding accessor must report the documented empty snapshot.
+        CHECK(dataplane.GetDhcpBindings().empty());
         // ... and the plane is fully down afterwards.
         CHECK(!dataplane.DhcpActive());
         CHECK(0 == dataplane.DhcpLeaseCount());

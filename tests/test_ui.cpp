@@ -37,6 +37,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstdint>
@@ -45,6 +46,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <sstream>
 #include <stdexcept>
@@ -3016,11 +3018,88 @@ static void TestWindowHoverAfterTreeDestroyed() {
 // Task 8 (S4.3): dashboard + leases pages (registered by Compose()).
 // ============================================================================
 
+// P278: executable contract probe for the cross-thread command recorder used
+// by the failing-save executors. This test fake is the subject of the
+// contract: mutex + condition_variable must make push/count/snapshot/clear a
+// single synchronized protocol instead of a plain vector.
+class P278ThreadSafeCommandLog {
+public:
+    void Push(const vgww::ui::Command& cmd) {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            commands_.push_back(cmd);
+        }
+        cv_.notify_all();
+    }
+
+    std::size_t Count() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_.size();
+    }
+
+    std::vector<vgww::ui::Command> Snapshot() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_;
+    }
+
+    void Clear() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        commands_.clear();
+    }
+
+    bool empty() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_.empty();
+    }
+
+    // Copy of element i taken under the lock for safe read.
+    vgww::ui::Command operator[](std::size_t i) const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_[i];
+    }
+
+    vgww::ui::Command Front() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_.front();
+    }
+
+    vgww::ui::Command Back() const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_.back();
+    }
+
+    // Reference into the locked vector for std::get_if patterns; caller must
+    // not use it beyond the enclosing expression.
+    const vgww::ui::Command& At(std::size_t i) const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return commands_[i];
+    }
+
+    template <typename T>
+    const T* GetAs(std::size_t i) const {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (i >= commands_.size()) return nullptr;
+        return std::get_if<T>(&commands_[i]);
+    }
+
+    // deadline wait_until on the synchronized count; no sleep polling.
+    bool WaitForCount(std::size_t count, std::chrono::milliseconds timeout) {
+        std::unique_lock<std::mutex> lock(mutex_);
+        return cv_.wait_until(lock, std::chrono::steady_clock::now() + timeout,
+                              [this, count] { return commands_.size() >= count; });
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::condition_variable cv_;
+    std::vector<vgww::ui::Command> commands_;
+};
+
 /// FakeCommandSink: records every command the pages post (T8 brief section 1).
 class RecordingExecutor final : public vgww::ui::CommandExecutor {
 public:
     vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
-        commands.push_back(cmd);
+        commands.Push(cmd);
         vgww::ui::CommandResult result{true, L"ok"};
         // batch42: mirror the production executor's contract - a native save
         // is flagged so the UI thread can toast its true outcome.
@@ -3030,7 +3109,7 @@ public:
         return result;
     }
 
-    std::vector<vgww::ui::Command> commands;
+    P278ThreadSafeCommandLog commands;
 };
 
 // batch42: save command worker that fails exactly like the production
@@ -3038,7 +3117,7 @@ public:
 class FailingSaveExecutor final : public vgww::ui::CommandExecutor {
 public:
     vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
-        commands.push_back(cmd);
+        commands.Push(cmd);
         if (const auto* save = std::get_if<vgww::ui::SaveConfigCmd>(&cmd)) {
             return vgww::ui::CommandResult{
                 false, L"bind failed: 18103 already in use", save->native_feedback};
@@ -3046,7 +3125,7 @@ public:
         return vgww::ui::CommandResult{true, L"ok"};
     }
 
-    std::vector<vgww::ui::Command> commands;
+    P278ThreadSafeCommandLog commands;
 };
 
 // P147 C-1: a save executor whose outcome can be switched per command kind, so
@@ -3056,7 +3135,7 @@ public:
 class SwitchableSaveExecutor final : public vgww::ui::CommandExecutor {
 public:
     vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
-        commands.push_back(cmd);
+        commands.Push(cmd);
         if (const auto* save = std::get_if<vgww::ui::SaveConfigCmd>(&cmd)) {
             if (fail_saves) {
                 return vgww::ui::CommandResult{
@@ -3071,7 +3150,7 @@ public:
         return vgww::ui::CommandResult{true, L"ok"};
     }
 
-    std::vector<vgww::ui::Command> commands;
+    P278ThreadSafeCommandLog commands;
     bool fail_saves = false;
     bool fail_others = false;
 };
@@ -3080,25 +3159,44 @@ public:
 static bool WaitForCommands(RecordingExecutor& executor, std::size_t count,
                             vgww::ui::UiController& controller) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
-    while (executor.commands.size() < count &&
+    while (executor.commands.Count() < count &&
            std::chrono::steady_clock::now() < deadline) {
         controller.DrainResults();
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
-    return executor.commands.size() >= count;
+    return executor.commands.Count() >= count;
 }
 
 /// batch42: drive the app's UI-thread toast path (drain command results;
 /// this is the only place the save-outcome toast is produced) until the save
 /// command ran and a new toast appeared.
 template <typename Exec>
-static void WaitForSaveOutcome(vgww::ui::UiApp& app, const Exec& executor,
+static void WaitForSaveOutcome(vgww::ui::UiApp& app, Exec& executor,
                                std::size_t command_count,
                                std::size_t toast_base) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
     for (;;) {
         app.DrainCommandResultsForTest();
-        if (executor.commands.size() >= command_count &&
+        if (executor.commands.Count() >= command_count &&
+            app.toasts().active_count() > toast_base) {
+            return;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            return;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+}
+
+/// P278: FailingSaveExecutor overload observes the synchronized recorder
+/// (mutex/CV count), never the raw worker vector.
+static void WaitForSaveOutcome(vgww::ui::UiApp& app, FailingSaveExecutor& executor,
+                               std::size_t command_count,
+                               std::size_t toast_base) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    for (;;) {
+        app.DrainCommandResultsForTest();
+        if (executor.commands.Count() >= command_count &&
             app.toasts().active_count() > toast_base) {
             return;
         }
@@ -3586,7 +3684,7 @@ static void TestLeasesPage() {
     CHECK(dialog != nullptr);
 
     // Add (v4): form -> valid submit -> exactly one AddDhcpBindingCmd.
-    executor.commands.clear();
+    executor.commands.Clear();
     auto* add4 = dynamic_cast<Button*>(FindById(app.root(), "leases.add.v4"));
     CHECK(add4 != nullptr);
     if (add4 != nullptr) {
@@ -3619,9 +3717,10 @@ static void TestLeasesPage() {
     }
     CHECK(dialog != nullptr && !dialog->open());
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* add = std::get_if<AddDhcpBindingCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        const auto* add = std::get_if<AddDhcpBindingCmd>(&recorded[0]);
         CHECK(add != nullptr && add->mac == "AA:BB:CC:11:22:33");
         CHECK(add != nullptr && add->ip == "192.168.1.77");
         CHECK(add != nullptr && add->hostname == "new-pc");
@@ -3630,7 +3729,7 @@ static void TestLeasesPage() {
     // Edit (v4): prefilled form -> ONE AddDhcpBindingCmd carrying the OLD mac
     // as replace_mac (batch137). Posting a remove followed by an add let
     // either half be refused alone and deleted the client's binding.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (bindings4 != nullptr) {
         bindings4->on_row_action("11:22:33:44:55:66", 0);  // [edit]
     }
@@ -3654,19 +3753,19 @@ static void TestLeasesPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* add = std::get_if<AddDhcpBindingCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        const auto* add = std::get_if<AddDhcpBindingCmd>(&recorded[0]);
         CHECK(add != nullptr && add->mac == "11:22:33:44:55:77");
         CHECK(add != nullptr && add->ip == "192.168.1.50" && add->hostname == "nas");
         // The OLD mac rides along so the store can drop it atomically.
         CHECK(add != nullptr && add->replace_mac == "11:22:33:44:55:66");
-        CHECK(nullptr == std::get_if<RemoveDhcpBindingCmd>(
-                            &executor.commands[0]));
+        CHECK(nullptr == std::get_if<RemoveDhcpBindingCmd>(&recorded[0]));
     }
 
     // Delete (v4): confirm dialog -> one RemoveDhcpBindingCmd.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (bindings4 != nullptr) {
         bindings4->on_row_action("11:22:33:44:55:66", 1);  // [delete]
     }
@@ -3675,9 +3774,10 @@ static void TestLeasesPage() {
         CHECK(dialog->OnKeyDown(0x0D));  // OK
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* remove = std::get_if<RemoveDhcpBindingCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        const auto* remove = std::get_if<RemoveDhcpBindingCmd>(&recorded[0]);
         CHECK(remove != nullptr && remove->mac == "11:22:33:44:55:66");
     }
 
@@ -3688,7 +3788,7 @@ static void TestLeasesPage() {
         CHECK(tabs6->SetIndex(3));  // bind6 view
     }
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
-    executor.commands.clear();
+    executor.commands.Clear();
     auto* add6 = dynamic_cast<Button*>(FindById(app.root(), "leases.add.v6"));
     CHECK(add6 != nullptr);
     if (add6 != nullptr) {
@@ -3712,12 +3812,13 @@ static void TestLeasesPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
         std::array<uint8_t, 16> expected{};
         expected[0] = 0xFD;
         expected[15] = 0x77;
-        const auto* add = std::get_if<AddDhcp6BindingCmd>(&executor.commands[0]);
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        const auto* add = std::get_if<AddDhcp6BindingCmd>(&recorded[0]);
         CHECK(add != nullptr && add->duid == "00:01:00:01:CC:DD");
         CHECK(add != nullptr && add->ip == vgww::core::FormatIpv6(expected));
         // batch137: the plain add names no old key.
@@ -3726,7 +3827,7 @@ static void TestLeasesPage() {
 
     // Edit (v6): ONE AddDhcp6BindingCmd carrying the OLD duid as
     // replace_duid - same one-command re-key as the v4 view.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (bindings6 != nullptr) {
         bindings6->on_row_action("00:01:00:01:AA:BB", 0);  // [edit]
     }
@@ -3742,9 +3843,10 @@ static void TestLeasesPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* edit = std::get_if<AddDhcp6BindingCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        const auto* edit = std::get_if<AddDhcp6BindingCmd>(&recorded[0]);
         CHECK(edit != nullptr && edit->duid == "00:01:00:01:AA:CC");
         CHECK(edit != nullptr && edit->replace_duid == "00:01:00:01:AA:BB");
         std::array<uint8_t, 16> expected_edit{};
@@ -3753,8 +3855,7 @@ static void TestLeasesPage() {
         CHECK(edit != nullptr &&
               edit->ip == vgww::core::FormatIpv6(expected_edit));
         CHECK(edit != nullptr && edit->hostname == "v6host");
-        CHECK(nullptr == std::get_if<RemoveDhcp6BindingCmd>(
-                            &executor.commands[0]));
+        CHECK(nullptr == std::get_if<RemoveDhcp6BindingCmd>(&recorded[0]));
     }
     controller.Stop();
 }
@@ -3905,7 +4006,7 @@ static void TestLeasesValidation() {
              std::wstring(L"00.03.00.01.aa.bb"),
              std::wstring(L"00030001aabb"),
          }) {
-        executor.commands.clear();
+        executor.commands.Clear();
         if (tabs6 != nullptr) {
             tabs6->SetIndex(3);  // bind6 view (idempotent when already there)
         }
@@ -3930,13 +4031,12 @@ static void TestLeasesValidation() {
             CHECK(dialog->OnKeyDown(0x0D));
         }
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
-        if (executor.commands.size() == 1) {
-            const auto* add = std::get_if<AddDhcp6BindingCmd>(&executor.commands[0]);
+        CHECK(executor.commands.Count() == 1);
+        if (executor.commands.Count() == 1) {
+            const auto* add = executor.commands.GetAs<AddDhcp6BindingCmd>(0);
             CHECK(add != nullptr);
             CHECK(add != nullptr && add->duid == Narrow(ok_duid));
-            CHECK(nullptr == std::get_if<RemoveDhcp6BindingCmd>(
-                                &executor.commands[0]));
+            CHECK(nullptr == executor.commands.GetAs<RemoveDhcp6BindingCmd>(0));
         }
         // The store is the authority on whether that spelling is usable: it
         // must accept every form the form let through, otherwise the fix moved
@@ -3947,7 +4047,7 @@ static void TestLeasesValidation() {
     }
 
     // The loop above leaves its last command queued; start the v4 case clean.
-    executor.commands.clear();
+    executor.commands.Clear();
 
     // A valid v4 submit posts exactly one command (canonical MAC text).
     open_v4_form();
@@ -3965,9 +4065,9 @@ static void TestLeasesValidation() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* add = std::get_if<AddDhcpBindingCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* add = executor.commands.GetAs<AddDhcpBindingCmd>(0);
         CHECK(add != nullptr && add->mac == "AA:BB:CC:DD:EE:02");
         CHECK(add != nullptr && add->ip == "10.0.0.9");
     }
@@ -4186,15 +4286,15 @@ static void TestPortmapPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<AddPortMapCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<AddPortMapCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->proto == "tcp");
         CHECK(cmd != nullptr && cmd->wan_port == 8080 && cmd->lan_port == 80);
         CHECK(cmd != nullptr && cmd->lan_ip == "192.168.1.10");  // canonical
     }
 
-    executor.commands.clear();
+    executor.commands.Clear();
     // Invalid WAN port (0), then 65536: no command, field-specific error.
     for (const wchar_t* bad_wan : {L"0", L"65536"}) {
         open_form();
@@ -4250,7 +4350,7 @@ static void TestPortmapPage() {
         // Row order is display order: index 0 == id 7, index 1 == id 9.
         CHECK(table->rows()[1].row_id == "9");
     }
-    executor.commands.clear();
+    executor.commands.Clear();
     if (table != nullptr) {
         table->on_row_action("9", 0);
     }
@@ -4262,9 +4362,9 @@ static void TestPortmapPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<RemovePortMapCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<RemovePortMapCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->id == 9);
         CHECK(cmd != nullptr && cmd->index == 0);  // never populated
     }
@@ -4474,15 +4574,15 @@ static void TestFirewallPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<AddBanCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<AddBanCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->kind == "mac");
         CHECK(cmd != nullptr && cmd->value == "AA:BB:CC:DD:EE:01");  // canonical
     }
 
     // Bad MAC for kind=mac: no command, MAC error text.
-    executor.commands.clear();
+    executor.commands.Clear();
     open_form();
     if (auto* value = value_field()) {
         value->SetValue(L"not-a-mac");
@@ -4520,7 +4620,7 @@ static void TestFirewallPage() {
     if (table != nullptr && table->row_count() == 2) {
         CHECK(table->rows()[0].row_id == "21");
     }
-    executor.commands.clear();
+    executor.commands.Clear();
     if (table != nullptr) {
         table->on_row_action("21", 0);
     }
@@ -4531,9 +4631,9 @@ static void TestFirewallPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<RemoveBanCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<RemoveBanCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->id == 21);
         CHECK(cmd != nullptr && cmd->index == 0);  // never populated
     }
@@ -4617,15 +4717,15 @@ static void TestRatelimitPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SetRateLimitCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SetRateLimitCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->mac == "11:22:33:44:55:77");  // canonical
         CHECK(cmd != nullptr && cmd->up_kbps == 500 && cmd->down_kbps == 0);
     }
 
     // Both directions zero: rejected (the backend's POST contract), no command.
-    executor.commands.clear();
+    executor.commands.Clear();
     open_form();
     if (auto* mac = field("mac")) {
         mac->SetValue(L"11:22:33:44:55:78");
@@ -4686,7 +4786,7 @@ static void TestRatelimitPage() {
     }
 
     // Edit: prefilled from the current rule, one overwrite command.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (table != nullptr) {
         table->on_row_action("11:22:33:44:55:66", 0);  // [edit]
     }
@@ -4701,15 +4801,15 @@ static void TestRatelimitPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SetRateLimitCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SetRateLimitCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->mac == "11:22:33:44:55:66");
         CHECK(cmd != nullptr && cmd->up_kbps == 300 && cmd->down_kbps == 200);
     }
 
     // Delete: confirm -> RemoveRateLimitCmd{mac} exactly once.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (table != nullptr) {
         table->on_row_action("11:22:33:44:55:66", 1);  // [delete]
     }
@@ -4718,9 +4818,9 @@ static void TestRatelimitPage() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<RemoveRateLimitCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<RemoveRateLimitCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->mac == "11:22:33:44:55:66");
     }
 
@@ -4865,12 +4965,12 @@ static void TestSettingsEarlyEmptySnapshotHeals() {
     auto* dialog = dynamic_cast<DialogHost*>(FindById(app.root(), "settings.dialog"));
     CHECK(save != nullptr);
     if (save != nullptr) {
-        executor.commands.clear();
+        executor.commands.Clear();
         ClickElement(*save);
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
-        if (executor.commands.size() == 1) {
-            const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+        CHECK(executor.commands.Count() == 1);
+        if (executor.commands.Count() == 1) {
+            const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
             CHECK(cmd != nullptr);
             if (cmd != nullptr) {
                 // The form froze on the first real snapshot (the user's edit
@@ -4950,16 +5050,16 @@ static void TestB39SettingsSaveDoubleClickGuard() {
     }
 
     // First click posts exactly one command.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 
     // RED before the guard: an immediate second click used to post a second
     // identical SaveConfigCmd. Now it is dropped while the state is unchanged.
     ClickElement(*save);
     CHECK(!WaitForCommands(executor, 2, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 
     // A real edit disarms the guard; the next save works again (one more
     // command). (GREEN after the fix; the earlier timer-based window wrongly
@@ -4970,7 +5070,7 @@ static void TestB39SettingsSaveDoubleClickGuard() {
     }
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 2, controller));
-    CHECK(executor.commands.size() == 2);
+    CHECK(executor.commands.Count() == 2);
     I18n::Instance().SetLang(Lang::ZhCN);
 }
 
@@ -5073,12 +5173,12 @@ static void TestA8TokenEdit() {
     CHECK(token->value().empty());
 
     const auto save_and_get_token = [&]() -> std::wstring {
-        executor.commands.clear();
+        executor.commands.Clear();
         ClickElement(*save);
         if (!WaitForCommands(executor, 1, controller)) {
             return L"<no-command>";
         }
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         if (cmd == nullptr) {
             return L"<wrong-command>";
         }
@@ -5624,7 +5724,7 @@ static void TestA6PerfEdit() {
                               bool expect_command) -> bool {
         TypeInto(*workers, w);
         TypeInto(*conns, c);
-        executor.commands.clear();
+        executor.commands.Clear();
         ClickElement(*save);
         if (expect_command) {
             return WaitForCommands(executor, 1, controller);
@@ -5651,10 +5751,10 @@ static void TestA6PerfEdit() {
     // Legal pair: one SaveConfigCmd carrying BOTH knobs.
     std::size_t commands = 0;
     CHECK(try_save(L"4", L"8192", true));
-    commands = executor.commands.size();
+    commands = executor.commands.Count();
     CHECK(commands == 1);
     if (commands == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.perf.workers == 4u);
@@ -6067,14 +6167,14 @@ static void TestSettingsPage() {
     // Save: one SaveConfigCmd with the edited fields, a success toast and a
     // cleared dirty marker. The toast now comes from the UI tick draining the
     // command result (batch42), so drive the app until it appears.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (save != nullptr) {
         ClickElement(*save);
     }
     WaitForSaveOutcome(app, executor, 1, 0);
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.mode == vgww::core::Mode::kMain);
@@ -6106,7 +6206,7 @@ static void TestSettingsPage() {
     const auto rejected = [&](const char* field_id, const std::wstring& bad_text,
                               const std::wstring& restore_text,
                               const std::wstring& expected_part) {
-        executor.commands.clear();
+        executor.commands.Clear();
         if (auto* input = dynamic_cast<TextInputElement*>(FindById(app.root(), field_id))) {
             TypeInto(*input, bad_text);
         }
@@ -6167,14 +6267,14 @@ static void TestSettingsPage() {
             FindById(app.root(), "settings.bridge_table_size"))) {
         TypeInto(*table, L"8192");
     }
-    executor.commands.clear();
+    executor.commands.Clear();
     if (save != nullptr) {
         ClickElement(*save);
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.dhcp.static_bindings.size() == 1);  // preserved
@@ -6282,7 +6382,7 @@ static void TestB274ToConfigRejections() {
     // actionable hint appended by Save().
     const auto rejects_with = [&](const char* field_id, const std::wstring& bad,
                                   Str expected, const std::wstring& restore) {
-        executor.commands.clear();
+        executor.commands.Clear();
         auto* input = dynamic_cast<TextInputElement*>(FindById(app.root(), field_id));
         CHECK(input != nullptr);
         if (input != nullptr) {
@@ -6405,7 +6505,7 @@ static void TestB274ToConfigRejections() {
             // Now the offending pair: DHCPv6 on, IPv6 off. This is the FIRST
             // click in this block, so the re-entry guard is still disarmed
             // (batch39 keeps it armed only after a save).
-            executor.commands.clear();
+            executor.commands.Clear();
             v6->checked = false;
             dhcp6->checked = true;
             ClickElement(*save);
@@ -6436,10 +6536,10 @@ static void TestB274ToConfigRejections() {
     }
 
     // Positive control: the restored form saves cleanly again.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 }
 /// batch269: the token policy at the SAVE boundary. `token_clear_requested_`
 /// is set by the confirmed [Clear] action, but it must never outlive the save
@@ -6546,18 +6646,18 @@ static void TestB269TokenClearFlagResetsAfterSave() {
     };
 
     // Save #1: no token typed, no clear requested -> the seeded token stays.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.web.token == "seed-token");
         }
     }
-    executor.commands.clear();
+    executor.commands.Clear();
 
     // Request a clear, then type a NEW token. The typed value is the more
     // recent intent and must win.
@@ -6568,15 +6668,15 @@ static void TestB269TokenClearFlagResetsAfterSave() {
     TypeInto(*token_input, L"replacement-token");
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.web.token == "replacement-token");
         }
     }
-    executor.commands.clear();
+    executor.commands.Clear();
 
     // The clear flag must NOT survive that save: a later save with an empty
     // field keeps whatever is on disk (the replacement), never wipes it.
@@ -6621,9 +6721,9 @@ static void TestB269TokenClearFlagResetsAfterSave() {
     }
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.web.token == "replacement-token");
@@ -6698,12 +6798,12 @@ static void TestB269ReadDraftIndependentOfMode() {
     CHECK(!web_enabled->checked);
 
     // Save the untouched form: the two snapshot values must round-trip.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(!cmd->config.web.enabled);
@@ -6711,7 +6811,7 @@ static void TestB269ReadDraftIndependentOfMode() {
             CHECK(cmd->config.theme == "light");
         }
     }
-    executor.commands.clear();
+    executor.commands.Clear();
 
     // Flip the Web switch and save again: the change must land. (The save
     // guard re-arms on a real edit; SetChecked is a programmatic set, so
@@ -6723,9 +6823,9 @@ static void TestB269ReadDraftIndependentOfMode() {
     }
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.web.enabled);
@@ -6792,16 +6892,16 @@ static void TestSettingsDhcpv6LeaseSeconds() {
 
         // Saving the exact seconds back must pass ValidateConfig and carry the
         // value verbatim (never 0 nor a rounded hour).
-        executor.commands.clear();
+        executor.commands.Clear();
         auto* save = dynamic_cast<Button*>(FindById(app.root(), "settings.save"));
         CHECK(save != nullptr);
         if (save != nullptr) {
             ClickElement(*save);
         }
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
-        if (executor.commands.size() == 1) {
-            const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+        CHECK(executor.commands.Count() == 1);
+        if (executor.commands.Count() == 1) {
+            const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
             CHECK(cmd != nullptr);
             if (cmd != nullptr) {
                 CHECK(cmd->config.ipv6.dhcpv6.enabled);
@@ -7081,14 +7181,14 @@ static void TestAboutPage() {
     CHECK(autostart != nullptr);
     const bool initial = vgww::ui::tray::IsAutostartEnabled();
     CHECK(autostart != nullptr && autostart->checked == initial);
-    executor.commands.clear();
+    executor.commands.Clear();
     if (autostart != nullptr) {
         ClickElement(*autostart);
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SetAutostartCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SetAutostartCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->enabled == !initial);
     }
 
@@ -7156,7 +7256,7 @@ static void TestB164AutostartCheckboxRollsBackOnFailure() {
     class AutostartFailingExecutor final : public vgww::ui::CommandExecutor {
     public:
         vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
-            commands.push_back(cmd);
+            commands.Push(cmd);
             if (const auto* c =
                     std::get_if<vgww::ui::SetAutostartCmd>(&cmd)) {
                 std::string error;
@@ -7169,7 +7269,7 @@ static void TestB164AutostartCheckboxRollsBackOnFailure() {
             }
             return vgww::ui::CommandResult{true, L"ok", false};
         }
-        std::vector<vgww::ui::Command> commands;
+        P278ThreadSafeCommandLog commands;
     };
     AutostartFailingExecutor executor;
     UiController controller(source, executor);
@@ -7620,20 +7720,20 @@ static void TestRatelimitEditMacChange() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* set = std::get_if<SetRateLimitCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* set = std::get_if<SetRateLimitCmd>(&executor.commands.At(0));
         CHECK(set != nullptr && set->mac == "11:22:33:44:55:99");
         CHECK(set != nullptr && set->up_kbps == 100 && set->down_kbps == 200);
         // The OLD mac rides along: the store must drop it atomically.
         CHECK(set != nullptr && set->replace_mac == "11:22:33:44:55:66");
         // No standalone RemoveRateLimitCmd is posted any more.
         CHECK(nullptr == std::get_if<RemoveRateLimitCmd>(
-                            &executor.commands[0]));
+                            &executor.commands.At(0)));
     }
 
     // MAC unchanged -> a single overwrite command still.
-    executor.commands.clear();
+    executor.commands.Clear();
     if (table != nullptr) {
         table->on_row_action("11:22:33:44:55:66", 0);
     }
@@ -7646,9 +7746,9 @@ static void TestRatelimitEditMacChange() {
         CHECK(dialog->OnKeyDown(0x0D));
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* set = std::get_if<SetRateLimitCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* set = std::get_if<SetRateLimitCmd>(&executor.commands.At(0));
         CHECK(set != nullptr && set->mac == "11:22:33:44:55:66");
         CHECK(set != nullptr && set->up_kbps == 300);
     }
@@ -19392,20 +19492,20 @@ static void TestB330UiScaleUserPickSurvivesSnapshot() {
         CHECK(dirty != nullptr && dirty->visible);
 
         if (save != nullptr) {
-            executor.commands.clear();
+            executor.commands.Clear();
             ClickElement(*save);
             CHECK(WaitForCommands(executor, 1, controller));
-            CHECK(executor.commands.size() == 1);
-            if (executor.commands.size() == 1) {
+            CHECK(executor.commands.Count() == 1);
+            if (executor.commands.Count() == 1) {
                 const auto* cmd =
-                    std::get_if<SaveConfigCmd>(&executor.commands[0]);
+                    std::get_if<SaveConfigCmd>(&executor.commands.At(0));
                 CHECK(cmd != nullptr);
                 if (cmd != nullptr) {
                     CHECK(cmd->config.ui_scale == "200");
                 }
             }
         }
-        executor.commands.clear();
+        executor.commands.Clear();
         controller.Stop();
     }
 
@@ -19467,20 +19567,20 @@ static void TestB330UiScaleUserPickSurvivesSnapshot() {
         auto* save = dynamic_cast<Button*>(FindById(app.root(), "settings.save"));
         CHECK(save != nullptr);
         if (save != nullptr) {
-            executor.commands.clear();
+            executor.commands.Clear();
             ClickElement(*save);
             CHECK(WaitForCommands(executor, 1, controller));
-            CHECK(executor.commands.size() == 1);
-            if (executor.commands.size() == 1) {
+            CHECK(executor.commands.Count() == 1);
+            if (executor.commands.Count() == 1) {
                 const auto* cmd =
-                    std::get_if<SaveConfigCmd>(&executor.commands[0]);
+                    std::get_if<SaveConfigCmd>(&executor.commands.At(0));
                 CHECK(cmd != nullptr);
                 if (cmd != nullptr) {
                     CHECK(cmd->config.ui_scale == "auto");
                 }
             }
         }
-        executor.commands.clear();
+        executor.commands.Clear();
         controller.Stop();
     }
     I18n::Instance().SetLang(Lang::ZhCN);
@@ -20145,7 +20245,7 @@ static void TestB292FirewallDeleteRejectsStaleId() {
     // not queue a command - not even after an OK is pressed.
     for (const char* stale : {"99", "0", "12345"}) {
         dialog->Close();  // drop any dialog the previous iteration opened
-        executor.commands.clear();
+        executor.commands.Clear();
         table->on_row_action(stale, 0);
         CHECK(!dialog->open());        // RED: opens with a bare id today
         CHECK(executor.commands.empty());
@@ -20154,23 +20254,23 @@ static void TestB292FirewallDeleteRejectsStaleId() {
     // (2) A malformed id is rejected by the parser as well.
     for (const char* bad : {"", "abc", "9x", "-9", " 9"}) {
         dialog->Close();
-        executor.commands.clear();
+        executor.commands.Clear();
         table->on_row_action(bad, 0);
         CHECK(!dialog->open());
         CHECK(executor.commands.empty());
     }
 
     // (3) The LIVE id still confirms, names the ban, and queues that id.
-    executor.commands.clear();
+    executor.commands.Clear();
     table->on_row_action("5", 0);
     CHECK(dialog->open());
     CHECK(dialog->mode() == DialogHost::Mode::Confirm);
     CHECK(DialogHasSubtext(*dialog, L"mac 02:00:00:00:00:05"));
     CHECK(dialog->OnKeyDown(0x0D));
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<RemoveBanCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<RemoveBanCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->id == 5);
     }
 
@@ -24007,7 +24107,7 @@ static void TestB24SaveShowsRestartConfirm() {
         return;
     }
     CHECK(!dialog->open());
-    executor.commands.clear();
+    executor.commands.Clear();
     save->on_click();
     // batch37j (user): saving applies the live config; it must NOT open the
     // old restart-now/later prompt anymore.
@@ -24016,8 +24116,7 @@ static void TestB24SaveShowsRestartConfirm() {
     CHECK(WaitForCommands(executor, 1, controller));
     CHECK(!executor.commands.empty());
     if (!executor.commands.empty()) {
-        CHECK(std::get_if<SaveConfigCmd>(&executor.commands.front()) !=
-              nullptr);
+        CHECK(executor.commands.GetAs<SaveConfigCmd>(0) != nullptr);
     }
     I18n::Instance().SetLang(Lang::ZhCN);
 }
@@ -25023,10 +25122,10 @@ static void TestB25DashboardUx() {
     CHECK(!details->visible);
 
     // One-click stop posts exactly one stop command.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*action);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 
     // Stopped state: gray copy + the opposite action.
     UiSnapshot stopped = snap;
@@ -25040,10 +25139,10 @@ static void TestB25DashboardUx() {
         CHECK(!online->visible);
     }
     CHECK(action->label() == L"开始服务");
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*action);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 
     // Anomaly: the bound adapter dropped its link. The strip says so and
     // offers "Check again"; the action remains available.
@@ -25057,10 +25156,10 @@ static void TestB25DashboardUx() {
     CHECK(status->text().find(L"网卡") != std::wstring::npos);
     CHECK(recheck != nullptr && recheck->visible);
     if (recheck != nullptr) {
-        executor.commands.clear();
+        executor.commands.Clear();
         ClickElement(*recheck);
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
+        CHECK(executor.commands.Count() == 1);
     }
 
     // Healthy again: the extra diagnostic button disappears.
@@ -25758,10 +25857,10 @@ static void TestB25bFirstRunWizard() {
     if (submit != nullptr) {
         ClickElement(*submit);
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
+        CHECK(executor.commands.Count() == 1);
         if (!executor.commands.empty()) {
             const auto* save =
-                std::get_if<SaveConfigCmd>(&executor.commands.front());
+                executor.commands.GetAs<SaveConfigCmd>(0);
             CHECK(save != nullptr);
             if (save != nullptr) {
                 CHECK(save->config.adapter == "Ethernet");
@@ -26260,7 +26359,7 @@ static void TestB282FirewallRowMenuCopiesItsOwnRow() {
     }
 
     // [Delete] from the menu confirms the BAN and carries its stable id.
-    executor.commands.clear();
+    executor.commands.Clear();
     table->on_row_context("5", Point{10.0f, 10.0f});
     CHECK(menu->open());
     menu->Activate(0);
@@ -26269,9 +26368,9 @@ static void TestB282FirewallRowMenuCopiesItsOwnRow() {
     CHECK(DialogTextsContaining(*dialog, L"02:00:00:00:00:05"));
     CHECK(dialog->OnKeyDown(0x0D));
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
     if (!executor.commands.empty()) {
-        const auto* cmd = std::get_if<RemoveBanCmd>(&executor.commands[0]);
+        const auto* cmd = std::get_if<RemoveBanCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->id == 5);
@@ -26294,7 +26393,7 @@ static void TestB282FirewallRowMenuCopiesItsOwnRow() {
 class FailingServiceExecutor final : public vgww::ui::CommandExecutor {
 public:
     vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
-        commands.push_back(cmd);
+        commands.Push(cmd);
         if (std::get_if<vgww::ui::StartServiceCmd>(&cmd) != nullptr) {
             return vgww::ui::CommandResult{false, L"driver missing", false};
         }
@@ -26304,7 +26403,7 @@ public:
         return vgww::ui::CommandResult{true, L"ok", false};
     }
 
-    std::vector<vgww::ui::Command> commands;
+    P278ThreadSafeCommandLog commands;
 };
 
 static void TestB281DashboardBusyClearsOnCommandFailure() {
@@ -27562,7 +27661,7 @@ static void TestB275LeavePromptSaveFailureStays() {
     // A dirty edit that ALSO fails validation: 999999 hours is above the
     // 8760 upper bound, so `ToConfig` refuses it.
     TypeInto(*lease, L"999999");
-    executor.commands.clear();
+    executor.commands.Clear();
     nav_about->on_click();
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
     CHECK(current_page() == "settings");
@@ -27632,11 +27731,11 @@ static void TestB275LeavePromptSaveFailureStays() {
         CHECK(!dialog->open());
     }
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
     // The posted command carries the repaired value, not the rejected one.
     const auto* saved = executor.commands.empty()
                             ? nullptr
-                            : std::get_if<SaveConfigCmd>(&executor.commands[0]);
+                            : std::get_if<SaveConfigCmd>(&executor.commands.At(0));
     CHECK(saved != nullptr);
     if (saved != nullptr) {
         CHECK(saved->config.dhcp.lease_seconds == 48u * 3600u);
@@ -27715,7 +27814,7 @@ static void TestB275LeavePromptDiscardPostsNothing() {
     }
 
     TypeInto(*edited, L"192.168.9.9");
-    executor.commands.clear();
+    executor.commands.Clear();
     nav_about->on_click();
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
     CHECK(dialog->open());
@@ -27956,32 +28055,51 @@ static void TestP141B3ApplyFailureAllowsResave() {
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
 
     // First save: the command is posted and the async apply FAILS.
-    executor.commands.clear();
+    executor.commands.Clear();
     const std::size_t toast_base = app.toasts().active_count();
     ClickElement(*save);
     WaitForSaveOutcome(app, executor, 1, toast_base);
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
     // The failure toast really arrived (the broadcast we rely on is drained by
-    // WaitForSaveOutcome -> DrainCommandResultsForTest).
-    if (!app.toasts().toasts().empty()) {
-        CHECK(app.toasts().toasts().back().kind == ToastKind::Danger);
+    // WaitForSaveOutcome -> DrainCommandResultsForTest). Assert the Danger
+    // entry directly: the retry below is only meaningful when the failure
+    // broadcast (OnCommandFailed -> guard release) has already run.
+    {
+        std::size_t danger_seen = 0;
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::seconds(3);
+        for (;;) {
+            app.DrainCommandResultsForTest();
+            for (const auto& toast : app.toasts().toasts()) {
+                if (toast.kind == ToastKind::Danger) {
+                    ++danger_seen;
+                }
+            }
+            if (danger_seen > 0 || std::chrono::steady_clock::now() >= deadline) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        if (danger_seen == 0) {
+            std::fprintf(stderr, "no Danger toast before retry\n");
+            CHECK(false);
+        }
     }
 
     // Retry WITHOUT any edit: the failed apply must have released the guard,
     // so this click posts a SECOND SaveConfigCmd instead of being dropped.
+    // The executor's synchronized count/CV is the observation contract; the
+    // command payload is copied under the executor lock and asserted outside.
     ClickElement(*save);
+    const bool retry_executed =
+        executor.commands.WaitForCount(2, std::chrono::seconds(3));
     {
-        const auto deadline = std::chrono::steady_clock::now() +
-                              std::chrono::seconds(3);
-        while (executor.commands.size() < 2 &&
-               std::chrono::steady_clock::now() < deadline) {
-            controller.DrainResults();
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        CHECK(retry_executed);
+        CHECK(recorded.size() == 2);
+        if (recorded.size() == 2) {
+            CHECK(std::get_if<SaveConfigCmd>(&recorded[1]) != nullptr);
         }
-    }
-    CHECK(executor.commands.size() == 2);
-    if (executor.commands.size() == 2) {
-        CHECK(std::get_if<SaveConfigCmd>(&executor.commands[1]) != nullptr);
     }
     controller.Stop();
     FixTextMetrics();
@@ -28476,31 +28594,31 @@ static void TestB28TrayServiceToggle() {
 
     // State false -> "start" intent -> exactly one StartServiceCmd.
     tray::SetServiceRunning(false);
-    std::size_t before = executor.commands.size();
+    std::size_t before = executor.commands.Count();
     tray::DispatchMenuCommand(static_cast<UINT>(service_id));
     CHECK(WaitForCommands(executor, before + 1, controller));
-    CHECK(executor.commands.size() == before + 1);
-    if (executor.commands.size() == before + 1) {
+    CHECK(executor.commands.Count() == before + 1);
+    if (executor.commands.Count() == before + 1) {
         CHECK(std::holds_alternative<StartServiceCmd>(
-            executor.commands.back()));
+            executor.commands.Back()));
     }
 
     // State true -> "stop" intent -> exactly one StopServiceCmd.
     tray::SetServiceRunning(true);
-    before = executor.commands.size();
+    before = executor.commands.Count();
     tray::DispatchMenuCommand(static_cast<UINT>(service_id));
     CHECK(WaitForCommands(executor, before + 1, controller));
-    CHECK(executor.commands.size() == before + 1);
-    if (executor.commands.size() == before + 1) {
+    CHECK(executor.commands.Count() == before + 1);
+    if (executor.commands.Count() == before + 1) {
         CHECK(std::holds_alternative<StopServiceCmd>(
-            executor.commands.back()));
+            executor.commands.Back()));
     }
 
     // The app's own handler is the same path (one command, no duplicate).
-    before = executor.commands.size();
+    before = executor.commands.Count();
     app.ToggleServiceFromTrayForTest(true);
     CHECK(WaitForCommands(executor, before + 1, controller));
-    CHECK(executor.commands.size() == before + 1);
+    CHECK(executor.commands.Count() == before + 1);
 
     // Labels follow the state (both languages).
     for (const Lang lang : {Lang::ZhCN, Lang::En}) {
@@ -31762,12 +31880,12 @@ static void TestB29AdapterSelectOnly() {
     auto* save = dynamic_cast<Button*>(FindById(app.root(), "settings.save"));
     CHECK(save != nullptr && save->enabled);
     if (save != nullptr) {
-        executor.commands.clear();
+        executor.commands.Clear();
         ClickElement(*save);
         CHECK(WaitForCommands(executor, 1, controller));
         if (!executor.commands.empty()) {
             const auto* cmd =
-                std::get_if<SaveConfigCmd>(&executor.commands[0]);
+                std::get_if<SaveConfigCmd>(&executor.commands.At(0));
             CHECK(cmd != nullptr);
             if (cmd != nullptr) {
                 std::printf("B29 saved adapter=%s\n",
@@ -35543,12 +35661,12 @@ static void TestP141B1EmptyAdapterSaveCarriesSelection() {
     }
 
     // First-run direct save: no user edit at all.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             std::printf("P141B1 saved adapter=[%s]\n",
@@ -36827,7 +36945,7 @@ static void TestB264PortmapValidators() {
     for (const wchar_t* bad : {L"", L"0", L"65536", L"100000", L"123456",
                                L"12a", L" 80", L"8 0", L"-1", L"0x50",
                                L"+80", L"99999"}) {
-        executor.commands.clear();
+        executor.commands.Clear();
         submit(bad, L"192.168.1.5", L"80");
         CHECK(executor.commands.empty());
         app.Update(snapshot);
@@ -36837,12 +36955,12 @@ static void TestB264PortmapValidators() {
     }
     // Boundary ACCEPT: 1 and 65535 are legal and must reach the executor.
     for (const wchar_t* good : {L"1", L"65535", L"0080"}) {
-        executor.commands.clear();
+        executor.commands.Clear();
         submit(good, L"192.168.1.5", L"80");
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
-        if (executor.commands.size() == 1) {
-            const auto* cmd = std::get_if<AddPortMapCmd>(&executor.commands[0]);
+        CHECK(executor.commands.Count() == 1);
+        if (executor.commands.Count() == 1) {
+            const auto* cmd = std::get_if<AddPortMapCmd>(&executor.commands.At(0));
             CHECK(cmd != nullptr);
             if (cmd != nullptr) {
                 // "0080" must parse as 80, not as octal or 0.
@@ -36855,7 +36973,7 @@ static void TestB264PortmapValidators() {
 
     // --- LAN port samples must report the LAN error, not the WAN one -----
     for (const wchar_t* bad : {L"", L"0", L"65536", L"abc", L"12 3"}) {
-        executor.commands.clear();
+        executor.commands.Clear();
         submit(L"9000", L"192.168.1.5", bad);
         CHECK(executor.commands.empty());
         app.Update(snapshot);
@@ -36864,7 +36982,7 @@ static void TestB264PortmapValidators() {
     }
 
     // --- RuleId: a multi-digit id must be DECODED, not taken positionally -
-    executor.commands.clear();
+    executor.commands.Clear();
     table->on_row_action("91", 0);
     CHECK(dialog->open() && dialog->mode() == DialogHost::Mode::Confirm);
     // The confirmation must name the FULL rule: protocol, WAN port, arrow,
@@ -36873,22 +36991,22 @@ static void TestB264PortmapValidators() {
     CHECK(DialogHasSubtext(*dialog, L"tcp 8443 \u2192 192.168.1.11:443"));
     CHECK(dialog->OnKeyDown(0x0D));
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<RemovePortMapCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<RemovePortMapCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->id == 91);  // base-9 would give 82
     }
 
     // The OTHER multi-digit id resolves to its own rule.
-    executor.commands.clear();
+    executor.commands.Clear();
     table->on_row_action("37", 1);
     CHECK(dialog->open() && dialog->mode() == DialogHost::Mode::Confirm);
     CHECK(DialogHasSubtext(*dialog, L"tcp 8080 \u2192 192.168.1.10:80"));
     CHECK(dialog->OnKeyDown(0x0D));
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<RemovePortMapCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<RemovePortMapCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr && cmd->id == 37);
     }
 
@@ -36900,14 +37018,14 @@ static void TestB264PortmapValidators() {
         if (dialog->open()) {
             CHECK(dialog->OnKeyDown(0x0D));
         }
-        executor.commands.clear();
+        executor.commands.Clear();
         table->on_row_action(bad, 0);
         CHECK(!dialog->open());          // no confirmation for a bad id
         CHECK(executor.commands.empty());
     }
 
     // id "0" parses but matches no rule: no dialog, no command.
-    executor.commands.clear();
+    executor.commands.Clear();
     table->on_row_action("0", 0);
     CHECK(!dialog->open());
     CHECK(executor.commands.empty());
@@ -36930,7 +37048,7 @@ static void TestB264PortmapValidators() {
             CHECK(sel->selected_value() == L"tcp");  // still clamped
         }
         // With proto clamped to tcp, a valid form must submit.
-        executor.commands.clear();
+        executor.commands.Clear();
         if (auto* w = field("wan_port")) {
             w->SetValue(L"8080");
         }
@@ -36942,9 +37060,9 @@ static void TestB264PortmapValidators() {
         }
         CHECK(dialog->OnKeyDown(0x0D));
         CHECK(WaitForCommands(executor, 1, controller));
-        CHECK(executor.commands.size() == 1);
-        if (executor.commands.size() == 1) {
-            const auto* cmd = std::get_if<AddPortMapCmd>(&executor.commands[0]);
+        CHECK(executor.commands.Count() == 1);
+        if (executor.commands.Count() == 1) {
+            const auto* cmd = std::get_if<AddPortMapCmd>(&executor.commands.At(0));
             CHECK(cmd != nullptr && cmd->proto == "tcp");
         }
     }
@@ -38758,7 +38876,7 @@ static void TestP141B4TokenSaveSyncsBaseline() {
     TypeInto(*token_input, L"p141-b4-token");
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 
     // Immediately after the save the token field is cleared. The draft must
     // equal applied_ (no dirty window): the re-entry guard stays armed, so a
@@ -38766,7 +38884,7 @@ static void TestP141B4TokenSaveSyncsBaseline() {
     CHECK(!dirty->visible);  // RED before B-4: the window leaves it visible
     ClickElement(*save);
     CHECK(!WaitForCommands(executor, 2, controller));
-    CHECK(executor.commands.size() == 1);
+    CHECK(executor.commands.Count() == 1);
 
     { std::error_code e2; std::filesystem::remove(cfg, e2); }
     I18n::Instance().SetLang(Lang::ZhCN);
@@ -38833,12 +38951,12 @@ static void TestP141B5ModeEmptyKeepsBypassDefault() {
     // With the mode empty, a save must fall back to bypass AND still carry
     // the persisted Web switch (the original code nested web_enabled / ui_scale
     // inside the mode branch, so an empty mode would silently drop both).
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             CHECK(cmd->config.mode == vgww::core::Mode::kBypass);
@@ -39294,18 +39412,17 @@ static void TestP147P27FailedApplyKeepsEdits() {
         return;
     }
     CHECK(pool_end->value() == L"192.168.1.200");
-    // FailingSaveExecutor is a different type from RecordingExecutor, so the
-    // shared WaitForCommands does not apply; this is the batch42/batch281
-    // drain loop (DrainResults) used by the other failing-save tests.
+    // P278: the executor's synchronized recorder (mutex/CV) is the only
+    // observation point; the raw worker vector is never touched from here.
     const auto wait_for_commands = [&](std::size_t count) {
         const auto deadline = std::chrono::steady_clock::now() +
                               std::chrono::seconds(3);
-        while (executor.commands.size() < count &&
+        while (executor.commands.Count() < count &&
                std::chrono::steady_clock::now() < deadline) {
             controller.DrainResults();
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
-        return executor.commands.size() >= count;
+        return executor.commands.Count() >= count;
     };
 
     // (1) A real edit, so the Save is a real posted command.
@@ -39314,11 +39431,14 @@ static void TestP147P27FailedApplyKeepsEdits() {
     CHECK(dirty->visible);
 
     // (2) Save: the command is only QUEUED here. The async apply will fail.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(wait_for_commands(1));
-    CHECK(executor.commands.size() == 1);
-    CHECK(std::get_if<SaveConfigCmd>(&executor.commands[0]) != nullptr);
+    {
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        CHECK(recorded.size() == 1);
+        CHECK(std::get_if<SaveConfigCmd>(&recorded[0]) != nullptr);
+    }
 
     // (3) Drive the app's own result-drain path: this is what broadcasts
     // OnCommandFailed to the settings page and toasts the failure.
@@ -39351,18 +39471,21 @@ static void TestP147P27FailedApplyKeepsEdits() {
 
     // The same tick must not have re-poisoned the save path either: the
     // operator's retry is still a real command.
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(wait_for_commands(1));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
-        CHECK(cmd != nullptr);
-        if (cmd != nullptr) {
-            std::printf("P147P27 retry pool_end=%s\n",
-                        vgww::core::FormatIpv4(cmd->config.dhcp.pool_end).c_str());
-            CHECK(vgww::core::FormatIpv4(cmd->config.dhcp.pool_end) ==
-                  "192.168.1.240");
+    {
+        const std::vector<Command> recorded = executor.commands.Snapshot();
+        CHECK(recorded.size() == 1);
+        if (recorded.size() == 1) {
+            const auto* cmd = std::get_if<SaveConfigCmd>(&recorded[0]);
+            CHECK(cmd != nullptr);
+            if (cmd != nullptr) {
+                std::printf("P147P27 retry pool_end=%s\n",
+                            vgww::core::FormatIpv4(cmd->config.dhcp.pool_end).c_str());
+                CHECK(vgww::core::FormatIpv4(cmd->config.dhcp.pool_end) ==
+                      "192.168.1.240");
+            }
         }
     }
     controller.Stop();
@@ -39439,12 +39562,12 @@ static void TestP147C1SuccessfulSaveNotRolledBackByLaterFailure() {
     const auto wait_for_commands = [&](std::size_t count) {
         const auto deadline = std::chrono::steady_clock::now() +
                               std::chrono::seconds(3);
-        while (executor.commands.size() < count &&
+        while (executor.commands.Count() < count &&
                std::chrono::steady_clock::now() < deadline) {
             controller.DrainResults();
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
-        return executor.commands.size() >= count;
+        return executor.commands.Count() >= count;
     };
 
     // (1) A real edit, then Save with an executor that SUCCEEDS.
@@ -39453,10 +39576,10 @@ static void TestP147C1SuccessfulSaveNotRolledBackByLaterFailure() {
     CHECK(dirty->visible);
     {
         const std::size_t toast_base = app.toasts().active_count();
-        executor.commands.clear();
+        executor.commands.Clear();
         ClickElement(*save);
         WaitForSaveOutcome(app, executor, 1, toast_base);
-        CHECK(executor.commands.size() == 1);
+        CHECK(executor.commands.Count() == 1);
         // Sanity: the save really took the SUCCESS path.
         if (!app.toasts().toasts().empty()) {
             CHECK(app.toasts().toasts().back().kind == ToastKind::Success);
@@ -39511,11 +39634,11 @@ static void TestP147C1SuccessfulSaveNotRolledBackByLaterFailure() {
     // and a false "unsaved edits" prompt on leave).
     {
         const std::size_t toast_base = app.toasts().active_count();
-        executor.commands.clear();
+        executor.commands.Clear();
         executor.fail_others = false;
         ClickElement(*save);
         WaitForSaveOutcome(app, executor, 1, toast_base);
-        CHECK(executor.commands.size() == 1);
+        CHECK(executor.commands.Count() == 1);
     }
     {
         UiSnapshot saved2 = snapshot;
@@ -39654,7 +39777,7 @@ static void TestP148P28CorruptConfigSaveRefused() {
     // (1) Branch "exists but corrupt": a real edit, then Save.
     TypeInto(*port, L"9090");
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 1000.0f});
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     // A refusal posts NOTHING. The command queue is drained by the controller's
     // worker, so "empty" must be re-checked over a bounded window: a single
@@ -39672,7 +39795,7 @@ static void TestP148P28CorruptConfigSaveRefused() {
     // command list was NOT empty and the file below got rewritten with
     // web.bind="127.0.0.1", web.token="", perf defaults, no static bindings.
     std::printf("P148P28 corrupt_save posted=%zu dialog_open=%d\n",
-                executor.commands.size(), dialog->open() ? 1 : 0);
+                executor.commands.Count(), dialog->open() ? 1 : 0);
     CHECK(executor.commands.empty());
     CHECK(read_file(cfg_path) == kCorrupt);  // the operator's bytes survive
     CHECK(dialog->open() && dialog->mode() == DialogHost::Mode::Message);
@@ -39721,12 +39844,12 @@ static void TestP148P28CorruptConfigSaveRefused() {
             std::fclose(file);
         }
     }
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    if (executor.commands.size() == 1) {
-        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands[0]);
+    CHECK(executor.commands.Count() == 1);
+    if (executor.commands.Count() == 1) {
+        const auto* cmd = std::get_if<SaveConfigCmd>(&executor.commands.At(0));
         CHECK(cmd != nullptr);
         if (cmd != nullptr) {
             std::printf(
@@ -39781,11 +39904,11 @@ static void TestP148P28CorruptConfigSaveRefused() {
         TypeInto(*port, L"9191");
         app.root().Arrange({0.0f, 0.0f, 1280.0f, 1000.0f});
     }
-    executor.commands.clear();
+    executor.commands.Clear();
     ClickElement(*save);
     CHECK(WaitForCommands(executor, 1, controller));
-    CHECK(executor.commands.size() == 1);
-    CHECK(std::get_if<SaveConfigCmd>(&executor.commands[0]) != nullptr);
+    CHECK(executor.commands.Count() == 1);
+    CHECK(std::get_if<SaveConfigCmd>(&executor.commands.At(0)) != nullptr);
     CHECK(!dialog->open());  // no refusal for the first-run case
 
     {

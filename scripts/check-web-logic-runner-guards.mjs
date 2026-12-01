@@ -33,11 +33,16 @@ function guard(name, condition, detail = '') {
 }
 
 function replaceOnce(source, before, after, label) {
-  const first = source.indexOf(before);
-  if (first < 0 || source.indexOf(before, first + before.length) >= 0) {
+  const normalizeEol = (text) => text.replace(/\r\n?/g, '\n');
+  const normalizedSource = normalizeEol(source);
+  const normalizedBefore = normalizeEol(before);
+  const normalizedAfter = normalizeEol(after);
+  const first = normalizedSource.indexOf(normalizedBefore);
+  if (first < 0 || normalizedSource.indexOf(normalizedBefore, first + normalizedBefore.length) >= 0) {
     throw new Error(`${label}: expected one source anchor, found ${first < 0 ? 0 : 'multiple'}`);
   }
-  return source.slice(0, first) + after + source.slice(first + before.length);
+  return normalizedSource.slice(0, first) + normalizedAfter +
+    normalizedSource.slice(first + normalizedBefore.length);
 }
 
 function extractBetween(source, start, end) {
@@ -379,7 +384,7 @@ async function main() {
   if (isContained(osTempCanonical, repoCanonical)) {
     throw new Error('temp contains repository, cannot safely prove c1');
   }
-  const legalRoot = join(tmpdir(), 'vgww-legal-root');
+  const legalRoot = join(realpathSync.native(tmpdir()), 'vgww-legal-root');
   const legalProduct = join(legalRoot, 'www', 'index.html');
   const c1Sentinel = (workerSlice, candidate) => {
     const baseline = 'KNOWN_BASELINE c1 fixture bytes\n';
@@ -447,7 +452,7 @@ async function main() {
     `error=${JSON.stringify(legal.error)} result=${JSON.stringify(legal.result)} writes=${JSON.stringify(legal.writes)} restored=${legal.product === legal.baseline}`);
 
   const noRootGuard = workerSource.replace(
-    /  function assertTempRoot\(candidate, repository\) \{[\s\S]*?\n  \}\n  const root = assertTempRoot/,
+    /  function assertTempRoot\(candidate, repository\) \{[\s\S]*?\r?\n  \}\r?\n  const root = assertTempRoot/,
     '  function assertTempRoot(candidate, repository) { return resolve(candidate); }\n  const root = assertTempRoot',
   );
   guard('c1 mutation setup: root guard removal changed worker slice', noRootGuard !== workerSource);
@@ -498,6 +503,52 @@ async function main() {
     guard(`b1: ${name} filesystem never writes repository`,
       result.events.attempts.every((target) => !isContained(resolve(repoRoot), target)),
       `attempts=${JSON.stringify(result.events.attempts)}`);
+  }
+
+  // eol: anchor replacement must tolerate a CI checkout whose newlines are
+  // CRLF while keeping missing/duplicate anchors rejected.
+  const attemptReplace = (source, before, after, label) => {
+    try { return { value: replaceOnce(source, before, after, label) }; }
+    catch (error) { return { error: error?.message || String(error) }; }
+  };
+  const crlfMatrix = matrixSource.replace(/\r\n?/g, '\n').replace(/\n/g, '\r\n');
+  const eolBefore = '      console.error(baselineBefore.output.trim());\n      failed = true;';
+  const eolBeforeAfter = '      console.error(baselineBefore.output.trim());';
+  const eolAfter = '        console.error(baselineAfter.output.trim());\n        failed = true;';
+  const eolAfterAfter = '        console.error(baselineAfter.output.trim());';
+  const lfBefore = attemptReplace(matrixSource, eolBefore, eolBeforeAfter, 'eol-before');
+  guard('eol: LF matrix baseline-before anchor is replaced once',
+    typeof lfBefore.value === 'string' && !lfBefore.value.includes(eolBefore),
+    `error=${lfBefore.error || '<none>'}`);
+  const crlfBefore = attemptReplace(crlfMatrix, eolBefore, eolBeforeAfter, 'eol-before');
+  const crlfAfter = attemptReplace(crlfMatrix, eolAfter, eolAfterAfter, 'eol-after');
+  guard('eol: CRLF matrix baseline-before anchor is replaced once',
+    typeof crlfBefore.value === 'string' && !crlfBefore.value.includes(eolBefore) &&
+      crlfBefore.value.includes(eolBeforeAfter),
+    `error=${crlfBefore.error || '<none>'}`);
+  guard('eol: CRLF matrix baseline-after anchor is replaced once',
+    typeof crlfAfter.value === 'string' && !crlfAfter.value.includes(eolAfter) &&
+      crlfAfter.value.includes(eolAfterAfter),
+    `error=${crlfAfter.error || '<none>'}`);
+  const crlfMissing = attemptReplace(crlfMatrix,
+    '      console.error(baselineBefore.output.trim());\n      failed = false;', 'x', 'eol-missing');
+  guard('eol: missing anchor still rejected as found 0',
+    crlfMissing.error === 'eol-missing: expected one source anchor, found 0',
+    `error=${crlfMissing.error || '<none>'}`);
+  const crlfDuplicate = attemptReplace(
+    `${crlfMatrix}\r\n${eolBefore.replace(/\n/g, '\r\n')}`, eolBefore, 'x', 'eol-duplicate');
+  guard('eol: duplicate anchor still rejected as multiple',
+    crlfDuplicate.error === 'eol-duplicate: expected one source anchor, found multiple',
+    `error=${crlfDuplicate.error || '<none>'}`);
+  if (typeof crlfBefore.value === 'string') {
+    const crlfMutatedProbe = matrixFixtureContext(stateFor([red, green], { failures: [], total: 1 }), crlfBefore.value);
+    const crlfMutated = await crlfMutatedProbe.execute();
+    guard('eol: CRLF-sourced before mutation keeps S2 RED semantics',
+      crlfMutated.exitCode === 0 && !s2GuardAccepts(crlfMutated),
+      `mutated exit=${crlfMutated.exitCode}; logs=${crlfMutated.logs.join(' | ')}`);
+  } else {
+    guard('eol: CRLF-sourced before mutation keeps S2 RED semantics', false,
+      'CRLF anchor replacement unavailable');
   }
 
   const beforeMutation = replaceOnce(matrixSource,

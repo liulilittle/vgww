@@ -19,6 +19,18 @@ jobs:
         with:
           submodules: recursive
 
+      # P278: .opencode/ is ignored local runtime state, so a fresh checkout has
+      # no memory files and the memory-integrity gate could only report them
+      # missing - that failure is kept on purpose (W1), never turned into a
+      # skip. CI gets a fixed, public, synthetic projection instead: four
+      # explicit-CRLF files written by the helper below. The helper refuses to
+      # touch an existing .opencode and only removes its own marked files.
+      - name: Synthetic memory projection (P278)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node scripts/p278-memory-ci-fixture.mjs write $env:GITHUB_WORKSPACE
+
       - name: Configure, build and test
         shell: cmd
         run: |
@@ -56,3 +68,18 @@ jobs:
           if ($failed.Count -ne 0) {
             throw "gate(s) failed: $($failed -join ', ')"
           }
+
+      # Runs on normal failure paths; a hard runner kill cannot run it, which is
+      # the documented residual risk. The helper deletes only the synthetic
+      # files it marked, never a directory holding other content.
+      - name: Clean synthetic memory projection (P278)
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path (Join-Path $env:GITHUB_WORKSPACE '.opencode')) {
+            node scripts/p278-memory-ci-fixture.mjs clean $env:GITHUB_WORKSPACE
+          } else {
+            Write-Output 'P278 projection: nothing to clean'
+          }
+
