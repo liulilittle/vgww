@@ -35,5 +35,15 @@ COMMITMSG.txt
 # Internal audit reports (agent working artifacts, not product docs)
 docs/audit/
 
+# Agent design/spec notes and one-shot audit probes: working artifacts, never
+# shipped product code. The generic pattern keeps the working tree clean while
+# the files stay on disk for traceability.
+docs/superpowers/
+scripts/p278-*-audit-*.mjs
+scripts/p278-audit-*.mjs
+scripts/p278-*-review-audit-*.mjs
+scripts/p278-memory-m8-audit-*.mjs
+
 # Local verification scratch (build logs, mutation copies, probe snapshots)
 temp/
+soak.csv
