@@ -5836,17 +5836,27 @@ static void TestP148P22WebBindingChangeMirrorsConfig() {
             if (api_in.good()) {
                 std::string api_text((std::istreambuf_iterator<char>(api_in)),
                                      std::istreambuf_iterator<char>());
+                // Normalise EOL before anchoring: the source tree is LF but a
+                // CRLF checkout (core.autocrlf) stores the same bytes, so a
+                // literal \r\n anchor would pass only in one environment. The
+                // guard spelling below must stay LF so both match.
+                const std::size_t cr = api_text.find('\r');
+                if (cr != std::string::npos) {
+                    api_text.erase(std::remove(api_text.begin(), api_text.end(),
+                                               '\r'),
+                                   api_text.end());
+                }
                 // The v6 POST route must fire the key-agnostic mirror hook
                 // under a live (non-disabled) persistence guard.
                 const std::string post_guard =
-                    "if (persisted && binding_changed) {\r\n"
+                    "if (persisted && binding_changed) {\n"
                     "                                  binding_changed(duid, "
                     "true);";
                 CHECK(api_text.find(post_guard) != std::string::npos);
                 // Both v6 DELETE guard+call must be live (count 1 for the v6
                 // spelling; the v4 one has different indentation).
                 const std::string delete_guard =
-                    "if (persisted && binding_changed) {\r\n"
+                    "if (persisted && binding_changed) {\n"
                     "                                  binding_changed(it->second, "
                     "false);";
                 CHECK(api_text.find(delete_guard) != std::string::npos);
