@@ -11647,6 +11647,16 @@ static void TestP282FocusLeavesAHiddenPage() {
     CHECK(!router.host_for("a")->visible);  // only the HOST is hidden
     // The keyboard must not stay on a control inside the hidden page.
     CHECK(window.FocusedForTest() == nullptr);
+
+    // Boundary: a VISIBLE focus must survive a layout. b_page owns a box on
+    // the page that is now shown, so focusing it and asking for another
+    // layout must not clear it.
+    router.Navigate("b");
+    CHECK(b_page->box != nullptr);
+    window.SetFocusForTest(b_page->box);
+    CHECK(window.FocusedForTest() == b_page->box);
+    window.RequestLayout();
+    CHECK(window.FocusedForTest() == b_page->box);
     CHECK(b_page->builds >= 0);  // silence unused-warning on the second page
 }
 
