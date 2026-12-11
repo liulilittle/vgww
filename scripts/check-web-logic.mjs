@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (157 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '157/157 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (158 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '158/158 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (157 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '157/157 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (158 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '158/158 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6612,6 +6612,32 @@ cases.push(['P280: navigating to a page moves focus into it, not just the nav', 
   ok(sandbox.document.activeElement === nodeFor("#page-about"),
      "a second navigation must move focus to the new page");
 }]);
+cases.push(['P282: the real navigation entries move focus, not just activate()', async () => {
+  // Both entries reach activate() through the app's own wiring:
+  //   * a hashchange (the default action of a nav link click),
+  //   * the same-page click handler (no hashchange is produced).
+  // The #nav listener lives on the ELEMENT (the stub records it in __on),
+  // while hashchange is a window listener.
+  const navEl = nodeFor("#nav");
+  const navClick = (navEl.__on && navEl.__on.click) || [];
+  const hashChange = windowListeners["hashchange"] || [];
+  eq(navClick.length, 1, "the #nav click handler must be registered on the element");
+  ok(hashChange.length >= 1, "the hashchange listener must be registered");
+
+  // (a) hashchange path - the normal "click a different page" case.
+  sandbox.location.hash = "#settings";
+  for (const fn of hashChange) fn();
+  for (let i = 0; i < 8; i++) await flush();
+  ok(sandbox.document.activeElement === nodeFor("#page-settings"),
+     "hashchange navigation must move focus into the page, got: " +
+     (sandbox.document.activeElement && sandbox.document.activeElement.id));
+
+  // (b) same-page click path - no hashchange, the click handler serves it.
+  navClick[0]({ target: { closest: () => ({ hash: "#settings" }) } });
+  for (let i = 0; i < 8; i++) await flush();
+  ok(sandbox.document.activeElement === nodeFor("#page-settings"),
+     "the same-page click handler must move focus into the page");
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8336,7 +8362,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 157;
+const MIN_CASES = 158;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

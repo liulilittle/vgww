@@ -5035,10 +5035,14 @@ function activate(hash, focusPage) {
 document.getElementById("nav").addEventListener("click", e => {
   const a = e.target.closest("a");
   if (!a || !a.hash) return;
-  if (a.hash === location.hash) activate(a.hash);
+  // P282: a same-page click is a navigation like any other - it must move
+  // focus into the page (no hashchange fires for it, so this is the only path).
+  if (a.hash === location.hash) activate(a.hash, true);
 });
 
-window.addEventListener("hashchange", () => activate(location.hash));
+// P282: the default action of a nav link click lands here, so this is the
+// primary navigation entry and must move focus into the new page.
+window.addEventListener("hashchange", () => activate(location.hash, true));
 
 const $ = s => document.querySelector(s);
 
