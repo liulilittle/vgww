@@ -4332,10 +4332,43 @@ function t(key) {
 // boot ran three identical bursts and a language switch ran two - the render
 // tickets hid the duplicated repaint, but every request and the server work
 // still happened twice.
+/// P285: the browser tab / taskbar / history entry used to say "Dashboard" on
+/// EVERY page, because applyI18n hard-coded t("dash.title"). The page's own <h1>
+/// already carries the translated name (data-i18n), so the title is derived from
+/// it - one source of truth, and a new page cannot forget to register a title.
+/// A page with no h1 yields "" and leaves the title alone.
+const PAGE_TITLE_KEY = {
+  dashboard: "dash.title",
+  portmap: "pm.title",
+  firewall: "fw.title",
+  ratelimit: "rl.title",
+  console: "cl.title",
+  about: "ab.title",
+  bridge: "br.title",
+  leases: "le.title",
+  settings: "set.title",
+};
+
+function pageTitleKey(name) {
+  return PAGE_TITLE_KEY[name] || "";
+}
+
+/// Re-renders the tab title for ONE page, so a language switch updates the
+/// title of the page the user is on rather than jumping back to the dashboard's.
+/// The page name is passed in: activate() knows it, and the language switch
+/// knows it from the active nav link - neither path re-parses the document.
+function applyPageTitle(name) {
+  const key = pageTitleKey(name);
+  if (key) document.title = "VGWW · " + t(key);
+}
+
 function applyI18n(reload) {
   document.documentElement.lang = currentLang;
   document.documentElement.dir = I18N[currentLang]["lang.rtl"] ? "rtl" : "ltr";
-  document.title = "VGWW · " + t("dash.title");
+  // Re-title for the page currently shown (the nav link carries the page id).
+  const activeLink = document.querySelector("#nav a.active");
+  const shown = activeLink ? (activeLink.getAttribute("href") || "").slice(1) : "";
+  applyPageTitle(shown || "dashboard");
   document.querySelectorAll("[data-i18n]").forEach(el => {
     el.textContent = t(el.getAttribute("data-i18n"));
   });
@@ -5008,6 +5041,8 @@ function activate(hash, focusPage) {
   const page = document.querySelector("#page-" + name);
   if (page) {
     page.hidden = false;
+    // P285: the visible page changed, so the tab title has to follow.
+    applyPageTitle(name);
     // P280 a11y: focus AFTER the page has painted. load() is async and its
     // repaint rewrites the containers it owns - in a browser that takes focus
     // down with it (focus falls back to <body>), so focusing before the paint

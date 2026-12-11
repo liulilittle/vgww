@@ -434,6 +434,39 @@ if (scriptStart < 0) {
   problems.push('no inline <script> found in the page body - the row-button check has nothing to inspect');
 }
 
+// P285: the tab title table must name each page exactly as its own <h1> does.
+{
+  const tableStart = html.indexOf("const PAGE_TITLE_KEY = {");
+  const tableEnd = tableStart < 0 ? -1 : html.indexOf("};", tableStart);
+  if (tableStart < 0 || tableEnd < 0) {
+    problems.push("www/index.html: the PAGE_TITLE_KEY table is gone - the tab title has no source");
+  } else {
+    const table = html.slice(tableStart, tableEnd);
+    const mapped = new Map();
+    for (const tm of table.matchAll(/([a-z]+)\s*:\s*"([^"]+)"/g)) mapped.set(tm[1], tm[2]);
+    if (mapped.size === 0) {
+      problems.push("www/index.html: PAGE_TITLE_KEY parsed 0 entries - the extractor is broken");
+    }
+    // Each section's own h1 is the authority for what that page is called.
+    for (const sm of html.matchAll(/<section id="page-([a-z]+)"[^>]*>([\s\S]*?)<\/section\s*>/g)) {
+      const page = sm[1];
+      const heading = sm[2].match(/<h1[^>]*\bdata-i18n="([^"]+)"/);
+      const want = heading ? heading[1] : "";
+      const got = mapped.get(page) || "";
+      if (!want) {
+        problems.push(`www/index.html: #page-${page} has no <h1 data-i18n> - the tab title cannot be derived`);
+      } else if (got !== want) {
+        problems.push(`www/index.html: PAGE_TITLE_KEY["${page}"] is "${got}" but #page-${page} is titled "${want}" - the tab name would disagree with the page`);
+      }
+    }
+    for (const page of mapped.keys()) {
+      if (!html.includes(`<section id="page-${page}"`)) {
+        problems.push(`www/index.html: PAGE_TITLE_KEY has "${page}" but no such page section exists`);
+      }
+    }
+  }
+}
+
 if (problems.length) {
   console.error(`FAIL ${NAME}: ${problems.length} accessibility problem(s):`);
   for (const p of problems) console.error(`  - ${p}`);

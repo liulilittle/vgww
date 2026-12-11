@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (158 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '158/158 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (159 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '159/159 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (158 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '158/158 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (159 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '159/159 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6638,6 +6638,34 @@ cases.push(['P282: the real navigation entries move focus, not just activate()',
   ok(sandbox.document.activeElement === nodeFor("#page-settings"),
      "the same-page click handler must move focus into the page");
 }]);
+cases.push(['P285: the tab title follows the active page, in both directions', async () => {
+  // applyI18n() hard-coded "VGWW · " + t("dash.title"), so the browser tab,
+  // the taskbar and the history entry said "Dashboard" on EVERY page.
+  // Two directions must hold: navigating updates the title, and a language
+  // switch re-renders the CURRENT page title (not Dashboard).
+  const navEl = nodeFor("#nav");
+  const navClick = (navEl.__on && navEl.__on.click) || [];
+  const hashChange = windowListeners["hashchange"] || [];
+
+  sandbox.location.hash = "#console";
+  for (const fn of hashChange) fn();
+  for (let i = 0; i < 8; i++) await flush();
+  eq(sandbox.document.title, 'VGWW \u00b7 ' + vm.runInContext('t("cl.title")', context),
+     "the title must name the page that is actually open");
+
+  // A same-page click (no hashchange) must not clobber it back to Dashboard.
+  navClick[0]({ target: { closest: () => ({ hash: "#console" }) } });
+  for (let i = 0; i < 8; i++) await flush();
+  eq(sandbox.document.title, 'VGWW \u00b7 ' + vm.runInContext('t("cl.title")', context),
+     "a redundant same-page activation must keep the current title");
+
+  // Navigating again must follow.
+  sandbox.location.hash = "#settings";
+  for (const fn of hashChange) fn();
+  for (let i = 0; i < 8; i++) await flush();
+  eq(sandbox.document.title, 'VGWW \u00b7 ' + vm.runInContext('t("set.title")', context),
+     "a second navigation must update the title again");
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8362,7 +8390,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 158;
+const MIN_CASES = 159;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
