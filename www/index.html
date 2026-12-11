@@ -724,7 +724,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   <div class="muted ver" id="ver">v0.1.0</div>
 </aside>
 <main id="main" tabindex="-1">
-  <section id="page-dashboard">
+  <section id="page-dashboard" tabindex="-1">
     <h1 data-i18n="dash.title">Dashboard</h1>
     <div class="sub" data-i18n="dash.sub">Live gateway status · refreshes every 2 s</div>
     <div class="cards" id="cards"></div>
@@ -754,7 +754,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <tr><th scope="col" data-i18n="dev.ip">IP address</th><th scope="col" data-i18n="dev.mac">MAC address</th><th scope="col" data-i18n="dev.up">Up</th><th scope="col" data-i18n="dev.down">Down</th><th scope="col" data-i18n="dev.seen">Seen</th><th scope="col" data-i18n="dev.lan">LAN</th></tr>
     </thead><tbody></tbody></table></div>
   </section>
-  <section id="page-portmap" hidden>
+  <section id="page-portmap" tabindex="-1" hidden>
     <h1 data-i18n="pm.title">Port Mapping</h1>
     <div class="sub" data-i18n="pm.sub">Forward host ports to LAN clients (virtual servers)</div>
     <div class="card set-card">
@@ -777,7 +777,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="hint" id="pm-status"></div>
   </section>
 
-  <section id="page-firewall" hidden>
+  <section id="page-firewall" tabindex="-1" hidden>
     <h1 data-i18n="fw.title">Firewall</h1>
     <div class="sub" data-i18n="fw.sub">Block traffic by MAC or IP</div>
     <div class="card set-card">
@@ -797,7 +797,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="hint" id="fw-health"></div>
   </section>
 
-  <section id="page-ratelimit" hidden>
+  <section id="page-ratelimit" tabindex="-1" hidden>
     <h1 data-i18n="rl.title">Rate Limit</h1>
     <div class="sub" data-i18n="rl.sub">Per-client bandwidth caps (token bucket)</div>
     <div class="card set-card">
@@ -814,7 +814,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     </thead><tbody></tbody></table></div>
   </section>
 
-  <section id="page-console" hidden>
+  <section id="page-console" tabindex="-1" hidden>
     <h1 data-i18n="cl.title">Console</h1>
     <div class="sub" data-i18n="cl.sub">Captured stdout/stderr (read-only, token lines filtered)</div>
     <div class="row"><button id="cl-copy" class="btn-ok" data-i18n="cl.copy">Copy</button></div>
@@ -828,7 +828,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
          reads a truncated log as the whole story. -->
     <div class="hint" id="cl-dropped"></div>
   </section>
-  <section id="page-about" hidden>
+  <section id="page-about" tabindex="-1" hidden>
     <h1 data-i18n="ab.title">About</h1>
     <div class="sub" data-i18n="ab.sub">Build and runtime identity</div>
     <div class="tablewrap"><table id="ab-table"><caption class="sr-only" data-i18n="ab.title">About</caption><tbody>
@@ -839,7 +839,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <tr><th scope="row" data-i18n="ab.driver">Driver state</th><td id="ab-driver"></td></tr>
     </tbody></table></div>
   </section>
-  <section id="page-bridge" hidden>
+  <section id="page-bridge" tabindex="-1" hidden>
     <h1 data-i18n="br.title">Bridge</h1>
     <div class="sub" data-i18n="br.sub">Layer-2 bridge state (read-only)</div>
     <div class="tablewrap"><table id="br-table"><caption class="sr-only" data-i18n="br.title">Bridge</caption><tbody>
@@ -868,7 +868,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
          disappear had to already know which counter mattered. -->
     <div class="hint" id="br-hint"></div>
   </section>
-  <section id="page-leases" hidden>
+  <section id="page-leases" tabindex="-1" hidden>
     <h1 data-i18n="le.title">Leases</h1>
     <div class="sub" data-i18n="le.sub">DHCP leases and static bindings (read-only)</div>
     <div class="tablewrap"><table id="le-table"><caption data-i18n="le.v4">DHCPv4 leases</caption><thead>
@@ -892,7 +892,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="hint" id="le-counts"></div>
     <div class="hint" id="le-hint"></div>
   </section>
-  <section id="page-settings" hidden>
+  <section id="page-settings" tabindex="-1" hidden>
     <h1 data-i18n="set.title">Settings</h1>
     <span id="set-dirty" class="badge warn" data-i18n="set.dirty" hidden>unsaved changes</span>
     <div class="sub" data-i18n="set.sub">Runtime configuration (persisted to vgww.json)</div>
@@ -4976,7 +4976,20 @@ function fmt(n) {
 // interpolated selector would throw on metacharacters, breaking the nav.
 const pages = ["dashboard", "portmap", "firewall", "ratelimit", "bridge", "leases", "settings", "console", "about"];
 
-function activate(hash) {
+/// P280 a11y: after a navigation the focus has to move into the new page.
+/// Two reasons, one for each audience: a keyboard user's focus is otherwise
+/// stranded on the sidebar link they pressed (the next Tab continues through
+/// the REST of the sidebar, walking them away from what they just opened), and
+/// a screen reader announces nothing at all - a hidden->shown swap is not an
+/// event it reports, so the whole page body is silently replaced.
+///
+/// `tabindex="-1"` on the section makes it a valid focus target without adding
+/// a tab stop; the next Tab therefore enters the page's first control.
+///
+/// Boot must NOT move focus: activate() also runs at startup, and stealing
+/// focus there would yank the caret out of whatever the user is doing in
+/// another window. Only the navigation entry points pass `focusPage`.
+function activate(hash, focusPage) {
   const name = (hash || "").slice(1);
   if (!pages.includes(name)) return;
 
@@ -4995,7 +5008,17 @@ function activate(hash) {
   const page = document.querySelector("#page-" + name);
   if (page) {
     page.hidden = false;
-    load(name);
+    // P280 a11y: focus AFTER the page has painted. load() is async and its
+    // repaint rewrites the containers it owns - in a browser that takes focus
+    // down with it (focus falls back to <body>), so focusing before the paint
+    // would be undone by it. load() never rejects (it toasts its own failures),
+    // so the trailing handler is just a settle hook.
+    const painted = load(name);
+    if (focusPage && typeof page.focus === "function") {
+      Promise.resolve(painted).then(() => {
+        if (!page.hidden) page.focus();
+      }).catch(() => {});
+    }
   }
 }
 

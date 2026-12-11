@@ -2439,12 +2439,16 @@ namespace vgww {
             // advanced and cannot mark `any`. This does NOT wrongly stop the
             // clock while OTHER visible elements still animate (they keep
             // `any` true), so a hidden subtree cannot freeze its siblings.
-            // Residual (NOT fixed here): a hidden element that is the ONLY
-            // animating one reports no activity, the clock self-stops, and a
-            // later re-show does not re-request a frame - so its animation
-            // stays where it was until unrelated input wakes it. There is no
-            // unified Element::SetVisible hook to restart it (a global setter
-            // is a framework change, out of T7 scope); recorded for follow-up.
+            // P281 (fixed): a hidden element that is the ONLY animating one
+            // reports no activity, so the clock self-stops - intended. The
+            // other end used to be broken: a later re-show did not re-request
+            // a frame, so the animation stayed frozen until unrelated input
+            // woke it. The display path is `host.visible = true` followed by
+            // RequestLayout(), which now re-probes the tree before its early
+            // returns (see the probe at the top of RequestLayout). There is
+            // still no Element::SetVisible hook, so a re-show that does NOT
+            // go through RequestLayout would not restart the clock - that is
+            // the remaining boundary, pinned by TestP280ReshowRestartsAnimationClock.
             if (!node->visible) {
                 return;
             }

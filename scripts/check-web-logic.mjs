@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (156 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '156/156 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (157 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '157/157 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (156 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '156/156 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (157 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '157/157 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6586,6 +6586,32 @@ cases.push(['P279: a merged toast restarts its expiry instead of inheriting the 
   eq(toastTexts(), [], 'the merged entry must be gone after its restarted expiry');
 }]);
 
+cases.push(['P280: navigating to a page moves focus into it, not just the nav', async () => {
+  // Every page container must be programmatically focusable; without
+  // tabindex a <section> cannot take focus at all.
+  const markup = readFileSync(join(resolve(root), REL), 'utf8');
+  const pageNames = vm.runInContext('pages', context);
+  for (const name of pageNames) {
+    ok(markup.includes(`<section id="page-${name}" tabindex="-1"`),
+       `#page-${name} must carry tabindex="-1" so activate() can focus it`);
+  }
+
+  // Drive a real navigation and check where focus lands.
+  sandbox.location.hash = "#firewall";
+  vm.runInContext('activate("#firewall", true)', context);
+  for (let i = 0; i < 8; i++) await flush();
+  const page = nodeFor("#page-firewall");
+  eq(page.hidden, false, "the target page must be shown");
+  ok(sandbox.document.activeElement === page,
+     "focus must move to the page container, got: " +
+     (sandbox.document.activeElement && sandbox.document.activeElement.id));
+
+  // A second navigation must move it again (not stick on the first page).
+  vm.runInContext('activate("#about", true)', context);
+  for (let i = 0; i < 8; i++) await flush();
+  ok(sandbox.document.activeElement === nodeFor("#page-about"),
+     "a second navigation must move focus to the new page");
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8310,7 +8336,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 156;
+const MIN_CASES = 157;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
