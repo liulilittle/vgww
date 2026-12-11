@@ -543,7 +543,10 @@ namespace vgww {
             /// path without a real NIC, and so the trace can report the same
             /// number the test measures.
             static constexpr uint32_t kIcmpLatRing = 128;
-            std::array<uint64_t, kIcmpLatRing> icmp_proc_us_{};
+            /// P279: the ring is written by the RX thread and read by the
+            /// test seam. The seq counter was already atomic, but the array it
+            /// indexes was not - a reader could load a half-written slot.
+            std::array<std::atomic<uint64_t>, kIcmpLatRing> icmp_proc_us_{};
             std::atomic<uint32_t> icmp_proc_written_{0};
             /// Reply-build timestamps of the CURRENT batch (fixed capacity:
             /// one RX batch is at most perf.rx_batch, capped at 4096 by config
@@ -577,7 +580,8 @@ namespace vgww {
                 for (uint32_t i = 0; i < icmp_pending_count_; ++i) {
                     const uint32_t slot = icmp_proc_written_.fetch_add(
                         1, std::memory_order_acq_rel);
-                    icmp_proc_us_[slot % kIcmpLatRing] = done - icmp_pending_us_[i];
+                    icmp_proc_us_[slot % kIcmpLatRing].store(
+                        done - icmp_pending_us_[i], std::memory_order_relaxed);
                 }
                 if (lat_trace && 0 != lat_build_us) {
                     std::fprintf(stderr,
@@ -610,14 +614,21 @@ namespace vgww {
                 std::vector<uint64_t> out;
                 out.reserve(count);
                 for (uint32_t i = total - count; i < total; ++i) {
-                    out.push_back(icmp_proc_us_[i % kIcmpLatRing]);
+                    out.push_back(icmp_proc_us_[i % kIcmpLatRing].load(
+                        std::memory_order_relaxed));
                 }
                 return out;
             }
 
-            /// batch94: current rate-window table occupancy (RX/TX thread
-            /// writes it; the counter is monotonic and the size is only read
-            /// from tests after the flood has been drained).
+            /// batch94: current rate-window table occupancy.
+            ///
+            /// P279: this is a TEST seam, not a product surface. live_rates_ is
+            /// owned by the RX/TX thread and has no lock (locking it would put
+            /// a mutex on the per-frame hot path for nothing). A caller must
+            /// therefore only read it once that thread is parked - the existing
+            /// tests do so after the flood has drained - and must not treat the
+            /// value as live telemetry. The production status page uses the
+            /// atomic counters around this table, never its size().
             size_t PendingRateTableSize() const {
                 return live_rates_.size();
             }
