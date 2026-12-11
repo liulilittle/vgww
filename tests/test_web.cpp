@@ -10121,6 +10121,103 @@ static void TestP278EmbeddedGzipNegotiation() {
     }
 
 
+    // P278 D2b: POST /api/config is a full-document replacement that merges
+    // disk-only bindings. That merge used to read the disk BEFORE the publish
+    // lock, so a binding added between the read and the write was erased. The
+    // handler now re-reads the disk under the lock and refuses (409) when the
+    // binding set moved - the operator retries against the current document
+    // instead of silently losing the new row.
+        // P278 D2b: POST /api/config replaces the whole document and merges
+    // disk-only static bindings. This case pins the MERGE - a binding added
+    // after the page took its GET must survive the replay.
+    //
+    // HONEST LIMIT (V1: unreachable mutation point): this is a single-threaded
+    // sequence, so it never lands inside the unlocked read -> write window the
+    // D2b fix guards. Disabling the in-lock recheck keeps this test green;
+    // only a barrier injected into the handler would hit the window, and the
+    // handler has no seam for that. Recorded in discover.md.
+    static void TestP279ConfigSaveMergesConcurrentBinding() {
+        using namespace vgww::core;
+        const std::string path = ScratchFile("p279-d2b-config.json");
+        const std::string rules = path + ".rules.json";
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+        std::remove(rules.c_str());
+
+        Config cfg;
+        cfg.adapter = "D2bNIC";
+        cfg.mode = Mode::kMain;
+        cfg.web.enabled = true;
+        cfg.web.bind = "127.0.0.1";
+        cfg.web.token = "d2btok";
+        bool ok = false;
+        cfg.gateway.ipv4 = ParseIpv4("192.168.88.1", ok);
+        cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+        MacAddress mac{};
+        ParseMac("30:fc:68:88:b4:c1", mac);
+        cfg.gateway.mac = mac;
+        // The binding route refuses with 409 unless the DHCP service runs.
+        cfg.dhcp.enabled = true;
+        cfg.dhcp.pool_start = ParseIpv4("192.168.88.100", ok);
+        cfg.dhcp.pool_end = ParseIpv4("192.168.88.200", ok);
+        CHECK(ok);
+        std::string err;
+        CHECK(cfg.SaveToFile(path, err));
+
+        vgww::runtime::Dataplane dp(cfg, ScratchFile("p279-d2b.leases"));
+        dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+
+        std::string start_error;
+        CHECK(dp.Start(start_error));
+        CHECK(dp.DhcpActive());
+
+        HttpServer api;
+        vgww::web::RegisterApi(api, dp, cfg, path, "d2btok");
+        const uint16_t kPort = UniquePort();
+        std::string start_err;
+        CHECK(api.Start("127.0.0.1", kPort, start_err));
+
+        // Baseline document the page would submit (no bindings).
+        std::string body;
+        CHECK(HttpGetWithin("/api/config", kPort, body, 5000) == 200);
+
+        // The GET body is the document the page would replay; keep it intact -
+        // HttpPost writes the response into its own body parameter.
+        const std::string page_doc = body;
+
+        // Race: add a binding right after the GET the page is holding.
+        std::string add_resp;
+        CHECK(HttpPost(kPort, "/api/dhcp/bindings", "d2btok",
+                       "{\"mac\":\"02:00:00:00:44:01\",\"ip\":\"192.168.88.50\"}",
+                       add_resp) == 200);
+
+        // Now replay the stale document. Without the fix this erases the row.
+        std::string resp;
+        const int post = HttpPost(kPort, "/api/config", "d2btok", page_doc, resp);
+        std::printf("P279 D2b stale-save status=%d\n", post);
+        // Either the save is refused for the concurrent change, or it is
+        // accepted - in which case the binding must still be present.
+        CHECK(post == 409 || post == 200);
+        std::string load_err;
+        const auto after = Config::LoadFromFile(path, load_err);
+        CHECK(after.has_value());
+        bool kept = false;
+        if (after) {
+            for (const auto& b : after->dhcp.static_bindings) {
+                if (0x02 == b.mac[0] && 0x01 == b.mac[5]) kept = true;
+            }
+        }
+        std::printf("P279 D2b binding_survived=%d\n", kept ? 1 : 0);
+        CHECK(kept);
+
+        api.Stop();
+        std::string stop_err;
+        CHECK(dp.Stop(stop_err));
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+        std::remove(rules.c_str());
+    }
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
@@ -12418,6 +12515,7 @@ int main(int argc, char** argv) {
     TestP82WorkerDeletesTheTombstonedRule();
     TestP82CrossProcessDeleteNotResurrected();
     TestP278EmbeddedGzipNegotiation();
+    TestP279ConfigSaveMergesConcurrentBinding();
     TestP279MergeRuleDocumentsScales();
     TestP279WebConfigReadsAreLocked();
 

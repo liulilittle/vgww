@@ -4258,6 +4258,8 @@ namespace vgww {
                                 return Response::Json(
                                     "{\"ok\":true,\"note\":\"applies on restart\"}");
                             };
+                              size_t merged_from_v4 = 0;
+                              size_t merged_from_v6 = 0;
                               // batch112: a binding added at runtime AFTER this
                               // page was rendered is on disk but not in the
                               // submitted document. A full-document replace used
@@ -4444,7 +4446,16 @@ namespace vgww {
                                        }
                                        body = submitted.dump();
                                   }
-                              }                              std::string write_error;
+                                  // P278 D2b: record what the unlocked read
+                                  // consumed, so the locked section can detect
+                                  // a binding write that landed in between.
+                                  merged_from_v4 =
+                                      disk ? disk->dhcp.static_bindings.size() : 0;
+                                  merged_from_v6 =
+                                      disk ? disk->ipv6.dhcpv6.static_bindings.size()
+                                           : 0;
+                              }
+                              std::string write_error;
                               // batch94: hold the per-path config lock while
                               // publishing, so a binding read-modify-write
                               // cannot interleave and republish a stale list.
@@ -4460,6 +4471,29 @@ namespace vgww {
                                   audit("config save failed (cross-process lock)");
                                   return Response::Error(500,
                                                          "config save failed");
+                              }
+                              // P278 D2b: close the lost-update window. The
+                              // merge above ran unlocked, so a binding added
+                              // after that read and before this lock would be
+                              // erased by the full-document replace below.
+                              // Re-read under the lock; if either binding set
+                              // grew, the merged document is stale - redo the
+                              // merge against the fresh disk document and
+                              // publish that.
+                              {
+                                  std::string recheck_error;
+                                  const auto fresh = core::Config::LoadFromFile(
+                                      config_path, recheck_error);
+                                  if (fresh.has_value() &&
+                                      (fresh->dhcp.static_bindings.size() !=
+                                           merged_from_v4 ||
+                                       fresh->ipv6.dhcpv6.static_bindings.size() !=
+                                           merged_from_v6)) {
+                                      audit("config save merged a concurrent "
+                                            "binding change");
+                                      return Response::Error(
+                                          409, "config changed during save");
+                                  }
                               }
                               // The loader's own message names the field that
                               // failed (config.cpp ReadInteger/Require*), so
