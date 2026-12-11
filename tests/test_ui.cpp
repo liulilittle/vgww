@@ -11577,6 +11577,18 @@ static void TestP280ReshowRestartsAnimationClock() {
     // And the next frame really advances it.
     window.OnAnimationTimerForTest(0.016f);
     CHECK(anim->advance_calls == calls_while_hidden + 1);
+
+    // The probe must be a no-op while the clock already runs: it sits before
+    // the layout coalesce, so it is reached on EVERY RequestLayout, including
+    // ones issued mid-animation. Re-arming there would reset
+    // last_animation_time_ and make dt collapse, stalling the animation.
+    const uint64_t frames_before = window.animation_frames();
+    window.RequestLayout();
+    window.RequestLayout();
+    CHECK(window.animation_active() == true);
+    CHECK(window.animation_frames() == frames_before);  // no timer churn
+    window.OnAnimationTimerForTest(0.016f);
+    CHECK(anim->advance_calls == calls_while_hidden + 2);
 }
 
 // batch55 red anchor: the animation walk's per-edge liveness check must not
