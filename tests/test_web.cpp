@@ -284,6 +284,60 @@ namespace {
             body, timeout_ms);
     }
 
+    /// P278: full response capture (status + raw head + body) so a test can
+    /// assert response headers like Content-Encoding / Vary, which the body-only
+    /// helper above hides.
+    struct RawHttpResponse final {
+        int status = -1;
+        std::string head;  ///< status line + headers, no trailing CRLFCRLF
+        std::string body;
+    };
+
+    RawHttpResponse HttpRawWithin(uint16_t port, const std::string& request,
+                                  int timeout_ms) {
+        RawHttpResponse out;
+        asio::io_context io;
+        asio::ip::tcp::socket socket(io);
+        std::error_code err;
+        socket.connect(asio::ip::tcp::endpoint(
+                           asio::ip::make_address("127.0.0.1"), port),
+                       err);
+        if (err) return out;
+        asio::write(socket, asio::buffer(request), err);
+        if (err) return out;
+        socket.non_blocking(true, err);
+        if (err) return out;
+        std::string text;
+        char buf[4096];
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(timeout_ms);
+        while (std::chrono::steady_clock::now() < deadline) {
+            const size_t n = socket.read_some(asio::buffer(buf), err);
+            if (!err) {
+                text.append(buf, n);
+                continue;
+            }
+            if (asio::error::eof == err) break;
+            if (err != asio::error::would_block &&
+                err != asio::error::try_again) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        const size_t body_at = text.find("\r\n\r\n");
+        if (std::string::npos != body_at) {
+            out.head = text.substr(0, body_at);
+            out.body = text.substr(body_at + 4);
+        } else {
+            out.head = text;
+        }
+        const size_t space = text.find(' ');
+        out.status = (std::string::npos == space)
+                         ? -1
+                         : atoi(text.c_str() + space + 1);
+        return out;
+    }
+
     int HttpPostWithin(uint16_t port, const std::string& path,
                        const std::string& payload, std::string& body,
                        int timeout_ms) {
@@ -9754,6 +9808,98 @@ static void TestP278EmbeddedGzipNegotiation() {
             body, 5000);
         CHECK(status == 200);
         CHECK(body == plain);
+    }
+
+    // P278 D10: RFC 9110 12.5.3 edge cases that a naive `;q=`/`gzip` check
+    // gets wrong. Each of these MUST pick the compressed body.
+    // 5) q=0.5 still allows gzip (not "starts with 0").
+    {
+        std::string body;
+        CHECK(HttpRequestWithin(
+                  port,
+                  "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+                  "Accept-Encoding: gzip;q=0.5\r\nConnection: close\r\n\r\n",
+                  body, 5000) == 200);
+        CHECK(body == gz);
+    }
+    // 6) coding name is case-insensitive.
+    {
+        std::string body;
+        CHECK(HttpRequestWithin(
+                  port,
+                  "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+                  "Accept-Encoding: GZIP\r\nConnection: close\r\n\r\n",
+                  body, 5000) == 200);
+        CHECK(body == gz);
+    }
+    // 7) optional whitespace around ';' (gzip ; q=1) still allows gzip.
+    {
+        std::string body;
+        CHECK(HttpRequestWithin(
+                  port,
+                  "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+                  "Accept-Encoding: gzip ; q=1\r\nConnection: close\r\n\r\n",
+                  body, 5000) == 200);
+        CHECK(body == gz);
+    }
+    // 8) gzip; q=0 (space after ';') must be REJECTED, not silently sent.
+    {
+        std::string body;
+        CHECK(HttpRequestWithin(
+                  port,
+                  "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+                  "Accept-Encoding: gzip; q=0\r\nConnection: close\r\n\r\n",
+                  body, 5000) == 200);
+        CHECK(body == plain);
+    }
+    // 9) gzip listed after another coding, with q on the other one.
+    {
+        std::string body;
+        CHECK(HttpRequestWithin(
+                  port,
+                  "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+                  "Accept-Encoding: br;q=1.0, gzip;q=0.8, *;q=0.1\r\n"
+                  "Connection: close\r\n\r\n",
+                  body, 5000) == 200);
+        CHECK(body == gz);
+    }
+    // 10) gzip;q=0.000 is still zero.
+    {
+        std::string body;
+        CHECK(HttpRequestWithin(
+                  port,
+                  "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+                  "Accept-Encoding: gzip;q=0.000\r\nConnection: close\r\n\r\n",
+                  body, 5000) == 200);
+        CHECK(body == plain);
+    }
+
+    // 11) Headers, not just the body: a gzip reply must SAY so, and must vary.
+    {
+        RawHttpResponse r = HttpRawWithin(
+            port,
+            "GET /index.html HTTP/1.1\r\nHost: t\r\n"
+            "Accept-Encoding: gzip\r\nConnection: close\r\n\r\n",
+            5000);
+        CHECK(r.status == 200);
+        CHECK(r.head.find("Content-Encoding: gzip") != std::string::npos);
+        CHECK(r.head.find("Vary: Accept-Encoding") != std::string::npos);
+        // Content-Length must describe the compressed bytes, not the raw page.
+        const std::string cl = "Content-Length: " + std::to_string(gz.size());
+        CHECK(r.head.find(cl) != std::string::npos);
+        CHECK(r.body == gz);
+    }
+    // 12) A plain reply must NOT advertise a coding it did not apply.
+    {
+        RawHttpResponse r = HttpRawWithin(
+            port,
+            "GET /index.html HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n",
+            5000);
+        CHECK(r.status == 200);
+        CHECK(r.head.find("Content-Encoding") == std::string::npos);
+        // It still varies, because the alternate form exists for other clients.
+        CHECK(r.head.find("Vary: Accept-Encoding") != std::string::npos);
+        CHECK(r.body == plain);
     }
 
     api.Stop();

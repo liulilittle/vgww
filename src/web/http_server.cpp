@@ -6,9 +6,11 @@
 #include "core/limits.h"
 
 #include <chrono>
+#include <cctype>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -23,10 +25,12 @@ namespace vgww {
             inline constexpr DWORD kIoTimeoutMs = 5000;
 
             /// P278: true when the request's Accept-Encoding lists gzip with a
-            /// non-zero q-value. The comparison is deliberately conservative:
-            /// an absent header, `identity`, or `gzip;q=0` all mean "no gzip",
-            /// so the caller falls back to the uncompressed body rather than
-            /// sending bytes the client cannot decode.
+            /// q-value above zero. RFC 9110 section 12.5.3: coding names are
+            /// case-insensitive, parameters may carry optional whitespace
+            /// around ';', and only q=0 (or 0.000) disables a coding - q=0.5
+            /// still allows it. When gzip is absent, or explicitly disabled, the
+            /// caller falls back to the uncompressed body rather than sending
+            /// bytes the client cannot decode.
             inline bool ClientAcceptsGzip(const Request& request) {
                 const auto it = request.headers.find("accept-encoding");
                 if (it == request.headers.end()) {
@@ -48,15 +52,75 @@ namespace vgww {
                         continue;
                     }
                     token = token.substr(b, e - b + 1);
-                    if (0 == token.compare(0, 4, "gzip")) {
-                        // `gzip;q=0` (or q=0.000) explicitly disables it.
-                        const size_t q = token.find(";q=");
-                        if (std::string::npos == q) {
-                            return true;
-                        }
-                        const std::string weight = token.substr(q + 3);
-                        return !(0 == weight.compare(0, 1, "0"));
+                    // Coding name is everything before the first ';' (the
+                    // parameters that follow). Compare case-insensitively.
+                    const size_t semi = token.find(';');
+                    std::string coding =
+                        token.substr(0, std::string::npos == semi ? token.size()
+                                                                  : semi);
+                    // trim trailing space between the name and ';'
+                    const size_t ce = coding.find_last_not_of(" \t");
+                    if (std::string::npos == ce) {
+                        continue;
                     }
+                    coding = coding.substr(0, ce + 1);
+                    if (4 != coding.size()) {
+                        continue;
+                    }
+                    bool is_gzip = true;
+                    const char* want = "gzip";
+                    for (size_t i = 0; i < 4; ++i) {
+                        if (std::tolower(static_cast<unsigned char>(coding[i])) !=
+                            want[i]) {
+                            is_gzip = false;
+                            break;
+                        }
+                    }
+                    if (!is_gzip) {
+                        continue;
+                    }
+                    // Parse q=<digits> among the parameters. Absent q means 1.
+                    // Only an explicit numeric zero disables the coding.
+                    // Parameters are split on ';' and each is trimmed, so
+                    // `gzip ; q=0` (whitespace around the separator) is read
+                    // exactly like `gzip;q=0`.
+                    double q = 1.0;
+                    if (std::string::npos != semi) {
+                        const std::string params = token.substr(semi + 1);
+                        size_t pstart = 0;
+                        while (pstart <= params.size()) {
+                            size_t semi2 = params.find(';', pstart);
+                            if (std::string::npos == semi2) {
+                                semi2 = params.size();
+                            }
+                            std::string param =
+                                params.substr(pstart, semi2 - pstart);
+                            pstart = semi2 + 1;
+                            // trim the parameter
+                            const size_t pb = param.find_first_not_of(" \t");
+                            const size_t pe = param.find_last_not_of(" \t");
+                            if (std::string::npos == pb) {
+                                continue;
+                            }
+                            param = param.substr(pb, pe - pb + 1);
+                            if (param.empty() ||
+                                'q' != std::tolower(
+                                             static_cast<unsigned char>(param[0]))) {
+                                continue;
+                            }
+                            // a q parameter is exactly `q=<weight>`
+                            if (param.size() < 2 || '=' != param[1]) {
+                                continue;
+                            }
+                            const std::string num = param.substr(2);
+                            char* endp = nullptr;
+                            const double parsed = std::strtod(num.c_str(), &endp);
+                            if (endp != num.c_str()) {
+                                q = parsed;
+                            }
+                            break;
+                        }
+                    }                    return q > 0.0;
                 }
                 return false;
             }
