@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (162 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '162/162 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (163 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '163/163 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (162 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '162/162 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (163 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '163/163 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6776,6 +6776,31 @@ cases.push(['P288: a repaint must not yank the console reader back to the top', 
   eq(out.scrollTop, out.scrollHeight,
      "a reader parked at the bottom stays pinned to the newest line");
 }]);
+cases.push(['P289: the toast live region announces only the message that changed', async () => {
+  // role="status" IMPLIES aria-atomic="true", so any change inside the region
+  // makes a screen reader read the WHOLE queue again. With three messages on
+  // screen and one arrival (or one language switch, which rewrites every
+  // node), the operator hears all three - and the newest may not even be the
+  // one announced. The region must opt out of atomicity explicitly.
+  clearToasts();
+  // The markup must carry the opt-out; role="status" alone implies true.
+  const markup = readFileSync(join(resolve(root), REL), "utf8");
+  ok(/<div id="toast"[^>]*aria-atomic="false"/.test(markup),
+     "the toast live region must declare aria-atomic=\"false\" (role=status implies true)");
+
+  // Behavioural half: the reconciliation must keep one node per message and
+  // never rewrite the unchanged ones (that is what makes non-atomic meaningful).
+  const box = nodeFor("#toast");
+  sandbox.toast("first", "info");
+  const nodeA = box.children[box.children.length - 1];
+  const writesA = nodeA.__writes;
+  sandbox.toast("second", "info");
+  sandbox.toast("third", "info");
+  eq(toastTexts(), ["first", "second", "third"], "all three are on screen");
+  eq(nodeA.__writes, writesA,
+     "an unchanged message must not be rewritten (that is what re-announces it)");
+  clearToasts();
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8500,7 +8525,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 162;
+const MIN_CASES = 163;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

@@ -1058,7 +1058,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   </section>
 
 </main>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="false"></div>
 <script>
 // ============================================================================
 // I18N - inline dictionaries, browser-language detection, manual switch,
@@ -4650,7 +4650,10 @@ const toasts = []; // {id, msg, level, count, el, key}
 /// batch164: this used to clear the container and recreate every entry on any
 /// change. The container is a live region (role="status", aria-live="polite"),
 /// so a clear-and-refill makes a screen reader treat the whole queue as new
-/// content each time a message arrives or expires. Recreating the nodes also
+/// content each time a message arrives or expires. P289: role="status" ALSO
+/// implies aria-atomic="true", which re-announces the whole region on any
+/// change even without a rebuild - the container therefore declares
+/// aria-atomic="false" so only the node that actually changed is read. Recreating the nodes also
 /// replays the `toast-in` entry animation on messages that were already on
 /// screen, and destroys any text
 /// the operator has selected. Each entry owns its node from now on; only the
