@@ -178,7 +178,7 @@ namespace vgww {
                 }
                 // batch34j: count the eviction. Shutdown() aborts the pending
                 // receive, so the peer UDP conversation dies with it.
-                ++evictions_;
+                evictions_.fetch_add(1, std::memory_order_relaxed);
             }
             flows_.emplace(key, relay);
             LinkFront(*relay);

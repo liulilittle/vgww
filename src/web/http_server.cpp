@@ -525,7 +525,11 @@ namespace vgww {
                     out += bad.body;
                 }
                 SetIoTimeout(socket, RemainingMs(deadline));
-                asio::write(socket, asio::buffer(out), ignored_error_);
+                // P279: a write error on a best-effort response is discarded,
+                // so the sink must be a local - the member was shared by both
+                // connection workers (a data race on one error_code).
+                std::error_code ignored_error;
+                asio::write(socket, asio::buffer(out), ignored_error);
                 return;
             }
             const Response response = Dispatch(request);
@@ -580,7 +584,8 @@ namespace vgww {
                 out << send_body;
             }
             SetIoTimeout(socket, RemainingMs(deadline));
-            asio::write(socket, asio::buffer(out.str()), ignored_error_);
+            std::error_code ignored_error;
+            asio::write(socket, asio::buffer(out.str()), ignored_error);
         }
 
         bool HttpServer::ReadRequest(asio::ip::tcp::socket& socket,

@@ -220,7 +220,6 @@ namespace vgww {
             // initialization order.
             std::unique_ptr<asio::io_context> io_;
             std::unique_ptr<asio::ip::tcp::acceptor> acceptor_;
-            std::error_code ignored_error_;  ///< write-error sink (best effort)
             std::map<std::pair<std::string, std::string>, Handler> routes_;
             /// path -> {content_type, body, gzip_body(P278, may be empty)}
             struct EmbeddedAsset final {
