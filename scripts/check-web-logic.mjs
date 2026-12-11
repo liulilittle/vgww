@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (161 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '161/161 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (162 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '162/162 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (161 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '161/161 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (162 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '162/162 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -510,6 +510,13 @@ function makeElement(tag) {
     },
     click() {},
     getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; },
+    // Scroll model: the three properties the console page cares about. A
+    // real element clamps scrollTop when its content changes, so assigning
+    // textContent / innerHTML resets it here too - that reset is exactly the
+    // defect the console had (the 3 s repaint yanked the view back to top).
+    scrollTop: 0,
+    scrollHeight: 0,
+    clientHeight: 0,
   };
   // textContent / innerHTML behave like the DOM, not like two independent
   // strings: assigning either one REPLACES the children, and reading
@@ -571,6 +578,10 @@ function makeElement(tag) {
       ownHtml = '';
       for (const c of el.children) { c.__parent = null; dropFocusWithin(c); }
       el.children.length = 0;
+      el.scrollTop = 0;   // browser: replacing the children clamps the scroll
+      // A scroll box's height follows its content; the console case depends on
+      // reading the NEW height after a write, so model it (1 unit per line).
+      if (el.clientHeight > 0) el.scrollHeight = Math.max(1, String(v).split('\n').length);
     },
   });
   Object.defineProperty(el, 'innerHTML', {
@@ -585,6 +596,8 @@ function makeElement(tag) {
       // here would make every row invisible to the harness - which is exactly
       // how a page that destroys its rows on each repaint stayed untested.
       for (const child of parseHtml(ownHtml)) { el.children.push(child); child.__parent = el; }
+      el.scrollTop = 0;   // browser: replacing the children clamps the scroll
+      if (el.clientHeight > 0) el.scrollHeight = Math.max(1, el.children.length);
     },
   });
   return el;
@@ -6730,6 +6743,39 @@ cases.push(['P287: returning to the tab refreshes immediately, not after a full 
     sandbox.document.hidden = false;
   }
 }]);
+cases.push(['P288: a repaint must not yank the console reader back to the top', async () => {
+  // The console repaints every 3 s while the operator is reading it. Replacing
+  // textContent clamps scrollTop back to 0, so a reader who had scrolled down
+  // to inspect an earlier line was thrown back to the top on every poll - the
+  // log was effectively unreadable past the first screen.
+  const out = nodeFor("#cl-out");
+  // The stub models scrollHeight as one unit per line (a real box grows with
+  // its content), so clientHeight is expressed in the same unit.
+  out.clientHeight = 10;
+
+  // A long snapshot, scrolled part-way down: the reader is mid-log.
+  consoleText = Array.from({ length: 200 }, (_, i) => "line " + i).join("\n");
+  await sandbox.loadConsole();
+  const midOffset = 70;
+  out.scrollTop = midOffset;
+
+  // A new line arrives -> a real repaint is required.
+  const before = out.__writes;
+  consoleText += "\nline 200";
+  await sandbox.loadConsole();
+  ok(out.__writes > before, "a changed snapshot must still be repainted");
+  ok(out.textContent.includes("line 200"), "the new line must appear");
+  eq(out.scrollTop, midOffset,
+     "the reader's scroll position must survive the repaint");
+
+  // A reader parked at the BOTTOM must stay pinned, so new lines arrive in
+  // view. That is scrollTop == scrollHeight - clientHeight, not 0.
+  out.scrollTop = out.scrollHeight - out.clientHeight;
+  consoleText += "\nline 201";
+  await sandbox.loadConsole();
+  eq(out.scrollTop, out.scrollHeight,
+     "a reader parked at the bottom stays pinned to the newest line");
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8454,7 +8500,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 161;
+const MIN_CASES = 162;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

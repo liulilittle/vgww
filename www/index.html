@@ -6440,7 +6440,14 @@ async function loadConsole() {
     }
   }
   if (out.textContent === shown) return;
+  // Scroll intent, read before the write: the write clamps scrollTop to 0.
+  // 1 px of slack absorbs sub-pixel rounding in real browsers.
+  const atBottom = out.scrollTop + out.clientHeight >= out.scrollHeight - 1;
+  const previousTop = out.scrollTop;
   out.textContent = shown;
+  // Restore the reader's place. Pinned-to-bottom wins: a new line must arrive
+  // in view for someone who was following the tail.
+  out.scrollTop = atBottom ? out.scrollHeight : previousTop;
 }
 
 function copyConsole() {
