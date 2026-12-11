@@ -1018,6 +1018,19 @@ namespace vgww {
         }
 
         void VgwwWindow::RequestLayout() {
+            // P282: a layout is the moment the visible set can change
+            // (Router::Navigate flips host visible flags and then asks for a
+            // layout). Drop a focus that is no longer visible and tell the
+            // element, so its focus ring cannot outlive the focus itself. The
+            // guard is the same OverlayVisibleChain RouteKey already uses
+            // (self + every ancestor); this makes the STATE consistent instead
+            // of relying on the key path to notice later.
+            if (focused_ != nullptr && !OverlayVisibleChain(focused_)) {
+                Element* stale = focused_;
+                focused_ = nullptr;
+                stale->OnFocus(false);
+                InvalidateElement(stale);
+            }
             // P280: re-arm the on-demand clock BEFORE either early return. A
             // re-shown page may hold the ONLY animated element, and the clock
             // self-stopped while that page was hidden (correct: a hidden

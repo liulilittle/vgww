@@ -11591,6 +11591,65 @@ static void TestP280ReshowRestartsAnimationClock() {
     CHECK(anim->advance_calls == calls_while_hidden + 2);
 }
 
+/// A page whose Build mounts ONE FixedBox and remembers it, so a case can put
+/// the keyboard on a real control inside the page host.
+class BoxPage final : public vgww::ui::Page {
+public:
+    explicit BoxPage(std::string id) : id_(std::move(id)) {}
+
+    const char* id() const override { return id_.c_str(); }
+    vgww::ui::Str title() const override { return vgww::ui::Str::NavDashboard; }
+    void Build(vgww::ui::Element& host, vgww::ui::PageContext&) override {
+        ++builds;
+        auto owned = std::make_unique<FixedBox>(50.0f, 50.0f);
+        box = static_cast<FixedBox*>(host.Add(std::move(owned)));
+    }
+    void Update(const vgww::ui::UiSnapshot&, vgww::ui::I18n&) override {}
+
+    std::string id_;
+    int builds = 0;
+    FixedBox* box = nullptr;
+};
+
+// P282 native twin: switching pages hides the outgoing host. A control inside
+// it keeps `visible == true` (only its ANCESTOR host is hidden), so nothing
+// clears the focus - FocusedForTest() still hands back that element and the
+// keyboard keeps feeding a page the user can no longer see. This is the same
+// defect class as the web activate() fix: the state swap completes but the
+// focus is never moved or dropped.
+static void TestP282FocusLeavesAHiddenPage() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    StackPanel mount(Orientation::Vertical);
+    Router router(mount);
+    auto a_owned = std::make_unique<BoxPage>("a");
+    auto b_owned = std::make_unique<BoxPage>("b");
+    BoxPage* a_page = a_owned.get();
+    BoxPage* b_page = b_owned.get();
+    CHECK(router.Register(std::move(a_owned)));
+    CHECK(router.Register(std::move(b_owned)));
+
+    VgwwWindow window;
+    window.SetHeadlessClientSizeForTest(200.0f, 200.0f);
+    window.SetRoot(&mount);
+    // The app's own wiring (app.cpp on_changed): a navigation asks for a
+    // layout, which is where the invisible-focus sweep runs.
+    router.on_changed = [&window] { window.RequestLayout(); };
+
+    router.Navigate("a");
+    CHECK(a_page->box != nullptr);
+    window.SetFocusForTest(a_page->box);
+    CHECK(window.FocusedForTest() == a_page->box);
+
+    router.Navigate("b");
+    CHECK(a_page->box->visible);          // the control itself stays visible
+    CHECK(!router.host_for("a")->visible);  // only the HOST is hidden
+    // The keyboard must not stay on a control inside the hidden page.
+    CHECK(window.FocusedForTest() == nullptr);
+    CHECK(b_page->builds >= 0);  // silence unused-warning on the second page
+}
+
 // batch55 red anchor: the animation walk's per-edge liveness check must not
 // re-walk the whole tree. Pre-fix, CollectAnimationActivity calls
 // ElementInTree(root_, child) once per tree EDGE and each call is a full DFS
@@ -40661,6 +40720,7 @@ int main() {
     TestB57DashboardTieBreakOrder();
     TestM8HiddenAnimationPruned();
     TestP280ReshowRestartsAnimationClock();
+    TestP282FocusLeavesAHiddenPage();
     TestAnimationTimerStopOnQuiescent(); TestAnimationHookOrder();
     TestAnimationTimerDtClamp();
     TestBadgePillSize(); TestTableColumnSpacing(); TestTableColumnResize();
