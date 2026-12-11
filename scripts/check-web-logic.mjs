@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (151 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '151/151 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (154 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '154/154 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (151 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '151/151 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (154 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '154/154 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -4384,6 +4384,62 @@ cases.push(['P279: saturated counters still render the dashboard tiles', async (
      ', got: ' + flat);
 }]);
 
+// P279: About and Bridge repaint every 3 s. Assigning textContent replaces the
+// text node even when the value is identical, which collapses an operator's
+// selection and forces layout. The console page already compared before
+// writing; these two did not. The harness counts every textContent assignment
+// in el.__writes, so an unchanged poll must not raise that counter.
+cases.push(['P279: About does not rewrite unchanged rows', async () => {
+  vm.runInContext('renderTicket.clear();', context);
+  const el = nodeFor('#ab-version');
+  systemPayload = { version: '9.9.9', config_path: 'x.json', uptime_s: 5, driver: 'running' };
+  await sandbox.loadAbout();
+  const afterFirst = el.__writes || 0;
+  ok(afterFirst > 0, 'the first paint must write the row (got 0 writes)');
+  await sandbox.loadAbout();   // identical payload: nothing may be rewritten
+  eq(el.__writes || 0, afterFirst,
+     'a second identical poll must not rewrite the About row, got ' +
+     ((el.__writes || 0) - afterFirst) + ' extra assignment(s)');
+}]);
+
+cases.push(['P279: Bridge does not rewrite unchanged rows', async () => {
+  vm.runInContext('renderTicket.clear();', context);
+  const el = nodeFor('#br-state');
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {},
+    bridge: { state: 'running', error: '', enabled: true, upstream: 'a',
+              downstream: 'b', table_size: 8, mac_count: 1 },
+  };
+  await sandbox.loadBridge();
+  const afterFirst = el.__writes || 0;
+  ok(afterFirst > 0, 'the first paint must write the row (got 0 writes)');
+  await sandbox.loadBridge();
+  eq(el.__writes || 0, afterFirst,
+     'a second identical poll must not rewrite the Bridge row, got ' +
+     ((el.__writes || 0) - afterFirst) + ' extra assignment(s)');
+}]);
+
+// P279: the two health hints are multi-line (lines.join("\n")) and the console
+// region is the only scrollable one. Without white-space:pre-line the lines
+// collapse; without tabindex the pre cannot be scrolled from the keyboard.
+cases.push(['P279: a11y landmarks and focusable console exist', async () => {
+  const src = readFileSync(join(resolve(root), REL), 'utf8');
+  ok(src.length > 0, 'the page source must be readable');
+  ok(/<a class="skip-link" href="#main"/.test(src),
+     'a skip link to #main must be the first tab stop');
+  ok(/<main id="main" tabindex="-1">/.test(src),
+     '<main> must carry the skip target id and be focusable');
+  ok(/id="cl-out" class="cl-out" tabindex="0"/.test(src),
+     'the scrollable console pre must be reachable by keyboard');
+  // One base rule, before any @media block. Searching the whole file would also
+  // match the media-query rule, which is exactly the defect this pins.
+  const cssSheet = src.slice(0, src.indexOf('</style>'));
+  ok(/\n\.hint\{[^}]*white-space:pre-line/.test(cssSheet),
+     'a .hint base rule with white-space:pre-line must exist outside the ' +
+     'mobile media query (the old rule lived only inside it)');
+}]);
+
 cases.push(['saving a token survives a storage layer that throws', async () => {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
   vm.runInContext('warned401 = false;', context);
@@ -8189,7 +8245,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 151;
+const MIN_CASES = 154;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
