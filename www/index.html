@@ -190,6 +190,12 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   .tk{flex-direction:row;align-items:center;padding:4px 6px}
   .tk input{width:110px}
   .tablewrap table{min-width:520px}
+  #nav{min-width:0;flex:1 1 100%}
+  #nav a{flex:0 0 auto;white-space:nowrap}
+  th,td{white-space:nowrap}
+  .tablewrap{scrollbar-width:thin}
+  .logo span{display:inline}
+}
 /* Settings page: card layout (batch200 web UI refresh). Each card groups
    related fields vertically; labels sit above their inputs with the tooltip
    copy below, matching the native shell's settings page. */
@@ -208,12 +214,6 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
 .set-card .field-check{flex-direction:row;align-items:center;gap:10px}
 .set-card .field-check input{width:auto;flex:none}
 .set-card .set-save-row,.set-save-row{justify-content:flex-end;margin-bottom:18px}
-  #nav{min-width:0;flex:1 1 100%}
-  #nav a{flex:0 0 auto;white-space:nowrap}
-  th,td{white-space:nowrap}
-  .tablewrap{scrollbar-width:thin}
-  .logo span{display:inline}
-}
 @media (min-width:768px){
   #set-adapter{width:190px}
   #set-mask{width:150px}

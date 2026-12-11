@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (163 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '163/163 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (164 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '164/164 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (163 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '163/163 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (164 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '164/164 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8426,6 +8426,96 @@ cases.push(['F11: error toasts switch the live region to assertive', async () =>
      'the region must fall back to polite once no error is left');
 }]);
 
+// P290: the .hint base rule was written inside @media (max-width:767px). Its
+// own comment says the opposite - it claims to be the fix for "a desktop browser
+// had NO .hint rule at all" - so the fix was shipped as a comment and never
+// landed. Consequences on the desktop, which is the normal case:
+//   * #pm-status / #fw-health build multi-line text (lines.join("\n")) and
+//     without white-space:pre-line the conditions collapse onto one line;
+//   * the whole settings card layout (.set-card and its children) is mobile-only,
+//     so labels stay beside their inputs and every input is its natural width.
+// check-web-css only asks whether a token has SOME rule, so a rule that only
+// exists behind a max-width query satisfies it. This case asks the question the
+// gate cannot: does the rule apply when no media query matches?
+//
+// The markup half is asserted against the source because nodeFor() never parses
+// the document (same stub boundary as P285/P289). The CSS half is computed from
+// the real stylesheet, not pattern-matched, so a re-nesting of the file is
+// caught rather than a specific string.
+cases.push(['P290: the .hint base rule applies without any media query', async () => {
+  const markup = readFileSync(join(resolve(root), REL), 'utf8');
+  const styleMatch = markup.match(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/i);
+  ok(styleMatch, 'the page must carry an inline <style> block');
+  const css = styleMatch[1].replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // Collect every rule whose last compound is exactly `.hint`, together with
+  // the media conditions enclosing it.
+  const stack = [];
+  const hintRules = [];
+  const setCardRules = [];
+  let buf = '';
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (ch === '{') {
+      const head = buf.trim().replace(/\s+/g, ' ');
+      const media = stack.filter(s => s.type === 'media').map(s => s.head);
+      const frame = /^@/.test(head)
+        ? { type: 'media', head }
+        : { type: 'rule', head, media };
+      stack.push(frame);
+      if (frame.type === 'rule') {
+        const last = head.split(',').map(s => s.trim()).pop() || '';
+        const compound = last.split(/\s+|>|\+|~/).filter(Boolean).pop() || '';
+        // Only the BARE `.hint` selector styles every hint regardless of its
+        // ancestor. `.set-card .hint{margin-top:-2px}` also ends in `.hint` but
+        // it is a refinement that only applies INSIDE a card, so it cannot be
+        // the base rule.
+        if (compound === '.hint' && head.split(',').some(s => s.trim() === '.hint')) {
+          hintRules.push(frame);
+        }
+        // Same rule for `.set-card`: a bare `.set-card` selector styles the card
+        // itself. `.set-card .hint` styles a descendant and must not count.
+        if (compound === '.set-card' && head.split(',').some(s => s.trim() === '.set-card')) {
+          setCardRules.push(frame);
+        }
+      }
+      buf = '';
+    } else if (ch === '}') {
+      stack.pop();
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
+  ok(hintRules.length > 0, 'a .hint rule must exist at all');
+  const unconditional = hintRules.filter(r => r.media.length === 0);
+  eq(unconditional.length, 1,
+     '.hint must be declared exactly once OUTSIDE every media query - that base ' +
+     'rule is what styles a desktop browser; found ' + unconditional.length +
+     ' (all .hint rules: ' + hintRules.map(r => r.media.join(' & ') || '(top level)').join(', ') + ')');
+
+  // The base rule must carry the declarations the multi-line writers rely on.
+  const at = css.indexOf(unconditional[0].head);
+  eq(at >= 0, true, 'the base .hint rule must be locatable in the stylesheet');
+  const body = css.slice(at, css.indexOf('}', at));
+  ok(/white-space:\s*pre-line/.test(body),
+     'the base .hint rule must set white-space:pre-line (P221/P279: pm-status and ' +
+     'fw-health join lines with \\n), body was: ' + body.slice(0, 120));
+
+  // The settings card layout must be unconditional too. Reacting to the media
+  // nesting (not to the raw text) is the point: this assertion was first written
+  // as a bare /\.set-card\{/ test on the stylesheet, and the mutation that put
+  // the rule BACK inside @media (max-width:767px) still passed - the regex
+  // cannot see nesting. Same question as above, asked of the other selector.
+  ok(setCardRules.length > 0, 'a bare .set-card rule must exist at all');
+  const cardBase = setCardRules.filter(r => r.media.length === 0);
+  eq(cardBase.length, 1,
+     'the .set-card layout rule must exist exactly once OUTSIDE every media query - ' +
+     'the settings page is a card layout on desktop, not only on a phone; found ' +
+     cardBase.length + ' (all: ' +
+     setCardRules.map(r => r.media.join(' & ') || '(top level)').join(', ') + ')');
+}]);
+
 // applied-pending (P3) - the "saved to the file, apply unconfirmed" branch
 // adopted the LIVE form as the clean snapshot. A draft typed while the POST was
 // in flight was therefore declared clean, and the next non-forced reload
@@ -8525,7 +8615,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 163;
+const MIN_CASES = 164;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
