@@ -2191,6 +2191,37 @@ namespace vgww {
                               static_cast<unsigned long long>(hashed));
                 return std::wstring(name);
             }
+
+            /// P278 D2c: the same hash in the Global namespace. Creating a
+            /// Global object needs SeCreateGlobalPrivilege (elevated); a normal
+            /// user gets ERROR_ACCESS_DENIED and the caller falls back to the
+            /// Local name, which is exactly today's behaviour.
+            std::wstring ConfigLockNameGlobal(const std::string& path) {
+                if (path.empty()) {
+                    return std::wstring();
+                }
+                std::wstring wide;
+                try {
+                    wide = ToWideLongPath(path);
+                } catch (...) {
+                    return std::wstring();
+                }
+                std::wstring abs(32767, L'\0');
+                const DWORD len = ::GetFullPathNameW(wide.c_str(), 32767,
+                                                     abs.data(), nullptr);
+                if (0 == len || len >= 32767) {
+                    return std::wstring();
+                }
+                abs.resize(len);
+                for (wchar_t& c : abs) {
+                    c = static_cast<wchar_t>(::towlower(c));
+                }
+                const size_t hashed = std::hash<std::wstring>{}(abs);
+                wchar_t name[48] = {};
+                std::swprintf(name, 48, L"Global\\vgww-cfg-%016llx",
+                              static_cast<unsigned long long>(hashed));
+                return std::wstring(name);
+            }
 #endif
 
             /// Bare lowercase hex (no separators) as the loader expects.
@@ -2934,7 +2965,27 @@ namespace vgww {
             if (name.empty()) {
                 return;
             }
-            HANDLE handle = ::CreateMutexW(nullptr, FALSE, name.c_str());
+            // P278 D2c: prefer the Global namespace so two login sessions do
+            // not write one config path concurrently. Creating a Global object
+            // requires SeCreateGlobalPrivilege; a normal user gets
+            // ERROR_ACCESS_DENIED, and skipping the override then keeps the
+            // historical Local-only behaviour.
+            HANDLE handle = nullptr;
+            if (g_lock_name_override == nullptr) {
+                const std::wstring global_name = ConfigLockNameGlobal(path);
+                if (!global_name.empty()) {
+                    handle = ::CreateMutexW(nullptr, FALSE, global_name.c_str());
+                    if (nullptr != handle &&
+                        ERROR_ACCESS_DENIED == ::GetLastError()) {
+                        // Global object already exists but is not ours to use.
+                        ::CloseHandle(handle);
+                        handle = nullptr;
+                    }
+                }
+            }
+            if (nullptr == handle) {
+                handle = ::CreateMutexW(nullptr, FALSE, name.c_str());
+            }
             if (nullptr == handle) {
                 return;
             }

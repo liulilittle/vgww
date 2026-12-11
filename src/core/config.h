@@ -352,9 +352,17 @@ namespace vgww {
         /// VGWW processes can share one config path - a --headless WebUI run
         /// deliberately bypasses the single-instance gate - and their
         /// load->mutate->publish windows would otherwise overwrite each other
-        /// across processes, which an in-process mutex cannot see. Windows: a
-        /// named kernel mutex in the Local namespace (per login session; two
-        /// sessions are not mutually excluded).
+        /// across processes, which an in-process mutex cannot see.
+        ///
+        /// Windows: a named kernel mutex. P278 D2c - the name is first tried in
+        /// the Global namespace, which excludes processes in OTHER login
+        /// sessions too; creating a Global object requires
+        /// SeCreateGlobalPrivilege, so an unelevated process gets
+        /// ERROR_ACCESS_DENIED and falls back to the historical Local name
+        /// (mutual exclusion then covers only its own session). The fallback
+        /// keeps today's behaviour exactly; elevation is what widens the scope.
+        /// NOT VERIFIED: the cross-session case needs two interactive sessions
+        /// and is not exercised by the test suite.
         class ConfigFileLock {
         public:
             /// `blocking=false` returns immediately with locked()==false when
