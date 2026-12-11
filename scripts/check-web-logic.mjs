@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (150 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '150/150 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (151 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '151/151 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (150 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '150/150 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (151 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '151/151 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -4334,6 +4334,56 @@ cases.push(['P279: a failed clients read invalidates the cached count', async ()
      'a failed clients read must drop the cached list so the controls reload');
 }]);
 
+// P279: the drops/faults tiles are SUMS of six and thirteen uint64 readings, so
+// a saturated machine totals more than uint64 can hold (six maxima reach
+// 1.1e20, twenty-one digits). The uint64 bound belongs to each part; applying it
+// to the total threw err.network and blanked the entire #cards row. This drives
+// the REAL render path, so routing the sum back through the bounded formatter
+// turns it red.
+cases.push(['P279: saturated counters still render the dashboard tiles', async () => {
+  vm.runInContext('renderTicket.clear();', context);
+  const max = '18446744073709551615';
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: {
+      rx_dropped: max, policy_dropped: max, portmap_send_dropped: max,
+      mac_misses: max, ring_dropped: max, tx_dropped: max,
+      rate_limited: max, icmp_tag_exhausted: max, icmp_too_big: max,
+      rate_table_dropped: max, tx_send_failed_frames: max,
+      tcp_accept_rejected: max, tcp_dial_failed: max,
+      icmp_reply_build_failed: max, handler_errors: max,
+      thread_errors: max, udp_relay_send_failures: max,
+      icmp_relay_send_failures: max,
+    },
+    bridge: { neighbor_rejections: max },
+  };
+  await sandbox.refreshStatus();
+  const cards = nodeFor('#cards').children || [];
+  const errText = vm.runInContext('t("err.network")', context);
+  const flat = JSON.stringify(cards.map((c) => {
+    const collect = (n) => [(n.textContent || '')].concat(
+      (n.children || []).map(collect));
+    return collect(c);
+  }));
+  ok(flat.indexOf(errText) < 0,
+     'saturated counters must not blank the cards row with ' + errText +
+     ', got: ' + flat);
+  ok(cards.length > 5,
+     'the full tile row must still paint, got ' + cards.length + ' card(s)');
+  // The totals print exactly (no Number() rounding) because they exceed 2^53.
+  // drops = 5 saturated sources + 1 saturated bridge source = 6 x (2^64-1);
+  // faults = 13 x (2^64-1). Assert the exact decimal, which a lossy Number()
+  // would render as ...00000.
+  const dropTotal = '92233720368547758075';  // 5 x (2^64-1)
+  const faultTotal = '221360928884514619380';  // 12 x (2^64-1)
+  ok(flat.indexOf(dropTotal) >= 0,
+     'the saturated drops total must print exactly, expected ' + dropTotal +
+     ', got: ' + flat);
+  ok(flat.indexOf(faultTotal) >= 0,
+     'the saturated faults total must print exactly, expected ' + faultTotal +
+     ', got: ' + flat);
+}]);
+
 cases.push(['saving a token survives a storage layer that throws', async () => {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
   vm.runInContext('warned401 = false;', context);
@@ -8139,7 +8189,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 150;
+const MIN_CASES = 151;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

@@ -4143,13 +4143,30 @@ function dashboardTotal(parts) {
 
 function formatDashboardCounter(value) {
   const decimal = normalizeDashboardCounter(value);
+  return formatDashboardDecimal(decimal);
+}
+
+/// P279: a SUM of several uint64 readings is legally larger than uint64 - the
+/// drops group is six sources and the faults group thirteen, so a saturated
+/// machine reaches 1.1e20 (twenty-one digits). The bound belongs to the parts
+/// (normalizeDashboardCounter runs in dashboardParts), never to the total.
+/// Routing the total through formatDashboardCounter re-applied the uint64 check
+/// and made one saturated counter blank the whole #cards row with
+/// "network error".
+function formatDashboardSum(value) {
+  const decimal = String(value).replace(/^0+(?=\d)/, "") || "0";
+  if (!/^\d+$/.test(decimal)) throw new Error("err.network");
+  return formatDashboardDecimal(decimal);
+}
+
+function formatDashboardDecimal(decimal) {
   const safe = decimal.length < 16 ||
     (decimal.length === 16 && decimal <= "9007199254740991");
   return safe ? fmt(Number(decimal)) : decimal;
 }
 
 function dashboardTooltip(key, total, parts) {
-  let tip = t(key).replace("{0}", formatDashboardCounter(total));
+  let tip = t(key).replace("{0}", formatDashboardSum(total));
   for (const part of parts) {
     tip = tip.replace("{" + part.slot + "}", formatDashboardCounter(part.value));
   }
@@ -4273,7 +4290,7 @@ async function refreshStatus() {
       // the ban list) to ring pressure (fix = raise ring_capacity). Those need
       // opposite responses, so the hint names the family set and `tip` carries
       // the same per-source breakdown the native tile shows.
-      { k: t("dash.drops"), v: formatDashboardCounter(dropTotal),
+      { k: t("dash.drops"), v: formatDashboardSum(dropTotal),
         // Source paths: s.stats.rx_dropped, s.stats.policy_dropped,
         // s.stats.portmap_send_dropped, s.stats.mac_misses,
         // Source fields: s.stats.rx_dropped, s.stats.policy_dropped,
@@ -4287,7 +4304,7 @@ async function refreshStatus() {
       // into one number labelled "Drops", so a capacity refusal or a dead
       // worker read as a packet loss, and the two consoles disagreed on the
       // same counter. Mirror the native set exactly.
-      { k: t("dash.faults"), v: formatDashboardCounter(faultTotal),
+      { k: t("dash.faults"), v: formatDashboardSum(faultTotal),
         // Source paths: s.stats.rate_limited, s.stats.icmp_tag_exhausted,
         // s.stats.icmp_too_big, s.stats.rate_table_dropped,
         // s.stats.tx_send_failed_frames, s.stats.tcp_accept_rejected,
