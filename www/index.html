@@ -3514,10 +3514,20 @@ async function loadAutostart() {
   if (r && typeof r.enabled === "boolean" && cb) cb.checked = r.enabled;
 }
 
+// P279: a checkbox fires `change` per click, so two quick toggles run two
+// overlapping POSTs. Each reply used to paint the box and toast unconditionally,
+// so the reply that happened to arrive LAST won - and it need not be the request
+// that was issued last. A user toggling on/off saw the box disagree with the
+// registry and two contradictory toasts. The sequence number makes the latest
+// intent authoritative: any earlier reply is dropped without painting.
+let autostartSeq = 0;
+
 async function applyAutostart(enabled) {
   const cb = document.getElementById("maint-autostart");
+  const seq = ++autostartSeq;
+  const isLatest = () => seq === autostartSeq;
   if (!confirm(t(enabled ? "st.autostart.on" : "st.autostart.off"))) {
-    cb.checked = !enabled;
+    if (isLatest()) cb.checked = !enabled;
     return;
   }
   try {
@@ -3533,6 +3543,7 @@ async function applyAutostart(enabled) {
     // place. Writing that value into the box and then announcing "Done"
     // painted the truth and contradicted it in the same breath. Only claim
     // success when the server reports the state that was asked for.
+    if (!isLatest()) return;  // a newer toggle owns the checkbox now
     const applied = r && typeof r.enabled === "boolean";
     if (applied) cb.checked = r.enabled;
     if (!applied || r.enabled !== enabled) {
@@ -3541,6 +3552,7 @@ async function applyAutostart(enabled) {
     }
     toastT("st.ok", "success");
   } catch (e) {
+    if (!isLatest()) return;
     cb.checked = !enabled;
     // batch206: same errMsg() fix as repairDriver.
     toast(errMsg(e) || t("st.fail"), "error");
@@ -3549,6 +3561,9 @@ async function applyAutostart(enabled) {
 
 document.getElementById("maint-repair").addEventListener("click", repairDriver);
 document.getElementById("maint-autostart").addEventListener("change", e => applyAutostart(e.target.checked));
+
+// P279: serializes the language write-back. See the handler below.
+let langPersistSeq = 0;
 
 document.getElementById("langsel").addEventListener("change", async e => {
   // P146 D9: the write used to sit BEFORE the switch and could throw
@@ -3577,8 +3592,15 @@ document.getElementById("langsel").addEventListener("change", async e => {
   // Read-modify-write, exactly like saveSettings(): the POST is a full
   // replacement apart from the server-side merge of the native-only keys, so
   // sending only a fragment would erase every other section.
+  //
+  // P279: two quick selections used to interleave (GET A, GET B, POST B,
+  // POST A), and the slower document won - the picker showed ko while the file
+  // said ja. Only the newest selection may write; an older one bails out after
+  // its GET instead of replaying a stale snapshot over the newer choice.
+  const seq = ++langPersistSeq;
   try {
     const cfg = await api("/api/config");
+    if (seq !== langPersistSeq) return;
     cfg.ui_language = e.target.value;
     await api("/api/config", {
       method: "POST",
@@ -4524,6 +4546,14 @@ async function renderDevices() {
     paintDevices();
   } catch (e) {
     if (!stillCurrent()) return;
+    // P279: the read failed, so the cached list is no longer a fact. It used to
+    // survive, and renderSystem reads __clientCount for the "Clients" host
+    // tile - so the device table said "network error" while the tile beside it
+    // printed the previous poll's count as if it were live. Null it: the tile
+    // falls back to its own read (or "unknown"), and resortDevices() reloads
+    // rather than repainting a list nobody can vouch for.
+    window.__clientList = null;
+    window.__clientCount = null;
     // Painted through the same helper as the rows, so the body is in one
     // consistent shape and the next successful poll reconciles from it.
     paintTable(document.querySelector("#dev-table tbody"), [],
@@ -4818,6 +4848,13 @@ async function loadPortMap() {
     if (!stillCurrent()) return;   // a newer request owns the table now
     paintActionTable(document.querySelector("#pm-table tbody"), [],
                      tableSpan("pm-table"), t("err.network"), "pm-add");
+    // P279: the rules read failed, so the health line cannot be described as
+    // current either. It used to survive from the previous poll, so a dead
+    // network made the table say "network error" while the line under it still
+    // announced "Port forwarding is live" - the unknown-state-painted-as-fact
+    // failure this element's own P221 comment forbids.
+    const stale = document.getElementById("pm-status");
+    if (stale) stale.textContent = "";
     return;
   }
   if (!stillCurrent()) return;
@@ -5023,6 +5060,11 @@ async function loadBans() {
     if (!stillCurrent()) return;
     paintActionTable(document.querySelector("#ban-table tbody"), [],
                      tableSpan("ban-table"), t("err.network"), "ban-add");
+    // P279: same rule as pm-status. A failed list read leaves the health line
+    // undescribed, so it must clear instead of repeating the last poll's
+    // "rule file could not be written" beside a "network error" table.
+    const stale = document.getElementById("fw-health");
+    if (stale) stale.textContent = "";
     return;
   }
   if (!stillCurrent()) return;

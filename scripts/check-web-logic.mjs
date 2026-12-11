@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (145 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '145/145 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (150 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '150/150 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (145 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '145/145 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (150 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '150/150 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -4166,6 +4166,174 @@ cases.push(['a confirmed autostart change is reported, a cancelled one is not se
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }]);
 
+// P279: two toggles overlap, and the FIRST reply lands LAST. The box must end
+// on the newest intent; the stale reply may not repaint it nor toast. Before
+// the sequence counter every reply painted unconditionally, so the arrival order
+// decided the outcome instead of the click order.
+cases.push(['P279: the slower autostart reply does not overwrite the newer intent', async () => {
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  const cb = nodeFor('#maint-autostart');
+  cb.checked = false;
+  const origFetch = sandbox.fetch;
+  // Two resolvers the test fires by hand: replyOn (first request) and
+  // replyOff (second request). Firing "on" LAST is the race.
+  let releaseOn;
+  let releaseOff;
+  const onGate = new Promise((r) => { releaseOn = r; });
+  const offGate = new Promise((r) => { releaseOff = r; });
+  let n = 0;
+  sandbox.fetch = async (path) => {
+    if (String(path) !== '/api/autostart') {
+      return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+    }
+    const isFirst = (n++ === 0);
+    await (isFirst ? onGate : offGate);
+    const value = isFirst;
+    return { ok: true, status: 200,
+             async json() { return { enabled: value }; },
+             async text() { return JSON.stringify({ enabled: value }); } };
+  };
+  let pOn;
+  let pOff;
+  try {
+    pOn = sandbox.applyAutostart(true);   // click 1: switch ON
+    pOff = sandbox.applyAutostart(false); // click 2: switch OFF (newest)
+    releaseOff();                          // the NEWEST answers first
+    await pOff;
+    releaseOn();                           // the STALE one lands afterwards
+    await pOn;
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  eq(cb.checked, false,
+     'the checkbox must follow the newest toggle, not the last reply to arrive');
+  const texts = nodeFor('#toast').children.map(c => c.textContent);
+  const okText = vm.runInContext('t("st.ok")', context);
+  eq(texts.filter(x => x.indexOf(okText) === 0).length, 1,
+     'exactly one success toast: the stale reply must stay silent, got: ' +
+     JSON.stringify(texts));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+// P279: same class on the language picker. It persists by read-modify-write of
+// the whole document; two interleaved selections used to replay the older GET
+// snapshot over the newer choice, so the file ended on the previous language.
+cases.push(['P279: an older language snapshot cannot overwrite the newer choice', async () => {
+  const origFetch = sandbox.fetch;
+  let getCount = 0;
+  const gateA = {};
+  const gateB = {};
+  gateA.p = new Promise((r) => { gateA.release = r; });
+  gateB.p = new Promise((r) => { gateB.release = r; });
+  const posted = [];
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/config') {
+      if ((opt && opt.method) === 'POST') {
+        posted.push(JSON.parse(opt.body).ui_language);
+        return { ok: true, status: 200, async json() { return { ok: true }; }, async text() { return '{"ok":true}'; } };
+      }
+      const mine = (getCount++ === 0) ? gateA : gateB;
+      await mine.p;
+      return { ok: true, status: 200,
+               async json() { return { ui_language: 'en', dhcp: { enabled: true } }; },
+               async text() { return '{"ui_language":"en","dhcp":{"enabled":true}}'; } };
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+  const sel = nodeFor('#langsel');
+  const handler = (sel.__on.change || [])[0];
+  ok(typeof handler === 'function', 'the language picker must have a change handler');
+  const fire = (value) => {
+    sel.value = value;
+    return handler({ target: { value } });
+  };
+  try {
+    const first = fire('ja');
+    const second = fire('ko');
+    gateB.release();      // the NEWER selection's GET answers first
+    await second;
+    gateA.release();      // the STALE one answers afterwards
+    await first;
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  eq(posted, ['ko'],
+     'only the newest language may be persisted; a stale snapshot must not ' +
+     'replay over it, got: ' + JSON.stringify(posted));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+// P279: a failed list read leaves the health line undescribed. The table shows
+// "network error" while the persistent hint element kept the previous poll's
+// "Port forwarding is live" - an unknown state painted as a current fact.
+cases.push(['P279: a failed port-map read clears the stale health hint', async () => {
+  // Seed the element with the previous poll's text, the way a real success
+  // would have left it.
+  const el = nodeFor('#pm-status');
+  el.textContent = 'Port forwarding is live';
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async (path) => {
+    if (String(path) === '/api/portmap') {
+      return { ok: false, status: 500, async json() { return {}; }, async text() { return 'boom'; } };
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+  try {
+    await sandbox.loadPortMap();
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  eq(String(nodeFor('#pm-status').textContent), '',
+     'a failed rules read must clear the health hint, not repaint the old text');
+  // The table itself must still say the read failed.
+  const rows = nodeFor('#pm-table tbody').children || [];
+  const flat = JSON.stringify(rows.map(r => (r.children || []).map(c => c.textContent)));
+  ok(flat.indexOf(vm.runInContext('t("err.network")', context)) >= 0,
+     'the table must still report the network error, got: ' + flat);
+}]);
+
+cases.push(['P279: a failed ban read clears the stale health hint', async () => {
+  const el = nodeFor('#fw-health');
+  el.textContent = 'rule file could not be written';
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async (path) => {
+    if (String(path) === '/api/bans') {
+      return { ok: false, status: 500, async json() { return {}; }, async text() { return 'boom'; } };
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+  try {
+    await sandbox.loadBans();
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  eq(String(nodeFor('#fw-health').textContent), '',
+     'a failed ban read must clear the health hint, not repaint the old text');
+}]);
+
+// P279: renderDevices caches the client list for the host tile. When the read
+// fails the cache must be dropped, otherwise the tile prints the previous
+// poll's count beside a table that says "network error".
+cases.push(['P279: a failed clients read invalidates the cached count', async () => {
+  vm.runInContext('window.__clientList = [{ip:"10.0.0.9"}]; window.__clientCount = 7;', context);
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async (path) => {
+    if (String(path) === '/api/clients') {
+      return { ok: false, status: 500, async json() { return {}; }, async text() { return 'boom'; } };
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+  try {
+    await sandbox.renderDevices();
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  eq(vm.runInContext('window.__clientCount', context), null,
+     'a failed clients read must drop the cached count (a stale tile is a lie)');
+  eq(vm.runInContext('window.__clientList', context), null,
+     'a failed clients read must drop the cached list so the controls reload');
+}]);
+
 cases.push(['saving a token survives a storage layer that throws', async () => {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
   vm.runInContext('warned401 = false;', context);
@@ -7971,7 +8139,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 145;
+const MIN_CASES = 150;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
