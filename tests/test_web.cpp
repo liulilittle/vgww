@@ -10078,6 +10078,49 @@ static void TestP278EmbeddedGzipNegotiation() {
 
 
 
+    // P278 D8: the disk-vs-memory dedup used to rescan the whole memory vector
+    // per disk entry, and the bans branch formatted BanTargetKey() on every
+    // comparison - at the 4096-entry cap that is millions of temporary
+    // strings inside the rule-store mutex. The merge now indexes the memory
+    // side once. This pins BOTH the semantics at scale (every disk entry is
+    // recognised as a duplicate, none adopted) and that it stays cheap.
+    static void TestP279MergeRuleDocumentsScales() {
+        using namespace vgww::web;
+        RuleDocument memory;
+        RuleDocument disk;
+        // 4096 bans on each side, all distinct in memory and all present on
+        // disk with the SAME identity but a different id.
+        const size_t kCount = 4096;
+        for (size_t i = 0; i < kCount; ++i) {
+            vgww::web::BanEntry b;
+            b.kind = "ip";
+            b.value = "10." + std::to_string((i >> 16) & 0xFF) + "." +
+                      std::to_string((i >> 8) & 0xFF) + "." +
+                      std::to_string(i & 0xFF);
+            b.id = 100000 + i;
+            memory.bans.push_back(b);
+            vgww::web::BanEntry d = b;
+            d.id = 900000 + i;   // same target, different id
+            disk.bans.push_back(d);
+        }
+        SeqMinter minter;
+        const auto started = std::chrono::steady_clock::now();
+        const size_t dropped = RuleStore::MergeRuleDocuments(memory, disk, minter);
+        const auto elapsed_ms = std::chrono::duration_cast<
+            std::chrono::milliseconds>(std::chrono::steady_clock::now() -
+                                       started).count();
+        std::printf("P279 merge 4096x4096 bans: %lld ms, size=%zu\n",
+                    static_cast<long long>(elapsed_ms),
+                    memory.bans.size());
+        CHECK(0 == dropped);
+        CHECK(memory.bans.size() == kCount);   // every disk row was a dup
+        // The old O(n^2) shape took seconds at this size on a debug build;
+        // the indexed one is a single pass. 200 ms is a loose ceiling that
+        // still fails the quadratic implementation.
+        CHECK(elapsed_ms < 200);
+    }
+
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
@@ -12375,6 +12418,7 @@ int main(int argc, char** argv) {
     TestP82WorkerDeletesTheTombstonedRule();
     TestP82CrossProcessDeleteNotResurrected();
     TestP278EmbeddedGzipNegotiation();
+    TestP279MergeRuleDocumentsScales();
     TestP279WebConfigReadsAreLocked();
 
     if (0 == g_failures) {

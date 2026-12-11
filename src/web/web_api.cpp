@@ -30,6 +30,7 @@
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <unordered_set>
 
 namespace vgww {
     namespace web {
@@ -143,6 +144,21 @@ namespace vgww {
             /// Two entries are the SAME ban when kind and target agree.
             bool SameBanTarget(const web::BanEntry& a, const web::BanEntry& b) {
                 return a.kind == b.kind && BanTargetKey(a) == BanTargetKey(b);
+            }
+
+            /// P278 D8: the portmap identity (protocol + WAN port) as one
+            /// comparable key, so the merge can index it once.
+            std::string PortMappingKey(const std::string& proto, uint16_t port) {
+                return proto + '\x1f' + std::to_string(port);
+            }
+            /// P278 D8: ASCII-lowered copy, standing in for the _stricmp
+            /// comparison the rate-limit dedup used.
+            std::string LowerAscii(std::string text) {
+                for (char& ch : text) {
+                    ch = static_cast<char>(
+                        ::tolower(static_cast<unsigned char>(ch)));
+                }
+                return text;
             }
 
             /// Formats a LAN client address from the data-plane primitives:
@@ -1592,23 +1608,26 @@ namespace vgww {
                 }
                 memory.port_maps.push_back(std::move(copy));
             }
+            // P278 D8: index the memory side once. The old shape rescanned
+            // the whole vector and called BanTargetKey() on every comparison
+            // (millions of temporary strings at the 4096-entry cap, all inside
+            // the rule-store mutex). Precedence is unchanged: id first, then
+            // the (kind, canonical target) identity.
+            std::unordered_set<uint64_t> ban_ids;
+            std::unordered_set<std::string> ban_keys;
+            ban_ids.reserve(memory.bans.size());
+            ban_keys.reserve(memory.bans.size());
+            for (const auto& e : memory.bans) {
+                if (0 != e.id) ban_ids.insert(e.id);
+                ban_keys.insert(e.kind + '\x1f' + BanTargetKey(e));
+            }
             for (const auto& b : disk.bans) {
                 if (tombstoned(b.id)) {
                     continue;
                 }
-
-                bool duplicate = false;
-                for (const auto& existing : memory.bans) {
-                    if (0 != b.id && existing.id == b.id) {
-                        duplicate = true;
-                        break;
-                    }
-                    if (existing.kind == b.kind &&
-                        BanTargetKey(existing) == BanTargetKey(b)) {
-                        duplicate = true;
-                        break;
-                    }
-                }
+                const bool duplicate =
+                    (0 != b.id && ban_ids.count(b.id) != 0) ||
+                    ban_keys.count(b.kind + '\x1f' + BanTargetKey(b)) != 0;
                 if (duplicate) {
                     continue;
                 }
@@ -1622,22 +1641,23 @@ namespace vgww {
                 }
                 memory.bans.push_back(std::move(copy));
             }
+            // P278 D8: same one-pass index; the identity rule stays the
+            // case-insensitive MAC compare the original used (_stricmp).
+            std::unordered_set<uint64_t> rate_ids;
+            std::unordered_set<std::string> rate_macs;
+            rate_ids.reserve(memory.rate_limits.size());
+            rate_macs.reserve(memory.rate_limits.size());
+            for (const auto& e : memory.rate_limits) {
+                if (0 != e.id) rate_ids.insert(e.id);
+                rate_macs.insert(LowerAscii(e.mac));
+            }
             for (const auto& r : disk.rate_limits) {
                 if (tombstoned(r.id)) {
                     continue;
                 }
-
-                bool duplicate = false;
-                for (const auto& existing : memory.rate_limits) {
-                    if (0 != r.id && existing.id == r.id) {
-                        duplicate = true;
-                        break;
-                    }
-                    if (0 == _stricmp(existing.mac.c_str(), r.mac.c_str())) {
-                        duplicate = true;
-                        break;
-                    }
-                }
+                const bool duplicate =
+                    (0 != r.id && rate_ids.count(r.id) != 0) ||
+                    rate_macs.count(LowerAscii(r.mac)) != 0;
                 if (duplicate) {
                     continue;
                 }
