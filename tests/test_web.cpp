@@ -10295,6 +10295,100 @@ static void TestP278EmbeddedGzipNegotiation() {
         srv.Stop();
     }
 
+    // P279 D9: /api/status rebuilds its whole document per request (the page
+    // polls it every 2 s). This measures the render cost so the audit claim
+    // "expensive" can be checked rather than assumed: 200 sequential requests
+    // over a real socket, reporting mean latency.
+    static void TestP279StatusRenderCost() {
+        using namespace vgww::core;
+        const std::string path = ScratchFile("p279-d9-config.json");
+        Config cfg;
+        cfg.adapter = "D9NIC";
+        cfg.mode = Mode::kMain;
+        cfg.web.enabled = true;
+        cfg.web.bind = "127.0.0.1";
+        cfg.web.token = "d9tok";
+        bool ok = false;
+        cfg.gateway.ipv4 = ParseIpv4("192.168.99.1", ok);
+        cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+        MacAddress mac{};
+        ParseMac("30:fc:68:88:b4:d9", mac);
+        cfg.gateway.mac = mac;
+        std::string err;
+        CHECK(cfg.SaveToFile(path, err));
+
+        vgww::runtime::Dataplane dp(cfg, ScratchFile("p279-d9.leases"));
+        dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+        std::string start_error;
+        CHECK(dp.Start(start_error));
+
+        vgww::web::HttpServer api;
+        vgww::web::RegisterApi(api, dp, cfg, path, "d9tok");
+        const uint16_t port = UniquePort();
+        CHECK(api.Start("127.0.0.1", port, start_error));
+
+        // Warm up (first request pays route-table lazy init).
+        std::string body_out;
+        CHECK(HttpGetWithin("/api/status", port, body_out, 5000) == 200);
+        const size_t doc_bytes = body_out.size();
+
+        // Control: the same socket path against a fixed 2-byte body, so the
+        // render cost can be separated from the loopback round trip.
+        api.Route("GET", "/tiny", [](const vgww::web::Request&) {
+            return vgww::web::Response::Json("{}");
+        });
+        int64_t tiny_us = 0;
+        for (int i = 0; i < 50; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            body_out.clear();
+            CHECK(HttpGetWithin("/tiny", port, body_out, 5000) == 200);
+            tiny_us += std::chrono::duration_cast<std::chrono::microseconds>(
+                           std::chrono::steady_clock::now() - t0)
+                           .count();
+        }
+        std::printf("P279 D9 control /tiny: mean=%.1f us\n",
+                    static_cast<double>(tiny_us) / 50.0);
+
+        const int kRuns = 200;
+        int64_t total_us = 0;
+        int ok_count = 0;
+        for (int i = 0; i < kRuns; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            body_out.clear();
+            const int status = HttpGetWithin("/api/status", port, body_out, 5000);
+            const auto us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                std::chrono::steady_clock::now() - t0)
+                                .count();
+            if (200 == status) { total_us += us; ++ok_count; }
+        }
+        const double mean_us = ok_count > 0
+                                  ? static_cast<double>(total_us) / ok_count
+                                  : 0.0;
+        std::printf("P279 D9 /api/status: %d bytes, mean=%.1f us over %d runs\n",
+                    static_cast<int>(doc_bytes), mean_us, ok_count);
+        CHECK(ok_count == kRuns);
+        // P279 W5: measure the RENDER, not the round trip. The /tiny control
+        // above shows how much of the time is transport; the audit's D9 claim
+        // ("rebuilding the whole document per request is expensive") only
+        // holds if the difference is large. Assert the difference stays a
+        // small multiple of the control, and print both so the number is on
+        // record.
+        const double tiny_mean = static_cast<double>(tiny_us) / 50.0;
+        const double render_us = mean_us - tiny_mean;
+        std::printf("P279 D9 render delta: %.1f us (%.2fx of the round trip)\n",
+                    render_us, tiny_mean > 0 ? mean_us / tiny_mean : 0.0);
+        CHECK(tiny_mean > 0.0);
+        // The document is ~1.8 KB of counters; if building it cost more than
+        // the round trip itself that would be worth pooling. It does not.
+        CHECK(render_us < tiny_mean);
+
+        api.Stop();
+        std::string stop_err;
+        CHECK(dp.Stop(stop_err));
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+    }
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
@@ -12592,6 +12686,7 @@ int main(int argc, char** argv) {
     TestP82WorkerDeletesTheTombstonedRule();
     TestP82CrossProcessDeleteNotResurrected();
     TestP278EmbeddedGzipNegotiation();
+    TestP279StatusRenderCost();
     TestP279SlowClientsCannotStarveTheServer();
     TestP279ConfigSaveMergesConcurrentBinding();
     TestP279MergeRuleDocumentsScales();
