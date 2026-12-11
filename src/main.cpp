@@ -895,7 +895,16 @@ namespace {
                 error = L"config apply refused (shutting down)";
                 return false;
             }
-            const Config previous = *config;
+            // P279: read the arrival snapshot under the mutex the apply hook
+            // and the binding hook write through. `previous` is the rollback
+            // document restored below, so taking it unlocked let a concurrent
+            // binding POST land in the snapshot: the rollback then wrote back a
+            // binding the DELETE route had already committed.
+            Config previous;
+            {
+                std::lock_guard<std::mutex> lock(*config_mutex);
+                previous = *config;
+            }
             const bool was_running = dataplane.IsRunning();
             const bool was_web_running = web_running;
             const bool prev_web_enabled = web_enabled_live->load();
@@ -1142,7 +1151,11 @@ namespace {
             [] { return vgww::ui::tray::IsAutostartEnabled(); },
             // P148 P2-2: binding routes keep *config in step with the store
             // so an apply rollback cannot resurrect a deleted binding.
-            on_binding_changed);
+            on_binding_changed,
+            // P279: the same mutex on_binding_changed and the live apply use.
+            // Without it the Web GET /api/config walked the binding vectors
+            // while a binding POST rebuilt them on another worker.
+            config_mutex);
 
         // HttpServer is OPT-IN (--web / --web-only; S4.4 switched the default off).
         // It binds the configured web.bind (default 127.0.0.1) - never every

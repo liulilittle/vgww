@@ -9905,6 +9905,179 @@ static void TestP278EmbeddedGzipNegotiation() {
     api.Stop();
 }
 
+    // P279: the Web API reads the entry point's authoritative Config, which is
+    // NOT immutable. A live apply swaps the whole object, and the DHCP binding
+    // hook rebuilds config.dhcp / config.ipv6.dhcpv6.static_bindings, both under
+    // the entry point's config_mutex. HTTP handlers run on the server's
+    // connection workers (http_server.cpp kConnectionWorkers == 2), so an
+    // unlocked GET walked those vectors while another worker replaced them -
+    // the vector buffer is reallocated, so that is a use-after-free, not a torn
+    // read.
+    //
+    // The red observation is deterministic: take the production mutex, then
+    // issue the request. A handler that takes the lock cannot finish until we
+    // release it; an unlocked handler answers straight through.
+    void TestP279WebConfigReadsAreLocked() {
+        using namespace vgww::core;
+        const std::string path = ScratchFile("p279-web-config-lock.json");
+        const std::string rules = path + ".rules.json";
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+        std::remove(rules.c_str());
+
+        Config cfg;
+        cfg.adapter = "WebP279NIC";
+        cfg.mode = Mode::kMain;
+        cfg.web.enabled = true;
+        cfg.web.bind = "127.0.0.1";
+        cfg.web.token = "p279tok";
+        bool ok = false;
+        cfg.gateway.ipv4 = ParseIpv4("192.168.77.1", ok);
+        cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+        MacAddress mac{};
+        ParseMac("30:fc:68:88:b4:b0", mac);
+        cfg.gateway.mac = mac;
+        for (int i = 0; i < 64; ++i) {
+            StaticBinding v4;
+            v4.mac[0] = 0x02;
+            v4.mac[5] = static_cast<uint8_t>(i + 1);
+            // Inside 192.168.77.0/24, the fixture gateway subnet. Built
+            // through ParseIpv4 because the stored form keeps the first octet
+            // in the LOW byte (inet_addr convention).
+            bool ip_ok = false;
+            v4.ip = ParseIpv4("192.168.77." + std::to_string(i + 10), ip_ok);
+            CHECK(ip_ok);
+            cfg.dhcp.static_bindings.push_back(v4);
+        }
+        // A pool inside 192.168.77.0/24 keeps ValidateConfig happy if the
+        // service is ever switched on by a later edit of this fixture.
+        bool pool_ok = false;
+        cfg.dhcp.pool_start = ParseIpv4("192.168.77.100", pool_ok);
+        cfg.dhcp.pool_end = ParseIpv4("192.168.77.200", pool_ok);
+        CHECK(pool_ok);
+        cfg.ipv6.enabled = true;
+        cfg.ipv6.prefix_len = 64;
+        cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x77, 0x77, 0, 0, 0, 0,
+                               0, 0, 0, 0, 0, 0, 0, 0};
+        cfg.ipv6.dhcpv6.enabled = true;
+        for (int i = 0; i < 64; ++i) {
+            Dhcp6StaticBinding b;
+            b.duid.assign(10, 0);
+            b.duid[0] = 0x00;
+            b.duid[1] = 0x03;
+            b.duid[9] = static_cast<uint8_t>(i + 1);
+            // Inside ula_prefix FD00:7777::/64, otherwise ValidateConfig
+            // refuses the document and SaveToFile fails.
+            b.ip[0] = 0xFD;
+            b.ip[2] = 0x77;
+            b.ip[3] = 0x77;
+            b.ip[15] = static_cast<uint8_t>(i + 1);
+            cfg.ipv6.dhcpv6.static_bindings.push_back(b);
+        }
+        std::string err;
+        CHECK(cfg.SaveToFile(path, err));
+
+        vgww::runtime::Dataplane dp(cfg, ScratchFile("p279.leases"));
+        dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+
+        // P279: null here reproduces the defect (the pre-fix wiring); the
+        // assertions below must hold only for the real mutex.
+        auto config_mutex = std::make_shared<std::mutex>();
+
+        HttpServer api;
+        vgww::web::RegisterApi(api, dp, cfg, path, "p279tok", {}, {}, {}, {}, {},
+                               {}, {}, {}, {}, config_mutex);
+        const uint16_t kPort = UniquePort();
+        std::string start_err;
+        CHECK(api.Start("127.0.0.1", kPort, start_err));
+
+        // (1) GET /api/config serializes the binding vectors.
+        {
+            std::atomic<int> status{-1};
+            std::atomic<bool> returned{false};
+            std::string body;
+            std::unique_lock<std::mutex> hold(*config_mutex);
+            std::thread getter([&] {
+                body.clear();
+                status.store(HttpGetWithin("/api/config", kPort, body, 5000));
+                returned.store(true);
+            });
+            ::Sleep(400);
+            const bool done_while_locked = returned.load();
+            hold.unlock();
+            getter.join();
+            std::printf("P279 config_get_done_while_locked=%d status=%d\n",
+                        done_while_locked ? 1 : 0, status.load());
+            CHECK(!done_while_locked);
+            CHECK(status.load() == 200);
+            CHECK(body.find("\"mode\"") != std::string::npos);
+            CHECK(body.find("\"static_bindings\"") != std::string::npos);
+        }
+
+        // (2) GET /api/status reads config.gateway / config.ipv6.enabled /
+        // config.bridge.
+        {
+            std::atomic<int> status{-1};
+            std::atomic<bool> returned{false};
+            std::string body;
+            std::unique_lock<std::mutex> hold(*config_mutex);
+            std::thread getter([&] {
+                body.clear();
+                status.store(HttpGetWithin("/api/status", kPort, body, 5000));
+                returned.store(true);
+            });
+            ::Sleep(400);
+            const bool done_while_locked = returned.load();
+            hold.unlock();
+            getter.join();
+            std::printf("P279 status_get_done_while_locked=%d status=%d\n",
+                        done_while_locked ? 1 : 0, status.load());
+            CHECK(!done_while_locked);
+            CHECK(status.load() == 200);
+        }
+
+        // (3) POST /api/config snapshots the native-only preferences (token,
+        // ui_language, ui_scale, theme) under the same mutex.
+        {
+            std::atomic<int> status{-1};
+            std::atomic<bool> returned{false};
+            // Build a legal full-replacement document the way the page does:
+            // POST merges only the native-only keys a GET body omits, so a bare
+            // {} is an invalid config and never reaches the mutex.
+            std::string valid;
+            CHECK(HttpGetWithin("/api/config", kPort, valid, 5000) == 200);
+            std::string body;
+            std::unique_lock<std::mutex> hold(*config_mutex);
+            std::thread poster([&] {
+                body.clear();
+                status.store(HttpRequestWithin(
+                    kPort,
+                    "POST /api/config HTTP/1.1\r\nHost: t\r\nX-Auth-Token: p279tok\r\n"
+                    "Content-Length: " + std::to_string(valid.size()) +
+                    "\r\nConnection: close\r\n\r\n" + valid,
+                    body, 5000));
+                returned.store(true);
+                });
+            ::Sleep(400);
+            const bool done_while_locked = returned.load();
+            hold.unlock();
+            poster.join();
+            std::printf("P279 config_post_done_while_locked=%d status=%d\n",
+                        done_while_locked ? 1 : 0, status.load());
+            CHECK(!done_while_locked);
+            CHECK(status.load() == 200);
+        }
+
+        api.Stop();
+        std::string stop_err;
+        CHECK(dp.Stop(stop_err));
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+        std::remove(rules.c_str());
+    }
+
+
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
@@ -12202,6 +12375,7 @@ int main(int argc, char** argv) {
     TestP82WorkerDeletesTheTombstonedRule();
     TestP82CrossProcessDeleteNotResurrected();
     TestP278EmbeddedGzipNegotiation();
+    TestP279WebConfigReadsAreLocked();
 
     if (0 == g_failures) {
         std::puts("test_web: ALL PASS");

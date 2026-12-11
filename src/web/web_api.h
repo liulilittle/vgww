@@ -552,6 +552,15 @@ namespace vgww {
         /// binding and writes it back to disk.
         using BindingChangedHook =
             std::function<void(const std::string& mac, bool added)>;
+        /// P279: the authoritative Config this API reads is NOT immutable. The
+        /// entry point swaps the whole object on a live apply (main.cpp applies
+        /// under config_mutex) and mirrors DHCP binding changes into it under
+        /// the same mutex. HTTP handlers run on kConnectionWorkers threads, so
+        /// a GET that walked config.dhcp.static_bindings while the binding hook
+        /// rebuilt that vector read freed memory. Every handler that reads the
+        /// Config must hold the mutex the entry point actually uses; pass null
+        /// only from harnesses whose config is genuinely immutable.
+        using ConfigMutex = std::shared_ptr<std::mutex>;
         void RegisterApi(HttpServer& server, runtime::Dataplane& dataplane,
                          const core::Config& config,
                          const std::string& config_path,
@@ -564,7 +573,8 @@ namespace vgww {
                          std::shared_ptr<ConfigApplyStatus> apply_status = {},
                          ConsoleDroppedProvider console_dropped = {},
                          AutostartGetter autostart_getter = {},
-                         BindingChangedHook binding_changed = {});
+                         BindingChangedHook binding_changed = {},
+                         ConfigMutex config_mutex = {});
 
         /// batch37s: live-token variant used by the entry point so a settings
         /// save can rotate/clear the credential and restart the listener
@@ -582,7 +592,8 @@ namespace vgww {
                          std::shared_ptr<ConfigApplyStatus> apply_status = {},
                          ConsoleDroppedProvider console_dropped = {},
                          AutostartGetter autostart_getter = {},
-                         BindingChangedHook binding_changed = {});
+                         BindingChangedHook binding_changed = {},
+                         ConfigMutex config_mutex = {});
 
         /// Extracts a string field from a flat JSON body. Handles the common
         /// escapes (\" \\ \n); returns false when the key is missing.

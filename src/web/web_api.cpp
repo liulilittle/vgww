@@ -2265,6 +2265,30 @@ namespace vgww {
             return rate_limit_snapshot_;
         }
 
+        /// P279: RAII holder for the entry point's Config mutex.
+        ///
+        /// The route handlers outlive RegisterApiLive (the server keeps them
+        /// for the listener's lifetime), so they must capture the shared_ptr
+        /// by value and take the lock inside the call. A null pointer means
+        /// the harness owns an immutable config (the unit tests), which is the
+        /// legacy single-threaded assumption.
+        ///
+        /// Why every Config reader needs this: the entry point swaps the whole
+        /// Config object on a live apply and rebuilds config.dhcp /
+        /// ipv6.dhcpv6.static_bindings from the runtime store, both under this
+        /// mutex (main.cpp apply_config_live and on_binding_changed). HTTP
+        /// handlers run on the server's connection workers, so an unlocked GET
+        /// walked a vector while another worker replaced it.
+        struct ConfigLock final {
+            explicit ConfigLock(const std::shared_ptr<std::mutex>& mutex)
+                : owner(mutex) {
+                if (owner != nullptr) lock = std::unique_lock<std::mutex>(*owner);
+            }
+
+            std::shared_ptr<std::mutex> owner;
+            std::unique_lock<std::mutex> lock;
+        };
+
         void RegisterApiLive(HttpServer& server,
                      runtime::Dataplane& dataplane,
                      const core::Config& config,
@@ -2278,7 +2302,8 @@ namespace vgww {
                      std::shared_ptr<ConfigApplyStatus> apply_status,
                      ConsoleDroppedProvider console_dropped,
                      AutostartGetter autostart_getter,
-                     BindingChangedHook binding_changed) {
+                     BindingChangedHook binding_changed,
+                     ConfigMutex config_mutex) {
             // Persist rules next to the config so port-maps/bans/rate-limits
             // survive process restarts.
             {
@@ -2431,7 +2456,9 @@ namespace vgww {
                              return Response::Json("{\"ok\":true}");
                          });
             server.Route("GET", "/api/status",
-                         [&dataplane, &config, &server](const Request&) {
+                         [&dataplane, &config, &server,
+                          config_mutex](const Request&) {
+                             const ConfigLock config_lock(config_mutex);
                              const auto& stats = dataplane.GetStats();
                              const auto portmap = dataplane.GetPortmapStats();
                              const auto binding = dataplane.GetAdapterBinding();
@@ -3082,7 +3109,11 @@ namespace vgww {
                          });
 
             server.Route(
-                "GET", "/api/config", [&config](const Request&) {
+                "GET", "/api/config", [&config, config_mutex](const Request&) {
+                    // P279: see ConfigLock. This handler serializes the whole
+                    // document, including the binding vectors the entry point
+                    // rebuilds under the same mutex.
+                    const ConfigLock config_lock(config_mutex);
                     // THE GET SCHEMA MUST MIRROR WHAT POST ACCEPTS: the UI
                     // reads this object, tweaks fields, and POSTs the whole
                     // thing back - POST is a full replacement. Any section
@@ -4078,11 +4109,29 @@ namespace vgww {
                          });
 
             server.Route("POST", "/api/config",
-                         [config_path, &config, config_applier, apply_status, audit](
+                         [config_path, &config, config_applier, apply_status, audit,
+                          config_mutex](
                              const Request& request) {
                              // Validate the submitted JSON is a loadable
                              // config before touching the file on disk.
                              std::string error;
+                            // P279: the merge below preserves running values
+                            // the Web form does not own. Snapshot them under
+                            // the entry point's mutex instead of reading the
+                            // live object from an HTTP worker; the lock is
+                            // released before any disk I/O (D13: no I/O under
+                            // a lock).
+                            std::string running_token;
+                            std::string running_language;
+                            std::string running_scale;
+                            std::string running_theme;
+                            {
+                                const ConfigLock config_lock(config_mutex);
+                                running_token = config.web.token;
+                                running_language = config.ui_language;
+                                running_scale = config.ui_scale;
+                                running_theme = config.theme;
+                            }
                             // The durable write (unique temp, checked device
                             // flush, validate, atomic replace) is shared with
                             // the UI writer and the rule store: one place,
@@ -4107,9 +4156,9 @@ namespace vgww {
                                                   .get<std::string>()
                                                   .empty();
                                           if (!has_token &&
-                                              !config.web.token.empty()) {
+                                              !running_token.empty()) {
                                               j["web"]["token"] =
-                                                  config.web.token;
+                                                  running_token;
                                               body = j.dump();
                                           }
                                       }
@@ -4121,11 +4170,11 @@ namespace vgww {
                                       // GET schema exposes but the Web form
                                       // does not own).
                                       if (!j.contains("ui_language")) {
-                                          j["ui_language"] = config.ui_language;
+                                          j["ui_language"] = running_language;
                                           body = j.dump();
                                       }
                                       if (!j.contains("ui_scale")) {
-                                          j["ui_scale"] = config.ui_scale;
+                                          j["ui_scale"] = running_scale;
                                           body = j.dump();
                                       }
                                       // batch22 A1: the native appearance is a
@@ -4133,7 +4182,7 @@ namespace vgww {
                                       // its own theme); preserve it when the Web
                                       // form omits it.
                                       if (!j.contains("theme")) {
-                                          j["theme"] = config.theme;
+                                          j["theme"] = running_theme;
                                           body = j.dump();
                                       }
                                  } catch (const std::exception&) {
@@ -4448,7 +4497,8 @@ namespace vgww {
                          std::shared_ptr<ConfigApplyStatus> apply_status,
                          ConsoleDroppedProvider console_dropped,
                          AutostartGetter autostart_getter,
-                         BindingChangedHook binding_changed) {
+                         BindingChangedHook binding_changed,
+                         ConfigMutex config_mutex) {
             // Fixed-token compatibility overload: freeze the same effective
             // credential and configured bit the old implementation used.
             auto state = std::make_shared<AuthTokenState>();
@@ -4464,8 +4514,8 @@ namespace vgww {
                             std::move(apply_status),
                             std::move(console_dropped),
                             std::move(autostart_getter),
-                            std::move(binding_changed));
+                            std::move(binding_changed),
+                            std::move(config_mutex));
         }
-
     }  // namespace web
 }  // namespace vgww
