@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (159 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '159/159 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (160 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '160/160 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (159 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '159/159 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (160 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '160/160 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6666,6 +6666,39 @@ cases.push(['P285: the tab title follows the active page, in both directions', a
   eq(sandbox.document.title, 'VGWW \u00b7 ' + vm.runInContext('t("set.title")', context),
      "a second navigation must update the title again");
 }]);
+cases.push(['P286: an unsaved settings draft warns before the tab is closed', async () => {
+  // The badge already told the operator "unsaved changes", but closing or
+  // reloading the tab discarded them without a word: there was no
+  // beforeunload handler at all. The browser can only ask on the user's
+  // behalf if the page registers one, and it must fire only while the form is
+  // actually dirty - a permanent listener trains the user to dismiss it.
+  const beforeUnload = windowListeners["beforeunload"] || [];
+  eq(beforeUnload.length, 1, "exactly one beforeunload listener must be registered");
+
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  sandbox.loadSettings(true);
+  for (let i = 0; i < 4; i++) await flush();
+  eq(sandbox.syncDirty(), false, "a freshly loaded form is clean");
+  eq(beforeUnload[0]({}), undefined,
+     "a CLEAN form must not warn (returning a string would show the browser dialog)");
+
+  // Dirty it: the handler must now return a string to trigger the prompt.
+  nodeFor("#set-workers").value = "5";
+  eq(sandbox.syncDirty(), true, "the edit really made the form dirty");
+  ok(typeof beforeUnload[0]({}) === "string",
+     "a DIRTY form must ask the browser to confirm, got: " + JSON.stringify(beforeUnload[0]({})));
+
+  // Saving clears it again, so the warning does not outlive the draft.
+  configPostReply = { ok: true };
+  await sandbox.saveSettings();
+  for (let i = 0; i < 4; i++) await flush();
+  eq(sandbox.syncDirty(), false, "the save cleared the draft");
+  eq(beforeUnload[0]({}), undefined,
+     "after saving, the warning must be gone");
+  configPostReply = { ok: true };
+  configPayload = null;
+  clearToasts();
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8390,7 +8423,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 159;
+const MIN_CASES = 160;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

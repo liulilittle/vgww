@@ -6886,6 +6886,20 @@ function readSettingsDirtyState() {
   return out;
 }
 
+// P286: the browser only offers its "leave site?" confirmation when a
+// beforeunload handler returns a non-empty string. Registering ONE handler that
+// answers from the live dirty state keeps the prompt honest: clean form, no
+// prompt; real draft, prompt. Registering it unconditionally is not the same
+// thing - the handler itself must return undefined when nothing is at risk.
+window.addEventListener("beforeunload", e => {
+  if (!syncDirty()) return undefined;
+  // Both forms are set: older engines read the string return, modern ones read
+  // returnValue. Neither is an error on the engine that ignores it.
+  const message = t("set.dirty");
+  if (e) e.returnValue = message;
+  return message;
+});
+
 function syncDirty() {
   const badge = document.getElementById("set-dirty");
   if (!badge) return false;
