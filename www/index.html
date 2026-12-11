@@ -31,6 +31,7 @@
      chrome - the <select> popup, scrollbars, checkboxes and the caret are all
      UA-drawn and cannot be reached from author CSS. */
   color-scheme:dark;
+  accent-color:var(--accent);
   font-size:15px;
 }
 /* Light theme: same layout and the same #3FB6D9 teal-blue accent family,
@@ -45,6 +46,7 @@
   --card-highlight:rgba(15,111,150,.25);--row-hover:var(--panel2);
   --ease:cubic-bezier(.2,.7,.3,1);
   color-scheme:light;
+  accent-color:var(--accent);
 }
 .field-label{font-size:.85rem}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -53,6 +55,7 @@
    "unsaved changes" badge (and every hidden section) stayed visible. State
    the rule ourselves, with !important so no later component rule can win. */
 [hidden]{display:none!important}
+::selection{background:var(--accent);color:var(--on-accent)}
 body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;display:flex;min-height:100vh}
 aside{width:230px;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
 [dir="rtl"] aside{border-right:none;border-left:1px solid var(--line)}
@@ -109,6 +112,7 @@ input::placeholder{color:var(--muted)}
 .lang-filter{font-size:.8rem;padding:6px 8px}
 .langrow select{width:100%;font-size:.82rem;padding:6px 8px}
 .tablewrap{overflow-x:auto}
+.tablewrap,.cl-out{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 /* batch153: `.cl-out` had no rule at all, so the console page was a bare <pre>:
    no panel, no padding, and - the part that actually hurt - no max-height, so
    2000 buffered lines stretched the page instead of scrolling inside the box.
