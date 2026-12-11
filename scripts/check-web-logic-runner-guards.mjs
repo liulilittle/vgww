@@ -280,7 +280,7 @@ function matrixFixtureContext(state, matrixSlice) {
   };
 }
 
-const green = { code: 0, output: 'OK web_logic (160 console flow case(s)' };
+const green = { code: 0, output: 'OK web_logic (161 console flow case(s)' };
 const red = { code: 1, output: 'FAIL web_logic: baseline fixture failure' };
 
 async function main() {
@@ -330,7 +330,7 @@ async function main() {
     const wrongCode = await runWorkerCase({ ...fixture, code: 0, output: '  - fixture target case: x' });
     guard('b4: code 0 with target failure is not KILLED', wrongCode.result.failures.includes('guard-fixture') &&
       !wrongCode.logs.some((line) => line.startsWith('OK MUTATION guard-fixture')));
-    const noFailureLine = await runWorkerCase({ ...fixture, code: 1, output: 'OK web_logic (160 console flow case(s)' });
+    const noFailureLine = await runWorkerCase({ ...fixture, code: 1, output: 'OK web_logic (161 console flow case(s)' });
     guard('b4: code 1 without failure line is not KILLED', noFailureLine.result.failures.includes('guard-fixture') &&
       !noFailureLine.logs.some((line) => line.startsWith('OK MUTATION guard-fixture')));
     const unordered = await runWorkerCase({
@@ -487,8 +487,8 @@ async function main() {
     const expectedRemove = result.events.mkdtemp.length === 1 && result.events.mkdir.length === 2 &&
       result.events.write.length === 2 && result.events.remove.length === 1 &&
       result.events.remove[0][1]?.recursive === true && result.events.remove[0][1]?.force === true;
-    const pristineSeen = result.logs.some((line) => line.includes('BASELINE pristine 160/160 GREEN'));
-    const restoredSeen = result.logs.some((line) => line.includes('BASELINE restored 160/160 GREEN'));
+    const pristineSeen = result.logs.some((line) => line.includes('BASELINE pristine 161/161 GREEN'));
+    const restoredSeen = result.logs.some((line) => line.includes('BASELINE restored 161/161 GREEN'));
     const restoredFailSeen = result.logs.some((line) => line.includes('BASELINE restored FAIL'));
     guard(`b1: matrix ${name} state`, result.exitCode === expectedExit &&
       pristineSeen === expectPristine && restoredSeen === expectRestored &&
@@ -591,10 +591,10 @@ async function main() {
   guard('freeze: 9 mutation ids and expectedFailures counts preserved', actualFreeze,
     `ids=${JSON.stringify(frozenIds)} counts=${JSON.stringify(frozenCounts)}`);
   const casesPushCount = (runnerSource.match(/cases\.push\(/g) || []).length;
-  guard('freeze: 160 cases and MIN_CASES preserved', casesPushCount === 160 && /const MIN_CASES = 160;/.test(runnerSource),
-    `cases.push=${casesPushCount}; MIN_CASES=${/const MIN_CASES = 160;/.test(runnerSource)}`);
+  guard('freeze: 161 cases and MIN_CASES preserved', casesPushCount === 161 && /const MIN_CASES = 161;/.test(runnerSource),
+    `cases.push=${casesPushCount}; MIN_CASES=${/const MIN_CASES = 161;/.test(runnerSource)}`);
   guard('freeze: baseline text and matrix success meaning preserved',
-    (runnerSource.match(/OK web_logic \(160 console flow case\(s/g) || []).length === 2 &&
+    (runnerSource.match(/OK web_logic \(161 console flow case\(s/g) || []).length === 2 &&
       runnerSource.includes('P278 isolated mutation matrix'),
     'baseline-before/after strings or matrix success marker changed');
 

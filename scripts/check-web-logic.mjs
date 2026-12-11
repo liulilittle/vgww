@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (160 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '160/160 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (161 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '161/161 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (160 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '160/160 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (161 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '161/161 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6699,6 +6699,37 @@ cases.push(['P286: an unsaved settings draft warns before the tab is closed', as
   configPayload = null;
   clearToasts();
 }]);
+cases.push(['P287: returning to the tab refreshes immediately, not after a full poll period', async () => {
+  // The polls skip while hidden (good), but nothing woke them when the tab
+  // came back: the operator switched to the console and saw stale numbers for
+  // up to 2 s (dashboard) or 3 s (live pages) before the next tick. There was
+  // no visibilitychange handler at all.
+  const onVisible = windowListeners["visibilitychange"] || [];
+  eq(onVisible.length, 1, "exactly one visibilitychange listener must be registered");
+
+  const statusCount = () => requests.filter((r) => r.path === "/api/status").length;
+  nodeFor("#page-dashboard").hidden = false;
+
+  // Coming back to a VISIBLE dashboard page must refresh at once.
+  sandbox.document.hidden = false;
+  const beforeVisible = statusCount();
+  onVisible[0]();
+  for (let i = 0; i < 8; i++) await flush();
+  ok(statusCount() > beforeVisible,
+     "returning to the tab must refresh the dashboard without waiting for the poll");
+
+  // A hidden document must NOT refresh (that is the poll-skip contract).
+  sandbox.document.hidden = true;
+  try {
+    const beforeHidden = statusCount();
+    onVisible[0]();
+    for (let i = 0; i < 8; i++) await flush();
+    eq(statusCount(), beforeHidden,
+       "a visibility change while still hidden must not fetch");
+  } finally {
+    sandbox.document.hidden = false;
+  }
+}]);
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8423,7 +8454,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 160;
+const MIN_CASES = 161;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

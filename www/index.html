@@ -7775,13 +7775,16 @@ activate(location.hash || "#dashboard");
 // while the previous refresh is still running is therefore dropped (the next
 // one repaints soon enough); the flag clears even when the refresh bails out.
 let dashboardLoading = false;
-setInterval(() => {
-  if (document.hidden) return;
-  if (dashboardLoading) return;
-  if (document.querySelector("#page-dashboard").hidden) return;
+/// One dashboard tick. Shared by the 2 s timer and the visibility handler so
+/// both honour the same "hidden / in flight / wrong page" guards.
+function tickDashboard() {
+  if (document.hidden) return Promise.resolve();
+  if (dashboardLoading) return Promise.resolve();
+  if (document.querySelector("#page-dashboard").hidden) return Promise.resolve();
   dashboardLoading = true;
-  refreshStatus().finally(() => { dashboardLoading = false; });
-}, 2000);
+  return refreshStatus().finally(() => { dashboardLoading = false; });
+}
+setInterval(tickDashboard, 2000);
 
 // batch43 (parity with the native 200 ms snapshot): the read-only monitoring
 // views (bridge, leases, console, about) track live state while visible. The
@@ -7789,18 +7792,29 @@ setInterval(() => {
 // ratelimit, settings) refresh on activation and after CRUD only - a
 // background reload must never clobber an in-progress draft.
 let livePagesLoading = false;
-setInterval(() => {
-  if (document.hidden) return;
-  if (livePagesLoading) return;
+/// One live-page tick, shared by the 3 s timer and the visibility handler.
+function tickLivePage() {
+  if (document.hidden) return Promise.resolve();
+  if (livePagesLoading) return Promise.resolve();
   const active = document.querySelector("#nav a.active");
-  if (!active) return;
+  if (!active) return Promise.resolve();
   const page = (active.getAttribute("href") || "").slice(1);
-  if (page !== "bridge" && page !== "leases" && page !== "console" && page !== "about") return;
+  if (page !== "bridge" && page !== "leases" && page !== "console" && page !== "about") return Promise.resolve();
   const el = document.querySelector("#page-" + page);
-  if (!el || el.hidden) return;
+  if (!el || el.hidden) return Promise.resolve();
   livePagesLoading = true;
-  load(page).finally(() => { livePagesLoading = false; });
-}, 3000);
+  return load(page).finally(() => { livePagesLoading = false; });
+}
+setInterval(tickLivePage, 3000);
+
+// P287: coming back to the tab must not cost a full poll period. Re-run the
+// same two ticks; their own guards decide which one applies to the visible page,
+// so a mutable page (settings with a draft) is still left alone.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  tickDashboard();
+  tickLivePage();
+});
 </script>
 </body>
 </html>
