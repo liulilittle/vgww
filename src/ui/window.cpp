@@ -1018,6 +1018,24 @@ namespace vgww {
         }
 
         void VgwwWindow::RequestLayout() {
+            // P280: re-arm the on-demand clock BEFORE either early return. A
+            // re-shown page may hold the ONLY animated element, and the clock
+            // self-stopped while that page was hidden (correct: a hidden
+            // subtree must not keep 33 ms frames burning). The re-show is
+            // host.visible = true followed by RequestLayout(), and visibility
+            // is not a layout epoch - so the coalesce below returns without
+            // doing any work, and a probe placed after it never runs, leaving
+            // the animation frozen until unrelated input wakes it.
+            //
+            // AnyActiveAnimation is the read-only twin of the frame walk and
+            // prunes hidden subtrees the same way, so this cannot start a clock
+            // for an invisible animator. It also only runs when the clock is
+            // already stopped, so a layout during a running animation costs
+            // nothing.
+            if (!animation_active_ && root_ != nullptr &&
+                AnyActiveAnimation(root_)) {
+                RequestAnimationFrame();
+            }
             // M1 (batch2, plan C) H1: bump BEFORE the early return so a
             // headless / pre-SetRoot structural change still invalidates the
             // overlay-node cache.

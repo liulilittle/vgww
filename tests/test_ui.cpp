@@ -11541,6 +11541,44 @@ static void TestM8HiddenAnimationPruned() {
     CHECK(hidden_ptr->advance_calls == 0);
 }
 
+// P280 red anchor: hiding the only animated element stops the on-demand clock
+// (correct - a hidden subtree must not keep 33 ms frames burning). The defect
+// is the OTHER end: re-showing it must restart the clock, or the animation
+// resumes frozen at whatever value it had. The router re-shows a page by
+// setting host.visible = true and then calling RequestLayout(), so that is
+// the seam under test - not SetRoot, which already re-probes.
+static void TestP280ReshowRestartsAnimationClock() {
+    using namespace vgww::ui;
+    VgwwWindow window;
+    window.SetHeadlessClientSizeForTest(200.0f, 200.0f);
+    auto root = std::make_unique<FixedBox>(100.0f, 100.0f);
+    auto box = std::make_unique<AnimatingBox>(1000000);
+    AnimatingBox* anim = box.get();
+    root->Add(std::move(box));
+    window.SetRoot(root.get());
+
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active() == true);
+
+    // Hide the only animator: this frame reports no activity and the clock
+    // self-stops. This half is deliberate behaviour (B3), not the defect.
+    anim->visible = false;
+    window.OnAnimationTimerForTest(0.016f);
+    CHECK(window.animation_active() == false);
+    const int calls_while_hidden = anim->advance_calls;
+    CHECK(calls_while_hidden == 0);
+
+    // The router's re-show: visible = true, then RequestLayout(). The clock
+    // MUST be running again, otherwise the animation never advances.
+    anim->visible = true;
+    window.RequestLayout();
+    CHECK(window.animation_active() == true);
+
+    // And the next frame really advances it.
+    window.OnAnimationTimerForTest(0.016f);
+    CHECK(anim->advance_calls == calls_while_hidden + 1);
+}
+
 // batch55 red anchor: the animation walk's per-edge liveness check must not
 // re-walk the whole tree. Pre-fix, CollectAnimationActivity calls
 // ElementInTree(root_, child) once per tree EDGE and each call is a full DFS
@@ -40610,6 +40648,7 @@ int main() {
     TestB57MacByteOrderMatchesFormattedOrder();
     TestB57DashboardTieBreakOrder();
     TestM8HiddenAnimationPruned();
+    TestP280ReshowRestartsAnimationClock();
     TestAnimationTimerStopOnQuiescent(); TestAnimationHookOrder();
     TestAnimationTimerDtClamp();
     TestBadgePillSize(); TestTableColumnSpacing(); TestTableColumnResize();
