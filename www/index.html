@@ -7591,6 +7591,7 @@ function load(page) {
 // batch39 (user: an operator clicking a submit button twice must not fire two
 // requests): while a submit is in flight its button is disabled and marked
 // busy; a re-entry click is dropped. Applies to every POST/apply entry point.
+const BUSY_CLASS = "busy";
 function noDup(fn, btnId) {
   return async function (...args) {
     const btn = document.getElementById(btnId);
@@ -7598,6 +7599,10 @@ function noDup(fn, btnId) {
     if (btn) {
       btn.dataset.busy = "1";
       btn.disabled = true;
+      // P279: `button.busy{cursor:progress}` had no writer, so a request in
+      // flight showed the same not-allowed cursor as a permanent disable. The
+      // class tells "working" apart from "cannot be pressed right now".
+      btn.classList.add(BUSY_CLASS);
     }
     try {
       return await fn.apply(this, args);
@@ -7605,6 +7610,7 @@ function noDup(fn, btnId) {
       if (btn) {
         btn.dataset.busy = "0";
         btn.disabled = false;
+        btn.classList.remove(BUSY_CLASS);
       }
     }
   };

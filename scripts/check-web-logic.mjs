@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (154 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '154/154 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (155 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '155/155 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (154 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '154/154 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (155 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '155/155 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -4440,6 +4440,45 @@ cases.push(['P279: a11y landmarks and focusable console exist', async () => {
      'mobile media query (the old rule lived only inside it)');
 }]);
 
+// P279: the busy CURSOR rule had no writer - a submit in flight showed the
+// same not-allowed cursor as a permanent disable. noDup must put the class on
+// while the request runs and take it off after.
+cases.push(['P279: a submit button shows the busy class while in flight', async () => {
+  const btn = nodeFor('#pm-add');
+  const origFetch = sandbox.fetch;
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  sandbox.fetch = async (path) => {
+    if (String(path) === '/api/portmap') {
+      await gate;
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+  nodeFor('#pm-wan').value = '8080';
+  nodeFor('#pm-lanip').value = '192.168.0.50';
+  nodeFor('#pm-lanport').value = '90';
+  btn.dataset.busy = '0';
+  btn.disabled = false;
+  try {
+    const pending = sandbox.addMapping();
+    await Promise.resolve();
+    await Promise.resolve();
+    eq(btn.dataset.busy, '1', 'the button must be marked busy while in flight');
+    ok(btn.classList.contains('busy'),
+       'the busy CLASS must be set (the cursor rule keys off it), classes=' +
+       JSON.stringify(Array.from(btn.classList)));
+    ok(btn.disabled, 'the button must be disabled while in flight');
+    release();
+    await pending;
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  eq(btn.dataset.busy, '0', 'the busy flag must clear when the request settles');
+  ok(!btn.classList.contains('busy'),
+     'the busy class must be removed when the request settles');
+  ok(!btn.disabled, 'the button must be re-enabled when the request settles');
+}]);
+
 cases.push(['saving a token survives a storage layer that throws', async () => {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
   vm.runInContext('warned401 = false;', context);
@@ -8245,7 +8284,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 154;
+const MIN_CASES = 155;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
