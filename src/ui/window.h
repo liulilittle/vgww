@@ -132,9 +132,11 @@ namespace vgww {
             /// Stores the pointer without dereferencing it.
             void Set(Element* element) noexcept { element_ = element; }
             Element* get() const noexcept { return element_; }
-            /// Drops the stored pointer when it is no longer inside `root`.
-            /// Returns true when a live target is kept (false: cleared or
-            /// never set).
+            /// Drops the stored pointer when it is no longer inside `root`
+            /// OR no longer visible (P283: a hidden page host keeps its page
+            /// mounted, so "inside root" alone outlives "on screen").
+            /// Returns true when a live, visible target is kept (false:
+            /// cleared or never set).
             bool Validate(const Element* root) noexcept;
 
         private:

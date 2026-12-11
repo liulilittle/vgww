@@ -1031,6 +1031,21 @@ namespace vgww {
                 stale->OnFocus(false);
                 InvalidateElement(stale);
             }
+            // P283: the same sweep for hover. HoverTarget::Validate now
+            // rejects an invisible target, but it only runs from
+            // DispatchHoverMove - and a page switch produces no mouse move, so
+            // the cached target was never re-checked and the outgoing page kept
+            // its highlight. Run the same check here and reset the element's
+            // hover state so the highlight is repainted away, not merely
+            // un-cached.
+            if (hover_.Validate(root_)) {
+                if (!OverlayVisibleChain(hover_.get())) {
+                    Element* stale = hover_.get();
+                    hover_.Set(nullptr);
+                    stale->OnMouseMove(Point{-1.0e6f, -1.0e6f});
+                    InvalidateElement(stale);
+                }
+            }
             // P280: re-arm the on-demand clock BEFORE either early return. A
             // re-shown page may hold the ONLY animated element, and the clock
             // self-stopped while that page was hidden (correct: a hidden
@@ -3432,6 +3447,18 @@ namespace vgww {
             }
             if (!ElementInTree(root, element_)) {
                 element_ = nullptr;  // stale (subtree destroyed): drop by value
+                return false;
+            }
+            // P283: "still in the tree" is not "still on screen".
+            // Router::Navigate keeps the outgoing page mounted and only hides
+            // its host, so a hovered control on the page just left stayed the
+            // cached target; its OnMouseMove(-1e6) reset runs only from
+            // ClearHover (window leave / destroy) or the next real move, so
+            // coming back to that page painted a stale hover highlight until
+            // the pointer happened to move again. Same predicate the focus
+            // sweep and RouteKey use: self + every ancestor.
+            if (!OverlayVisibleChain(element_)) {
+                element_ = nullptr;
                 return false;
             }
             return true;

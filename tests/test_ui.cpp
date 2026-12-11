@@ -11611,6 +11611,46 @@ public:
     FixedBox* box = nullptr;
 };
 
+// P283 hover twin: HoverTarget::Validate only asks "is this pointer still in
+// the tree" (window.h:135-138), not "is it still visible". Router::Navigate
+// keeps the outgoing page mounted and merely hides its host, so a hovered
+// control on the page you just left stays the cached hover target. Its
+// OnMouseMove(-1e6) reset only runs from ClearHover (window leave / destroy)
+// or the next real mouse move, so returning to that page paints a stale hover
+// highlight until the pointer happens to move again.
+static void TestP283HoverDoesNotSurvivePageSwitch() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    StackPanel mount(Orientation::Vertical);
+    Router router(mount);
+    auto a_owned = std::make_unique<BoxPage>("a");
+    auto b_owned = std::make_unique<BoxPage>("b");
+    BoxPage* a_page = a_owned.get();
+    CHECK(router.Register(std::move(a_owned)));
+    CHECK(router.Register(std::move(b_owned)));
+
+    VgwwWindow window;
+    window.SetHeadlessClientSizeForTest(400.0f, 400.0f);
+    window.SetRoot(&mount);
+    router.on_changed = [&window] { window.RequestLayout(); };
+
+    router.Navigate("a");
+    CHECK(a_page->box != nullptr);
+    CHECK(a_page->box->bounds().w > 0.0f);  // laid out, so a hit test can land
+    // Hover the control's real centre. A fixed point would silently hit
+    // nothing and make the assertion below pass without a hover at all.
+    const Rect rb = a_page->box->bounds();
+    const Point centre{rb.x + rb.w * 0.5f, rb.y + rb.h * 0.5f};
+    Element* hovered = window.HoverMoveForTest(centre);
+    CHECK(hovered == a_page->box);   // the hover really landed
+
+    // Navigate away: the host is hidden, so nothing inside it can be hovered.
+    router.Navigate("b");
+    CHECK(!router.host_for("a")->visible);
+    CHECK(window.HoveredForTest() == nullptr);
+}
+
 // P282 native twin: switching pages hides the outgoing host. A control inside
 // it keeps `visible == true` (only its ANCESTOR host is hidden), so nothing
 // clears the focus - FocusedForTest() still hands back that element and the
@@ -40731,6 +40771,7 @@ int main() {
     TestM8HiddenAnimationPruned();
     TestP280ReshowRestartsAnimationClock();
     TestP282FocusLeavesAHiddenPage();
+    TestP283HoverDoesNotSurvivePageSwitch();
     TestAnimationTimerStopOnQuiescent(); TestAnimationHookOrder();
     TestAnimationTimerDtClamp();
     TestBadgePillSize(); TestTableColumnSpacing(); TestTableColumnResize();
