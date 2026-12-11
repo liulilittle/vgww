@@ -200,7 +200,12 @@ namespace vgww {
             void AcceptLoop(asio::io_context* ctx);
             void StartAccept();
             void WorkerLoop();
-            void HandleConnection(asio::ip::tcp::socket socket);
+            /// P279 D3: accepted_at lets the handler bound the WHOLE request
+            /// (queue wait included) instead of starting a fresh budget when
+            /// the worker finally dequeues it.
+            void HandleConnection(
+                asio::ip::tcp::socket socket,
+                std::chrono::steady_clock::time_point accepted_at);
             bool ReadRequest(asio::ip::tcp::socket& socket, Request& out,
                              std::string& error,
                              std::chrono::steady_clock::time_point deadline);
@@ -233,7 +238,17 @@ namespace vgww {
             std::vector<std::thread> workers_;
             std::mutex conn_mutex_;
             std::condition_variable conn_cv_;
-            std::deque<asio::ip::tcp::socket> conn_queue_;
+            /// P279 D3: a queued connection carries its accept time, so the
+            /// worker can clamp the whole request to a budget that starts at
+            /// ACCEPT. Without it a socket could wait in the queue for an
+            /// unbounded time and only then start its own kIoTimeoutMs clock:
+            /// two half-open requests pinned both workers and every legitimate
+            /// request behind them waited without limit.
+            struct QueuedConnection final {
+                asio::ip::tcp::socket socket;
+                std::chrono::steady_clock::time_point accepted_at;
+            };
+            std::deque<QueuedConnection> conn_queue_;
             std::atomic<bool> running_{false};
             std::atomic<uint64_t> handler_errors_{0};
             std::atomic<uint64_t> escaped_errors_{0};

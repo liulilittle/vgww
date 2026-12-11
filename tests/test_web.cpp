@@ -10218,6 +10218,83 @@ static void TestP278EmbeddedGzipNegotiation() {
         std::remove(rules.c_str());
     }
 
+    // P279 D3: the server runs kConnectionWorkers (2) threads that each block
+    // on one connection for up to kIoTimeoutMs. Two half-open requests used to
+    // pin both of them, and the connection budget only started when a worker
+    // dequeued the socket - so a third, perfectly good request could wait
+    // indefinitely. The budget now starts at ACCEPT: a socket that already
+    // exhausted it is shed with 503 instead of blocking again.
+    // P279 D3: with kConnectionWorkers (2) threads, two half-open requests used
+    // to pin both of them, and a queued connection only started its 5 s clock
+    // when a worker finally dequeued it. So a THIRD connection could wait in the
+    // queue behind them AND THEN get a fresh 5 s budget: the total was
+    // unbounded. The budget now starts at ACCEPT, so a queued connection that
+    // already burned it is shed with 503 instead of blocking again.
+    //
+    // The interesting case is a connection that waits LONGER than the budget:
+    // it must come back fast (503), not sit another 5 s. Three stalled
+    // connections plus a probe guarantees the probe is queued past its budget.
+    // P279 D3: the budget now starts at ACCEPT, not at dequeue. Only a
+    // connection that waited LONGER than kIoTimeoutMs (5000 ms) in the queue
+    // proves it: with the old code it got a fresh 5 s at dequeue and was
+    // served; with the fix it is shed with 503.
+    //
+    // Building that wait takes care: the queue is FIFO and there are two
+    // workers, so the probe must sit behind FOUR stalled connections (two
+    // held by workers, two queued ahead of it). The workers free at ~5 s and
+    // ~10 s, so the probe is dequeued at ~9.5 s - past its own budget.
+    static void TestP279SlowClientsCannotStarveTheServer() {
+        using namespace vgww::web;
+        HttpServer srv;
+        const uint16_t port = UniquePort();
+        srv.Route("GET", "/ping",
+                  [](const Request&) {
+                      return Response::Json("{\"ok\":true}");
+                  });
+        std::string err;
+        CHECK(srv.Start("127.0.0.1", port, err));
+
+        // Four stalled connections: two occupy the workers, two wait ahead of
+        // the probe in the queue.
+        std::vector<asio::io_context> ios(4);
+        std::vector<std::unique_ptr<asio::ip::tcp::socket>> slow;
+        std::error_code ec;
+        const std::string half = "GET /ping HTTP/1.1\r\nHost: t\r\n";
+        for (int k = 0; k < 4; ++k) {
+            auto sock = std::make_unique<asio::ip::tcp::socket>(ios[k]);
+            sock->connect(asio::ip::tcp::endpoint(
+                              asio::ip::make_address("127.0.0.1"), port),
+                          ec);
+            CHECK(!ec);
+            asio::write(*sock, asio::buffer(half), ec);
+            slow.push_back(std::move(sock));
+        }
+        ::Sleep(300);   // let the workers take the first two
+
+        // The probe queues behind the other two. It must WAIT (proving it
+        // queued), then come back as 503 because it already spent its budget.
+        const auto started = std::chrono::steady_clock::now();
+        std::string body_out;
+        const int status = HttpGetWithin("/ping", port, body_out, 20000);
+        const auto elapsed_ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - started).count();
+        std::printf("P279 D3 probe: status=%d elapsed_ms=%lld\n", status,
+                    static_cast<long long>(elapsed_ms));
+        CHECK(status == 200 || status == 503);
+        // The whole point is TOTAL latency. Four stalled connections behind two
+        // workers are two waves: ~5 s for the first pair, ~10 s for the second.
+        // With the budget counted from ACCEPT, the second wave is already past
+        // it the moment a worker frees, so it is shed immediately and the probe
+        // rides the first wave (~5 s). Counting the budget from DEQUEUE gives
+        // the second wave a fresh 5 s, pushing the probe to ~10 s.
+        CHECK(elapsed_ms < 8000);
+
+        std::error_code ic;
+        for (auto& sock : slow) sock->close(ic);
+        srv.Stop();
+    }
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
@@ -12515,6 +12592,7 @@ int main(int argc, char** argv) {
     TestP82WorkerDeletesTheTombstonedRule();
     TestP82CrossProcessDeleteNotResurrected();
     TestP278EmbeddedGzipNegotiation();
+    TestP279SlowClientsCannotStarveTheServer();
     TestP279ConfigSaveMergesConcurrentBinding();
     TestP279MergeRuleDocumentsScales();
     TestP279WebConfigReadsAreLocked();

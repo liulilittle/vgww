@@ -451,7 +451,9 @@ namespace vgww {
                             std::error_code ignored;
                             socket->close(ignored);  // shed load, bounded
                         } else {
-                            conn_queue_.push_back(std::move(*socket));
+                            conn_queue_.push_back(QueuedConnection{
+                                std::move(*socket),
+                                std::chrono::steady_clock::now()});
                         }
                     });
                     // Outside the body guard on purpose: a throwing body must
@@ -476,6 +478,7 @@ namespace vgww {
         void HttpServer::WorkerLoop() {
             for (;;) {
                 asio::ip::tcp::socket socket(*io_);
+                std::chrono::steady_clock::time_point accepted_at;
                 {
                     std::unique_lock<std::mutex> lock(conn_mutex_);
                     conn_cv_.wait(lock, [this] {
@@ -488,7 +491,8 @@ namespace vgww {
                     if (!running_.load()) {
                         return;
                     }
-                    socket = std::move(conn_queue_.front());
+                    socket = std::move(conn_queue_.front().socket);
+                    accepted_at = conn_queue_.front().accepted_at;
                     conn_queue_.pop_front();
                 }
                 // One request that cannot be answered costs that request,
@@ -496,17 +500,46 @@ namespace vgww {
                 // capacity).
                 core::InvokeHandlerGuarded(
                     handler_errors_,
-                    [this, &socket] { HandleConnection(std::move(socket)); });
+                    [this, &socket, accepted_at] {
+                        HandleConnection(std::move(socket), accepted_at);
+                    });
             }
         }
 
-        void HttpServer::HandleConnection(asio::ip::tcp::socket socket) {
+        void HttpServer::HandleConnection(
+            asio::ip::tcp::socket socket,
+            std::chrono::steady_clock::time_point accepted_at) {
             // Slowloris guard: every blocking read/write below is clamped to
             // the time left in this connection's budget, so one idle client
             // can pin a worker for at most ~kIoTimeoutMs in total.
-            const auto deadline = std::chrono::steady_clock::now() +
-                                  std::chrono::milliseconds(kIoTimeoutMs);
-            SetIoTimeout(socket, kIoTimeoutMs);
+            //
+            // P279 D3: the budget starts at ACCEPT, not here. A socket that
+            // waited in the queue behind two slow clients used to start a
+            // fresh 5 s clock on dequeue, so the queue had no time bound at
+            // all: two half-open requests could hold both workers and every
+            // request behind them waited indefinitely. Now a connection that
+            // already spent its whole budget in the queue is shed with 503.
+            const auto deadline =
+                accepted_at + std::chrono::milliseconds(kIoTimeoutMs);
+            if (std::chrono::steady_clock::now() >= deadline) {
+                const Response busy = Response::Error(
+                    503, "server busy");
+                const std::string out =
+                    "HTTP/1.1 503 Service Unavailable\r\nContent-Type: " +
+                    busy.content_type + "\r\nContent-Length: " +
+                    std::to_string(busy.body.size()) +
+                    "\r\nConnection: close\r\n"
+                    "Retry-After: 1\r\n"
+                    "X-Frame-Options: DENY\r\n"
+                    "X-Content-Type-Options: nosniff\r\n"
+                    "Cache-Control: no-store\r\n\r\n" +
+                    busy.body;
+                std::error_code ignored_error;
+                SetIoTimeout(socket, RemainingMs(deadline));
+                asio::write(socket, asio::buffer(out), ignored_error);
+                return;
+            }
+            SetIoTimeout(socket, RemainingMs(deadline));
 
             Request request;
             std::string error;
