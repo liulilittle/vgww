@@ -232,9 +232,48 @@ target_link_libraries(vgww PRIVATE vgww_core vgww_ui xtcp_static advapi32)
 # RCDATA resource so the WebUI ships inside vgww.exe (no www/ folder next to
 # the binary). http_server serves the embedded copy first and only falls back
 # to the filesystem www/ in dev runs.
+#
+# P278: the page is ~2.3 MB because it carries 184 language dictionaries, so a
+# plain transfer is ~5x larger than necessary. Compress it at BUILD time with
+# the Node toolchain the gates already require (scripts/gen-webui-gz.mjs writes
+# a reproducible gzip) and embed that as a second RCDATA. The server then picks
+# the gzip body for clients that advertise Accept-Encoding: gzip. Runtime links
+# no compression library: the bytes are precomputed here.
+set(VGWW_WEBUI_GZ ${CMAKE_CURRENT_BINARY_DIR}/vgww_webui_html.gz)
+find_program(VGWW_NODE_EXECUTABLE_FOR_GZ NAMES node)
+if(NOT VGWW_NODE_EXECUTABLE_FOR_GZ)
+    message(WARNING
+        "node not found: skipping the gzip WebUI resource; clients get the "
+        "uncompressed page (correct, just larger)")
+    set(VGWW_WEBUI_HAS_GZ FALSE)
+else()
+    add_custom_command(
+        OUTPUT ${VGWW_WEBUI_GZ}
+        COMMAND ${VGWW_NODE_EXECUTABLE_FOR_GZ}
+                ${CMAKE_CURRENT_SOURCE_DIR}/scripts/gen-webui-gz.mjs
+                ${CMAKE_CURRENT_SOURCE_DIR}/www/index.html
+                ${VGWW_WEBUI_GZ}
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/www/index.html
+                ${CMAKE_CURRENT_SOURCE_DIR}/scripts/gen-webui-gz.mjs
+        COMMENT "Pre-compressing the embedded WebUI for gzip delivery")
+    set(VGWW_WEBUI_HAS_GZ TRUE)
+endif()
+
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/vgww_webui.rc
     "24001 RCDATA \"${CMAKE_CURRENT_SOURCE_DIR}/www/index.html\"\n")
+if(VGWW_WEBUI_HAS_GZ)
+    file(APPEND ${CMAKE_CURRENT_BINARY_DIR}/vgww_webui.rc
+        "24003 RCDATA \"${VGWW_WEBUI_GZ}\"\n")
+    # The .rc references the gzip bytes, so the gzip must exist before the
+    # resource compiler reads it. Mark it GENERATED and pin the object
+    # dependency so a clean build orders them correctly.
+    set_source_files_properties(${VGWW_WEBUI_GZ} PROPERTIES GENERATED TRUE)
+endif()
 target_sources(vgww PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/vgww_webui.rc)
+if(VGWW_WEBUI_HAS_GZ)
+    set_property(SOURCE ${CMAKE_CURRENT_BINARY_DIR}/vgww_webui.rc
+        APPEND PROPERTY OBJECT_DEPENDS ${VGWW_WEBUI_GZ})
+endif()
 
 # Batch19 R4-P0: embed the generated M1 native language resource (compact
 # UTF-8; catalog + per-language blocks). The file is produced by

@@ -93,6 +93,13 @@ namespace vgww {
             std::string content_type = "application/json";
             std::vector<std::pair<std::string, std::string>> extra_headers;
             std::string body;
+            /// P278: optional pre-compressed form of `body`. When non-empty and
+            /// the request advertises `Accept-Encoding: gzip`, the connection
+            /// writer sends these bytes instead of `body` and adds
+            /// `Content-Encoding: gzip` plus `Vary: Accept-Encoding`. The bytes
+            /// are produced at build time (scripts/gen-webui-gz.mjs), so no
+            /// compression library is linked into the server.
+            std::string gzip_body;
 
             static Response Json(const std::string& json, int status = 200);
             static Response Text(const std::string& text, int status = 200);
@@ -135,10 +142,13 @@ namespace vgww {
 
             /// Serves an in-memory asset (the embedded WebUI) for GET/HEAD
             /// requests. Checked BEFORE the static root, so a single-file
-            /// distribution works with no www/ folder on disk.
+            /// distribution works with no www/ folder on disk. `gzip_body` is
+            /// optional: when non-empty, a client that advertises
+            /// `Accept-Encoding: gzip` receives those pre-compressed bytes.
             void ServeEmbedded(const std::string& path,
                                const std::string& body,
-                               const std::string& content_type);
+                               const std::string& content_type,
+                               const std::string& gzip_body = std::string());
 
             /// Binds and starts the acceptor thread. Returns false on bind
             /// failure with `error` set.
@@ -212,7 +222,13 @@ namespace vgww {
             std::unique_ptr<asio::ip::tcp::acceptor> acceptor_;
             std::error_code ignored_error_;  ///< write-error sink (best effort)
             std::map<std::pair<std::string, std::string>, Handler> routes_;
-            std::map<std::string, std::pair<std::string, std::string>> embedded_;
+            /// path -> {content_type, body, gzip_body(P278, may be empty)}
+            struct EmbeddedAsset final {
+                std::string content_type;
+                std::string body;
+                std::string gzip_body;
+            };
+            std::map<std::string, EmbeddedAsset> embedded_;
             std::string static_root_;
             std::thread accept_thread_;
             std::vector<std::thread> workers_;

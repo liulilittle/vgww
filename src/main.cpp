@@ -718,6 +718,11 @@ namespace {
             // expand to a narrow MAKEINTRESOURCE - use the wide form.
             HRSRC res = ::FindResourceW(nullptr, MAKEINTRESOURCEW(24001),
                                         MAKEINTRESOURCEW(10) /* RT_RCDATA */);
+            // 24003 = the same page pre-compressed at build time
+            // (scripts/gen-webui-gz.mjs). Optional: a build without node has
+            // no such resource and clients get the uncompressed page.
+            HRSRC res_gz = ::FindResourceW(nullptr, MAKEINTRESOURCEW(24003),
+                                           MAKEINTRESOURCEW(10) /* RT_RCDATA */);
             if (nullptr != res) {
                 const HGLOBAL hg = ::LoadResource(nullptr, res);
                 const void* data = (nullptr != hg) ? ::LockResource(hg) : nullptr;
@@ -725,8 +730,21 @@ namespace {
                     (nullptr != hg) ? ::SizeofResource(nullptr, res) : 0;
                 if (nullptr != data && size > 0) {
                     std::string html(static_cast<const char*>(data), size);
+                    std::string html_gz;
+                    if (nullptr != res_gz) {
+                        const HGLOBAL hgz = ::LoadResource(nullptr, res_gz);
+                        const void* gz_data =
+                            (nullptr != hgz) ? ::LockResource(hgz) : nullptr;
+                        const DWORD gz_size = (nullptr != hgz)
+                                                  ? ::SizeofResource(nullptr, res_gz)
+                                                  : 0;
+                        if (nullptr != gz_data && gz_size > 0) {
+                            html_gz.assign(static_cast<const char*>(gz_data),
+                                           gz_size);
+                        }
+                    }
                     http.ServeEmbedded("/index.html", html,
-                                       "text/html; charset=utf-8");
+                                       "text/html; charset=utf-8", html_gz);
                 }
             }
         }

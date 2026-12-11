@@ -22,6 +22,45 @@ namespace vgww {
             /// Per-connection total deadline and single-IO socket timeout.
             inline constexpr DWORD kIoTimeoutMs = 5000;
 
+            /// P278: true when the request's Accept-Encoding lists gzip with a
+            /// non-zero q-value. The comparison is deliberately conservative:
+            /// an absent header, `identity`, or `gzip;q=0` all mean "no gzip",
+            /// so the caller falls back to the uncompressed body rather than
+            /// sending bytes the client cannot decode.
+            inline bool ClientAcceptsGzip(const Request& request) {
+                const auto it = request.headers.find("accept-encoding");
+                if (it == request.headers.end()) {
+                    return false;
+                }
+                const std::string& value = it->second;
+                size_t at = 0;
+                while (at < value.size()) {
+                    size_t comma = value.find(',', at);
+                    if (std::string::npos == comma) {
+                        comma = value.size();
+                    }
+                    std::string token = value.substr(at, comma - at);
+                    at = comma + 1;
+                    // trim surrounding whitespace
+                    size_t b = token.find_first_not_of(" \t");
+                    size_t e = token.find_last_not_of(" \t");
+                    if (std::string::npos == b) {
+                        continue;
+                    }
+                    token = token.substr(b, e - b + 1);
+                    if (0 == token.compare(0, 4, "gzip")) {
+                        // `gzip;q=0` (or q=0.000) explicitly disables it.
+                        const size_t q = token.find(";q=");
+                        if (std::string::npos == q) {
+                            return true;
+                        }
+                        const std::string weight = token.substr(q + 3);
+                        return !(0 == weight.compare(0, 1, "0"));
+                    }
+                }
+                return false;
+            }
+
             /// Milliseconds left until `deadline`, clamped to >= 1 so a
             /// blocking socket call always receives a usable timeout.
             inline int64_t RemainingMs(
@@ -174,8 +213,13 @@ namespace vgww {
 
         void HttpServer::ServeEmbedded(const std::string& path,
                                        const std::string& body,
-                                       const std::string& content_type) {
-            embedded_[path] = {body, content_type};
+                                       const std::string& content_type,
+                                       const std::string& gzip_body) {
+            EmbeddedAsset asset;
+            asset.content_type = content_type;
+            asset.body = body;
+            asset.gzip_body = gzip_body;
+            embedded_[path] = std::move(asset);
         }
 
         bool HttpServer::Start(const std::string& address, uint16_t port,
@@ -426,12 +470,27 @@ namespace vgww {
             // entity itself. One flag, applied at the single response choke
             // point below (routes / embedded asset / static file / errors).
             const bool head_request = "HEAD" == request.method;
+            // P278: when the response carries a build-time pre-compressed copy
+            // and the client advertises gzip, send that instead of the raw
+            // body. Content-Length must describe the bytes actually written.
+            const bool accept_gzip =
+                !response.gzip_body.empty() && ClientAcceptsGzip(request);
+            const std::string& send_body =
+                accept_gzip ? response.gzip_body : response.body;
             std::ostringstream out;
             out << "HTTP/1.1 " << response.status << ' '
                 << StatusText(response.status) << "\r\n"
                 << "Content-Type: " << response.content_type << "\r\n"
-                << "Content-Length: " << response.body.size() << "\r\n"
+                << "Content-Length: " << send_body.size() << "\r\n"
                 << "Connection: close\r\n";
+            if (accept_gzip) {
+                out << "Content-Encoding: gzip\r\n";
+            }
+            // Vary whenever the body has an alternate encoding, so a cache
+            // never replays one form to a client that asked for the other.
+            if (!response.gzip_body.empty()) {
+                out << "Vary: Accept-Encoding\r\n";
+            }
             // Hardening defaults for a LAN-facing admin surface (single
             // choke point, written before extra_headers so a handler can
             // still override): never frame the UI (clickjacking), never
@@ -454,7 +513,7 @@ namespace vgww {
             }
             out << "\r\n";
             if (!head_request) {
-                out << response.body;
+                out << send_body;
             }
             SetIoTimeout(socket, RemainingMs(deadline));
             asio::write(socket, asio::buffer(out.str()), ignored_error_);
@@ -837,8 +896,11 @@ namespace vgww {
                 if (embedded_.end() != eit) {
                     Response response;
                     response.status = 200;
-                    response.content_type = eit->second.second;
-                    response.body = eit->second.first;
+                    response.content_type = eit->second.content_type;
+                    response.body = eit->second.body;
+                    // P278: a pre-compressed copy lets the writer answer gzip
+                    // clients without linking a compression library.
+                    response.gzip_body = eit->second.gzip_body;
                     return response;
                 }
             }
