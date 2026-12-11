@@ -803,7 +803,9 @@ namespace vgww {
 
             /// batch100: the last Stop() finished teardown but could not write
             /// a lease document, so the mappings it held are gone for good.
-            bool stop_persist_failed_ = false;
+            /// P279: written on the Stop thread and read from Web/UI threads -
+            /// a plain bool has no cross-thread visibility (data race).
+            std::atomic<bool> stop_persist_failed_{false};
 
             /// H2: sticky flag - a stop timed out and a thread may still run
             /// inside driver/stack code. Start() must refuse afterwards
@@ -1547,7 +1549,13 @@ namespace vgww {
                         std::lock_guard<std::mutex> lock(bridge_queue_mutex_);
                         bridge_control_queue_.clear();
                     }
-                    bridge_table_.Clear();
+                    // P279: the forwarding path and GetBridgeMacCount() read
+                    // this table under bridge_table_mutex_; mutating it here
+                    // without the lock raced them.
+                    {
+                        std::lock_guard<std::mutex> lock(bridge_table_mutex_);
+                        bridge_table_.Clear();
+                    }
                     bridge_forwarded_.store(0);
                     bridge_dropped_.store(0);
                     MarkBridgeStopped();
@@ -1731,7 +1739,7 @@ namespace vgww {
                 // P147 P2-1: update only when this stop actually attempted a
                 // persist, so a later no-op stop cannot clear the verdict.
                 if (had_persist_attempt) {
-                    stop_persist_failed_ = lease_persist_failed;
+                    stop_persist_failed_.store(lease_persist_failed);
                 }
 
                 if (nullptr != adapter && nullptr != client) {
@@ -1930,6 +1938,8 @@ namespace vgww {
                     return false;
                 }
                 try {
+                    // P279: same lock as the readers (see the Clear above).
+                    std::lock_guard<std::mutex> lock(bridge_table_mutex_);
                     bridge_table_.Reset(bridge_cfg_.mac_table_size);
                 } catch (const std::exception& ex) {
                     error = std::string("bridge: table alloc failed: ") +
@@ -5435,7 +5445,8 @@ namespace vgww {
         }
 
         bool Dataplane::StopPersistFailed() const noexcept {
-            return impl_ && impl_->stop_persist_failed_;
+            return impl_ &&
+                   impl_->stop_persist_failed_.load(std::memory_order_relaxed);
         }
 
         size_t Dataplane::Dhcp6BindingCount() const noexcept {
