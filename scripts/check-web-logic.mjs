@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (155 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '155/155 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (156 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '156/156 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (155 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '155/155 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (156 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '156/156 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -948,7 +948,7 @@ const sandbox = {
   // synchronously either: toast() uses a 2600 ms timer to expire an entry, and
   // running it inline removes every toast before the caller can look at it.
   // Queue the callback with its delay instead, and let a test drain the queue
-  // (drainTimers) or advance a chosen amount of virtual time (advanceTimers).
+  // (drainTimers).
   setTimeout: (fn, ms) => recordTimer(fn, ms),
   clearTimeout: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
   setInterval: (fn, ms) => recordInterval(fn, ms),
@@ -6560,6 +6560,32 @@ cases.push(['the binding-cap refusal is a translated token', async () => {
 // P146 W11: the fifteen defects the two-auditor review settled on
 // (docs/audit/P146_定案清单.md). Each case names its decision id (D1..D15).
 // ===========================================================================
+// P279: a merged toast must live a FULL TOAST_MS from the merge, not from the
+// first occurrence. The defect: toast() did only `count++` on a merge and kept
+// the ORIGINAL expiry timer, so repeating a message shortly before its deadline
+// made the "<text> x2" entry vanish immediately - the repeat looked dropped
+// while the queue had in fact recorded it.
+cases.push(['P279: a merged toast restarts its expiry instead of inheriting the first one', async () => {
+  clearToasts();
+  timers.length = 0;
+  sandbox.toast('same failure', 'error');
+  eq(toastTexts(), ['same failure'], 'the first message must be on screen');
+  eq(timers.length, 1, 'one on-screen message must own exactly one expiry timer');
+  const firstId = timers[0].id;
+  const firstMs = timers[0].ms;
+
+  sandbox.toast('same failure', 'error');
+  eq(toastTexts(), ['same failure x2'], 'the repeat must merge into the existing entry');
+  eq(timers.length, 1, 'the merge must leave exactly ONE pending expiry, not two');
+  ok(timers[0].id !== firstId,
+     'the surviving expiry must be the one scheduled by the merge, not the first entry\'s');
+  eq(timers[0].ms, firstMs, 'the restarted expiry must use the same TOAST_MS window');
+
+  // Drain: the merged entry expires once, exactly at its new deadline.
+  eq(drainTimers(), 1, 'exactly one expiry callback is queued');
+  eq(toastTexts(), [], 'the merged entry must be gone after its restarted expiry');
+}]);
+
 function clearToasts() {
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }
@@ -8284,7 +8310,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 155;
+const MIN_CASES = 156;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
