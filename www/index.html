@@ -6608,7 +6608,32 @@ function copyConsole() {
 // ---- about (batch22 B5: identity rows from /api/system) ----
 async function loadAbout() {
   const stillCurrent = beginRender("about");
-  const sys = await api("/api/system");
+  let sys;
+  try {
+    sys = await api("/api/system");
+  } catch (e) {
+    if (!stillCurrent()) return;
+    // P307: this loader had no catch, so a rejected read aborted at the await
+    // and left all five rows holding the previous poll's values - the page
+    // re-polls every 3 s, so nothing corrected it until the endpoint recovered.
+    // Same rule the rest of this file already follows (loadPortMap / loadBans
+    // clear their status line in `catch`; loadConsole marks its body).
+    //
+    // The rows are cleared by the SAME `set()` the success path uses, with
+    // undefined, so there is one writer and one blank representation. The
+    // version row is deliberately NOT cleared: it is identity (the build the
+    // page was served from), not a reading, and a failed status call cannot
+    // make it wrong.
+    const setBlank = (id) => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== "—") el.textContent = "—";
+    };
+    setBlank("ab-memory");
+    setBlank("ab-config");
+    setBlank("ab-uptime");
+    setBlank("ab-driver");
+    return;
+  }
   if (!stillCurrent()) return;
   // P279: these rows repaint every 3 s, and assigning textContent replaces the
   // text node - it collapses an operator's selection and forces layout even
@@ -6639,7 +6664,26 @@ async function loadAbout() {
 // ---- bridge (batch22 B3: read-only projection of status.bridge) ----
 async function loadBridge() {
   const stillCurrent = beginRender("bridge");
-  const st = await api("/api/status");
+  let st;
+  try {
+    st = await api("/api/status");
+  } catch (e) {
+    if (!stillCurrent()) return;
+    // P307: no catch of its own, so a rejected read aborted at the await and
+    // left all ten rows plus the hint showing the previous poll's snapshot -
+    // and this page re-polls every 3 s, so the stale snapshot outlived the
+    // outage. Blank every row it owns; there is no per-row fallback text, and a
+    // blank row is the honest "unknown" this page's own P221/P234 notes ask
+    // for ("an absent key stays blank, never NaN").
+    const ids = ["br-state", "br-error", "br-enabled", "br-up", "br-down",
+                 "br-tablesize", "br-maccount", "br-dropped", "br-macev",
+                 "br-neighborrej", "br-hint"];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== "") el.textContent = "";
+    }
+    return;
+  }
   if (!stillCurrent()) return;
   const b = (st && st.bridge) || {};
   // P279: same guard as loadAbout - the Bridge page polls every 3 s and must

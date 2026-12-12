@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (170 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '170/170 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (171 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '171/171 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (170 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '170/170 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (171 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '171/171 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -9116,6 +9116,101 @@ cases.push(['P306: a failed console read must not leave the log claiming to be c
   }
 }]);
 
+// P307: loadBridge and loadAbout are the last two loaders with no catch of
+// their own. Both read a single endpoint and write every cell of a whole page
+// (Bridge: 10 rows + the hint; About: 5 rows), so a rejected read leaves the
+// entire page stating the previous poll's values as if they were current - and
+// both pages re-poll every 3 s, so nothing corrects it until the endpoint
+// recovers. loadConsole (P306), loadPortMap and loadBans already clear or mark
+// their cells on failure; this is the same rule applied to the remaining two.
+//
+// A row that only ever shows a fact has no fallback text of its own, so the
+// page states the read failed once, in the row that carries the page's verdict
+// (br-state / ab-version is identity and is left alone: a version string does
+// not become wrong because the status read failed).
+cases.push(['P307: a failed bridge or about read must not leave the page claiming to be current', async () => {
+  // ---- Bridge ----
+  statusPayload.bridge = { enabled: true, upstream: 'eth0', downstream: 'eth1',
+                           mac_count: 3, state: 'running', dropped_frames: 0,
+                           mac_evictions: 0, table_size: 4096,
+                           neighbor_rejections: 0 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-state').textContent, 'running',
+     'setup: a healthy read must paint the state row');
+
+  rawErrorPaths.set('/api/status', { status: 502, body: 'upstream down' });
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadBridge();
+  } finally {
+    rawErrorPaths.delete('/api/status');
+  }
+  eq(nodeFor('#br-state').textContent, '',
+     'a failed status read must clear the bridge state row: it is not known any ' +
+     'more, and this page re-polls every 3 s. Got: ' +
+     JSON.stringify(nodeFor('#br-state').textContent));
+  eq(nodeFor('#br-up').textContent, '',
+     'the upstream row is equally unknown after a failed read, got: ' +
+     JSON.stringify(nodeFor('#br-up').textContent));
+  eq(nodeFor('#br-maccount').textContent, '',
+     'the live MAC count is unknown after a failed read, got: ' +
+     JSON.stringify(nodeFor('#br-maccount').textContent));
+  eq(nodeFor('#br-hint').textContent, '',
+     'the hint line is unknown after a failed read, got: ' +
+     JSON.stringify(nodeFor('#br-hint').textContent));
+
+  // A recovered read must paint real values again (the failure state must not
+  // be sticky).
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadBridge();
+  eq(nodeFor('#br-state').textContent, 'running',
+     'a recovered read must repaint the state row');
+
+  // ---- About ----
+  systemPayload.version = '9.9.9';
+  systemPayload.config_path = 'C:/x/vgww.json';
+  systemPayload.uptime_s = 42;
+  systemPayload.driver = 'running';
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadAbout();
+  eq(nodeFor('#ab-config').textContent, 'C:/x/vgww.json',
+     'setup: a healthy read must paint the config path row');
+
+  rawErrorPaths.set('/api/system', { status: 502, body: 'upstream down' });
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadAbout();
+  } finally {
+    rawErrorPaths.delete('/api/system');
+  }
+  // The About page's own blank representation is the em dash U+2014 - set()
+  // maps a null/"" value to it on the success path, so "unknown" must look the
+  // same however it was reached (one page, one blank).
+  const DASH = "\u2014";
+  eq(nodeFor('#ab-config').textContent, DASH,
+     'a failed system read must blank the config path row: it is not known any ' +
+     'more. Got: ' + JSON.stringify(nodeFor('#ab-config').textContent));
+  eq(nodeFor('#ab-uptime').textContent, DASH,
+     'the uptime row is equally unknown after a failed read, got: ' +
+     JSON.stringify(nodeFor('#ab-uptime').textContent));
+  eq(nodeFor('#ab-driver').textContent, DASH,
+     'the driver row is equally unknown after a failed read, got: ' +
+     JSON.stringify(nodeFor('#ab-driver').textContent));
+  // Identity is NOT cleared: the build version does not become wrong because a
+  // status read failed, and blanking it would be its own lie.
+  eq(nodeFor('#ab-version').textContent, '9.9.9',
+     'the build version is identity, not a status reading - a failed read must ' +
+     'not blank it');
+
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadAbout();
+  eq(nodeFor('#ab-config').textContent, 'C:/x/vgww.json',
+     'a recovered read must repaint the config path row');
+
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 // P146 D7: the boot chain runs loadAutostart() fire-and-forget. Let its
 // microtasks land, then snapshot what boot asked for - a function that exists
 // but is never called at boot is exactly the defect this pins.
@@ -9135,7 +9230,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 170;
+const MIN_CASES = 171;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
