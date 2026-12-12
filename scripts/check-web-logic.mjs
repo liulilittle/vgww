@@ -698,6 +698,11 @@ function nodeFor(selector) {
 // later reaches by id - otherwise a value written through getElementById()
 // would be invisible to readSettingsDirtyState().
 const lists = new Map();
+// P296: what document.execCommand('copy') answers, and whether it was called.
+// Default true so the ordinary "clipboard API missing" path is the one the
+// existing cases exercise; a case flips it to prove both branches.
+let execCommandCalls = [];
+let execCommandResult = true;
 function registerList(selector, ids) {
   lists.set(selector, ids.map((id) => {
     const el = nodeFor(`#${id}`);
@@ -732,6 +737,16 @@ const document = {
   getElementById(id) { return nodeFor(`#${id}`); },
   querySelector(selector) { return nodeFor(selector); },
   querySelectorAll(selector) { return lists.get(selector) || []; },
+  // P296: the fallback copy path. `navigator.clipboard` only exists in a
+  // SECURE context, and this app is served over plain HTTP when the listener is
+  // bound off loopback - so the console's Copy button had no working
+  // implementation there. The pre-clipboard API (execCommand) is the only one
+  // left in that situation, and the stub must model it or the fallback cannot
+  // be observed. The result is scriptable so a case can prove both branches.
+  execCommand(command) {
+    execCommandCalls.push(String(command));
+    return execCommandResult;
+  },
   // batch206: the real createElement() throws InvalidCharacterError for a
   // name that is not a valid HTML tag (a caller that passes a DOM nodeName
   // such as "#text" was silently accepted here, so the browser crash this
@@ -4651,13 +4666,47 @@ cases.push(['Copy confirms on success and reports a rejected promise', async () 
   ok(texts.some(x => x.indexOf(vm.runInContext('t("cl.copied")', context)) === 0),
      'a synchronous clipboard reports success once the text is handed over, got: ' + JSON.stringify(texts));
 
-  // No clipboard API at all.
+  // No clipboard API at all. P296 changed what this means: the legacy
+  // execCommand path is tried first, and the failure is reported only when BOTH
+  // are unavailable. execCommandResult=false is that "both unavailable" state -
+  // asserting failure with execCommand still succeeding would demand the very
+  // defect P296 removes.
   vm.runInContext('toasts.length = 0; renderToasts();', context);
+  execCommandResult = false;
   sandbox.navigator = { language: 'en' };
   try { sandbox.copyConsole(); } finally { sandbox.navigator = realNav; }
   texts = nodeFor('#toast').children.map(c => c.textContent);
   ok(texts.some(x => x.indexOf(vm.runInContext('t("cl.copyfail")', context)) === 0),
-     'a browser without the clipboard API must report failure, got: ' + JSON.stringify(texts));
+     'with neither the clipboard API nor a working fallback the copy must ' +
+     'report failure, got: ' + JSON.stringify(texts));
+
+  // P296: "no clipboard API" is the NORMAL case for this app, not an edge: the
+  // page is served over plain HTTP whenever the listener is bound off loopback,
+  // and navigator.clipboard only exists in a secure context. The Copy button was
+  // therefore dead on a LAN console. document.execCommand('copy') is the only
+  // API left there, so it must be tried before reporting failure.
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  execCommandCalls = [];
+  execCommandResult = true;
+  sandbox.navigator = { language: 'en' };
+  try { sandbox.copyConsole(); } finally { sandbox.navigator = realNav; }
+  eq(execCommandCalls, ['copy'],
+     'without navigator.clipboard the copy must fall back to ' +
+     "document.execCommand('copy'), calls: " + JSON.stringify(execCommandCalls));
+  texts = nodeFor('#toast').children.map(c => c.textContent);
+  ok(texts.some(x => x.indexOf(vm.runInContext('t("cl.copied")', context)) === 0),
+     'a successful fallback must report success, not failure, got: ' +
+     JSON.stringify(texts));
+
+  // ...and when the fallback ALSO fails, the failure is reported (no false
+  // success - that would be the "told it copied, nothing was copied" lie).
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  execCommandResult = false;
+  sandbox.navigator = { language: 'en' };
+  try { sandbox.copyConsole(); } finally { sandbox.navigator = realNav; }
+  texts = nodeFor('#toast').children.map(c => c.textContent);
+  ok(texts.some(x => x.indexOf(vm.runInContext('t("cl.copyfail")', context)) === 0),
+     'a failed fallback must still report failure, got: ' + JSON.stringify(texts));
 
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }]);

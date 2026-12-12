@@ -6483,12 +6483,48 @@ async function loadConsole() {
   out.scrollTop = atBottom ? out.scrollHeight : previousTop;
 }
 
+/// P296: `navigator.clipboard` only exists in a SECURE context. This console is
+/// served over plain HTTP whenever the listener is bound off loopback (which is
+/// the normal LAN setup), so the Copy button had no working implementation
+/// there - it reported "copy failed" every time. document.execCommand("copy")
+/// is deprecated but is the only API still present in that situation, so it is
+/// tried before giving up.
+///
+/// execCommand copies the CURRENT SELECTION, so the text has to be selected
+/// first. The scratch textarea is off-screen but selectable, and it is removed
+/// in a finally so a refusal cannot leave a stray node (or the user's focus) in
+/// the page.
+function copyViaExecCommand(text) {
+  if (!document.body || typeof document.execCommand !== "function") return false;
+  const scratch = document.createElement("textarea");
+  scratch.value = text;
+  scratch.setAttribute("readonly", "");
+  scratch.setAttribute("aria-hidden", "true");
+  scratch.style.position = "fixed";
+  scratch.style.left = "-9999px";
+  scratch.style.top = "0";
+  document.body.appendChild(scratch);
+  const previous = document.activeElement;
+  try {
+    if (typeof scratch.select === "function") scratch.select();
+    return document.execCommand("copy") === true;
+  } catch (e) {
+    return false;
+  } finally {
+    if (scratch.parentNode) scratch.parentNode.removeChild(scratch);
+    if (previous && typeof previous.focus === "function") previous.focus();
+  }
+}
+
 function copyConsole() {
   const out = document.getElementById("cl-out");
   if (!out) return;
   const text = out.textContent || "";
   if (!navigator.clipboard || !navigator.clipboard.writeText) {
-    toastT("cl.copyfail", "error");
+    // P296: no clipboard API is the LAN case, not an exotic one - try the
+    // legacy path before telling the operator it failed.
+    if (copyViaExecCommand(text)) toastT("cl.copied", "success");
+    else toastT("cl.copyfail", "error");
     return;
   }
   // batch195: only the PROMISE was handled here. The CALL can throw as well -
