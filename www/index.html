@@ -164,7 +164,7 @@ input:required{border-left:2px solid var(--accent)}
    operator is meant to focus and select text from - and had no ring, so tabbing
    to the console gave no indication at all. A gate now derives this list from
    the markup (check-web-logic, P297) instead of trusting it to be maintained. */
-button:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visible,.cl-out:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visible,.cl-out:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:not-allowed;filter:none}
 button.busy{cursor:progress}
@@ -763,7 +763,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
         <option value="asc" data-i18n="dev.asc">Ascending</option>
       </select></div>
     </div>
-    <div class="tablewrap"><table id="dev-table"><caption class="sr-only" data-i18n="dev.title">Devices</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="dev-table"><caption class="sr-only" data-i18n="dev.title">Devices</caption><thead>
       <tr><th scope="col" data-i18n="dev.ip">IP address</th><th scope="col" data-i18n="dev.mac">MAC address</th><th scope="col" data-i18n="dev.up">Up</th><th scope="col" data-i18n="dev.down">Down</th><th scope="col" data-i18n="dev.seen">Seen</th><th scope="col" data-i18n="dev.lan">LAN</th></tr>
     </thead><tbody></tbody></table></div>
   </section>
@@ -781,7 +781,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <input id="pm-lanport" inputmode="numeric" data-i18n-ph="pm.lanph" data-i18n-aria="pm.lanph"></div>
       <div class="row"><button id="pm-add" onclick="addMapping()" data-i18n="pm.add">Add rule</button></div>
     </div>
-    <div class="tablewrap"><table id="pm-table"><caption class="sr-only" data-i18n="pm.title">Port Mapping</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="pm-table"><caption class="sr-only" data-i18n="pm.title">Port Mapping</caption><thead>
       <tr><th scope="col" data-i18n="pm.colproto">Protocol</th><th scope="col" data-i18n="pm.colwan">WAN port</th><th scope="col" data-i18n="pm.collan">LAN target</th><th scope="col"><span class="sr-only" data-i18n="pm.del">Remove</span></th></tr>
     </thead><tbody></tbody></table></div>
     <!-- P221: a rule in the table does not prove an acceptor exists. The native
@@ -800,7 +800,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <input id="ban-value" data-i18n-ph="fw.valueph" data-i18n-aria="a11y.banvalue" placeholder="AA:BB:CC:DD:EE:FF or 192.168.0.50"></div>
       <div class="row"><button id="ban-add" onclick="addBan()" data-i18n="fw.block">Block</button></div>
     </div>
-    <div class="tablewrap"><table id="ban-table"><caption class="sr-only" data-i18n="fw.title">Firewall</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="ban-table"><caption class="sr-only" data-i18n="fw.title">Firewall</caption><thead>
       <tr><th scope="col" data-i18n="fw.colkind">Kind</th><th scope="col" data-i18n="fw.colval">Value</th><th scope="col"><span class="sr-only" data-i18n="fw.unblock">Unblock</span></th></tr>
     </thead><tbody></tbody></table></div>
     <!-- P228: the native firewall page warns when the rule document is not on
@@ -822,7 +822,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <input id="rl-down" inputmode="numeric" data-i18n-ph="rl.downph" data-i18n-aria="rl.downph"></div>
       <div class="row"><button id="rl-add" onclick="addRateLimit()" data-i18n="rl.limit">Limit</button></div>
     </div>
-    <div class="tablewrap"><table id="rl-table"><caption class="sr-only" data-i18n="rl.title">Rate Limit</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="rl-table"><caption class="sr-only" data-i18n="rl.title">Rate Limit</caption><thead>
       <tr><th scope="col">MAC</th><th scope="col" data-i18n="rl.colup">Uplink</th><th scope="col" data-i18n="rl.coldown">Downlink</th><th scope="col"><span class="sr-only" data-i18n="rl.remove">Remove</span></th></tr>
     </thead><tbody></tbody></table></div>
   </section>
@@ -844,7 +844,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   <section id="page-about" tabindex="-1" hidden>
     <h1 data-i18n="ab.title">About</h1>
     <div class="sub" data-i18n="ab.sub">Build and runtime identity</div>
-    <div class="tablewrap"><table id="ab-table"><caption class="sr-only" data-i18n="ab.title">About</caption><tbody>
+    <div class="tablewrap" tabindex="0"><table id="ab-table"><caption class="sr-only" data-i18n="ab.title">About</caption><tbody>
       <tr><th scope="row" data-i18n="ab.version">Version</th><td id="ab-version"></td></tr>
       <tr><th scope="row" data-i18n="ab.memory">Memory backend</th><td id="ab-memory"></td></tr>
       <tr><th scope="row" data-i18n="ab.config">Config file</th><td id="ab-config"></td></tr>
@@ -855,7 +855,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   <section id="page-bridge" tabindex="-1" hidden>
     <h1 data-i18n="br.title">Bridge</h1>
     <div class="sub" data-i18n="br.sub">Layer-2 bridge state (read-only)</div>
-    <div class="tablewrap"><table id="br-table"><caption class="sr-only" data-i18n="br.title">Bridge</caption><tbody>
+    <div class="tablewrap" tabindex="0"><table id="br-table"><caption class="sr-only" data-i18n="br.title">Bridge</caption><tbody>
       <tr><th scope="row" data-i18n="br.state">State</th><td id="br-state"></td></tr>
       <!-- P247: the native UI paints the failure REASON in its red banner
            (app.cpp:912-914). Without this row the web console printed the bare
@@ -884,16 +884,16 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   <section id="page-leases" tabindex="-1" hidden>
     <h1 data-i18n="le.title">Leases</h1>
     <div class="sub" data-i18n="le.sub">DHCP leases and static bindings (read-only)</div>
-    <div class="tablewrap"><table id="le-table"><caption data-i18n="le.v4">DHCPv4 leases</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="le-table"><caption data-i18n="le.v4">DHCPv4 leases</caption><thead>
       <tr><th scope="col" data-i18n="le.mac">MAC</th><th scope="col" data-i18n="le.ip">IP</th><th scope="col" data-i18n="le.expires">Expires</th><th scope="col" data-i18n="le.static">Static</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
-    <div class="tablewrap"><table id="le-v6"><caption data-i18n="le.v6">DHCPv6 leases</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="le-v6"><caption data-i18n="le.v6">DHCPv6 leases</caption><thead>
       <tr><th scope="col" data-i18n="le.duid">DUID</th><th scope="col" data-i18n="le.iaid">IAID</th><th scope="col" data-i18n="le.ip6">IPv6</th><th scope="col" data-i18n="le.expires">Expires</th><th scope="col" data-i18n="le.static">Static</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
-    <div class="tablewrap"><table id="le-bind"><caption data-i18n="le.bind4">Static IPv4 bindings</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="le-bind"><caption data-i18n="le.bind4">Static IPv4 bindings</caption><thead>
       <tr><th scope="col" data-i18n="le.mac">MAC</th><th scope="col" data-i18n="le.ip">IP</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
-    <div class="tablewrap"><table id="le-bind6"><caption data-i18n="le.bind6">Static IPv6 bindings</caption><thead>
+    <div class="tablewrap" tabindex="0"><table id="le-bind6"><caption data-i18n="le.bind6">Static IPv6 bindings</caption><thead>
       <tr><th scope="col" data-i18n="le.duid">DUID</th><th scope="col" data-i18n="le.ip6">IPv6</th><th scope="col" data-i18n="le.host">Hostname</th></tr>
     </thead><tbody></tbody></table></div>
     <!-- P223: the native leases page carries per-family fault hints (dropped /
@@ -1067,7 +1067,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
     <div class="row set-save-row">
       <button id="set-save" onclick="saveSettings()" data-i18n="set.save" class="btn-ok">Save</button>
     </div>
-    <div class="tablewrap"><table id="cfg-table"><caption class="sr-only" data-i18n="set.applied">Applied configuration</caption><tbody></tbody></table></div>
+    <div class="tablewrap" tabindex="0"><table id="cfg-table"><caption class="sr-only" data-i18n="set.applied">Applied configuration</caption><tbody></tbody></table></div>
   </section>
 
 </main>

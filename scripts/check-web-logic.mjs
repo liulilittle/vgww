@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (167 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '167/167 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (168 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '168/168 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (167 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '167/167 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (168 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '168/168 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8782,6 +8782,55 @@ cases.push(['P297: every tabbable element has a visible focus ring', async () =>
      JSON.stringify(focusSelectors) + ')');
 }]);
 
+// P301: a container that scrolls must be keyboard-reachable. Below 768px the
+// tables get `min-width:520px` and `white-space:nowrap`, so `.tablewrap`'s
+// `overflow-x:auto` really does overflow - and a keyboard-only user could not
+// move that scroll position: the arrow keys act on the focused element, and
+// nothing inside the wrapper is a horizontal scroller. The columns at the right
+// edge (the delete / unblock buttons) were reachable only by mouse wheel.
+//
+// P297 asks the opposite question ("everything tabbable has a ring"); this asks
+// "everything that scrolls is tabbable". Both are needed: adding tabindex here
+// would have been caught by P297 only if someone remembered to add the ring too.
+cases.push(['P301: every horizontally scrolling container is keyboard reachable', async () => {
+  const markup = readFileSync(join(resolve(root), REL), 'utf8');
+  const styleMatch = markup.match(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/i);
+  ok(styleMatch, 'the page must carry an inline <style> block');
+  const css = styleMatch[1].replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // Class tokens whose rule asks for horizontal scrolling.
+  const hScrollClasses = new Set();
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/overflow-x\s*:\s*(auto|scroll)/.test(m[2])) continue;
+    const last = m[1].trim().split(',').pop();
+    const compound = last.split(/\s+|>|\+|~/).filter(Boolean).pop() || '';
+    for (const c of compound.matchAll(/\.(-?[A-Za-z_][A-Za-z0-9_-]*)/g)) {
+      hScrollClasses.add(c[1]);
+    }
+  }
+  ok(hScrollClasses.size > 0,
+     'the stylesheet must declare at least one overflow-x scroller - found none, ' +
+     'so this gate would be vacuous');
+
+  // Every element carrying one of those classes must be focusable: tabindex>=0,
+  // or a natively focusable tag (pre with tabindex, etc.).
+  const offenders = [];
+  for (const m of markup.matchAll(/<([a-zA-Z][\w-]*)\b([^>]*)>/g)) {
+    const tag = m[1].toLowerCase();
+    const attrs = m[2];
+    const cls = (/\bclass\s*=\s*"([^"]*)"/.exec(attrs) || [])[1] || '';
+    const toks = cls.split(/\s+/).filter(Boolean);
+    if (!toks.some((t) => hScrollClasses.has(t))) continue;
+    const ti = /\btabindex\s*=\s*"(-?\d+)"/.exec(attrs);
+    if (ti && Number(ti[1]) >= 0) continue;
+    offenders.push('<' + tag + ' class="' + cls + '">');
+  }
+  eq(offenders, [],
+     'these horizontal scrollers cannot be focused, so their scroll position is ' +
+     'unreachable by keyboard: ' + JSON.stringify(offenders) +
+     ' (scrolling classes: ' + JSON.stringify([...hScrollClasses]) + ')');
+}]);
+
 // applied-pending (P3) - the "saved to the file, apply unconfirmed" branch
 // adopted the LIVE form as the clean snapshot. A draft typed while the POST was
 // in flight was therefore declared clean, and the next non-forced reload
@@ -8948,7 +8997,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 167;
+const MIN_CASES = 168;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
