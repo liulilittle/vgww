@@ -58,6 +58,7 @@ jobs:
             "portmap-status-parity",
             "persistence-paused-parity",
             "route-key-consumption",
+            "settings-draft-coverage",
             "web-logic-runner-guards"
           )
           $failed = @()

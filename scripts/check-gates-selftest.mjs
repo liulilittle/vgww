@@ -767,6 +767,25 @@ const CASES = [
         needle: /ghost_probe_key/,
       },
       {
+        // P312: the three-part contract gate must go red when a field is dropped
+        // from ONE of the three parts. Equals is chosen because its absence is
+        // the silent one: the edit simply never marks the form dirty, so Save
+        // stays disabled and nothing else in the suite notices.
+        script: 'check-settings-draft-coverage.mjs',
+        name: 'settings-draft-coverage (field dropped from Equals)',
+        mutate(dir) {
+          const p = 'src/ui/pages/settings.cpp';
+          const text = readIn(dir, p);
+          const from = 'gateway_mac == other.gateway_mac &&';
+          if (!text.includes(from)) {
+            throw new Error('settings-draft-coverage: the Equals anchor moved - ' +
+                            'update this case');
+          }
+          writeIn(dir, p, text.replace(from, ''));
+        },
+        needle: /Equals never compares "gateway_mac"/,
+      },
+      {
         // P278: .opencode/ is local runtime state and is not under git, so a
         // fresh checkout has no memory files and the gate could only ever
         // report them missing. Without this case the gate's RULES (control

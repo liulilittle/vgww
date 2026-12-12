@@ -605,6 +605,14 @@ if(VGWW_BUILD_TESTS)
     # premise quietly false. Every constant must have at least one reader.
     add_test(NAME limits_liveness COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-limits-liveness.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
+    # P312: a three-part contract (load / save / dirty) must mention every field
+    # in all three parts. P310 found a lease table that DISPLAYED iaid and used
+    # it as the row key but excluded it from its rebuild comparison; P311 found a
+    # receiver that skipped the normalisation its two siblings do. SettingsDraft
+    # has the same shape with 41 fields (FromConfig / ToConfig / Equals) and the
+    # coverage was only ever verified by hand.
+    add_test(NAME settings_draft_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-settings-draft-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
     # P270: the native portmap status line rendered its fault breakdown ONLY
     # inside the busy-port branch, while the Web console had a dedicated
     # `else if (faults > 0)`. A relay that swallowed completion/loop/re-arm
