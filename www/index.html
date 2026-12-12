@@ -6477,9 +6477,33 @@ async function delRateLimit(mac) {
 // ---- console (batch22 B1: read-only ring snapshot) ----
 async function loadConsole() {
   const stillCurrent = beginRender("console");
-  const r = await api("/api/console");
-  if (!stillCurrent()) return;
   const out = document.getElementById("cl-out");
+  const droppedEl = document.getElementById("cl-dropped");
+  let r;
+  try {
+    r = await api("/api/console");
+  } catch (e) {
+    if (!stillCurrent()) return;
+    // P306: this loader used to have no catch at all, so a rejected read aborted
+    // at the await and left BOTH nodes holding the previous poll's contents. The
+    // log body then read as the current tail, and the eviction counter read as
+    // the current count, for as long as the outage lasted (this page re-polls
+    // every 3 s). Every neighbouring loader already blanks its status line in
+    // `catch` (loadPortMap / loadBans: "A failed list read leaves the health line
+    // undescribed, so it must clear"; loadLeases blanks both of its lines).
+    //
+    // The body itself cannot simply be blanked - it is the whole page, and an
+    // empty log is a worse lie than a marked one. It is labelled instead, which
+    // is what the rest of this file does for a failed list ("network error"
+    // through paintTable). The counter has no such fallback: a number is either
+    // known or it is not, so it clears.
+    if (droppedEl) droppedEl.textContent = "";
+    if (out && out.textContent !== t("err.network")) {
+      out.textContent = t("err.network");
+    }
+    return;
+  }
+  if (!stillCurrent()) return;
   if (!out) return;
   const text = (r && r.text) || "";
   const shown = text === "" ? t("cl.empty") : text;
@@ -6493,7 +6517,7 @@ async function loadConsole() {
   // different clock than the text (the ring can hold the same lines while more
   // are evicted). It must therefore be written BEFORE the text-equality early
   // return - otherwise a stale count reads as current.
-  const droppedEl = document.getElementById("cl-dropped");
+  // P306: `droppedEl` is resolved at the top (the catch needs it too).
   if (droppedEl) {
     const dropped = r && r.dropped != null ? Number(r.dropped) : 0;
     const droppedText = dropped > 0

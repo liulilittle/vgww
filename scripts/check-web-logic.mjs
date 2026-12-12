@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (169 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '169/169 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (170 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '170/170 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (169 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '169/169 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (170 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '170/170 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -9037,6 +9037,85 @@ cases.push(['P305: a failed status read clears the lease counters, not just the 
   vm.runInContext('renderTicket.clear();', context);
 }]);
 
+// P306: the console page is the one loader with NO try/catch of its own. When
+// /api/console rejects, loadConsole aborts at the `await` and both nodes it owns
+// keep the previous poll's contents: the log body still shows lines the reader
+// believes are live, and #cl-dropped still shows the last eviction count. The
+// rest of this file already establishes the rule - loadPortMap and loadBans both
+// blank their health line in `catch` ("P279: same rule as pm-status", "A failed
+// list read leaves the health line undescribed, so it must clear"). loadLeases
+// blanks both of its lines (P305). This page re-polls every 3 s, so the stale
+// contents outlive the outage.
+//
+// The log body cannot just be blanked the way a health line can - it is the
+// page's whole payload, and clearing it would be a worse lie than keeping it.
+// What must not survive is the CLAIM that it is current. So: the eviction
+// counter (a live number, unknown after a failure) clears, and the body is
+// marked off with the same "network error" text the neighbouring pages use for
+// their failed lists - that is what the operator needs to know before trusting
+// a line they are about to read.
+cases.push(['P306: a failed console read must not leave the log claiming to be current', async () => {
+  // payloadFor('/api/console') answers {text} with no `dropped`, so restub this
+  // one path to carry both fields the real endpoint publishes.
+  let dropped = 5;
+  const baseFetch = sandbox.fetch;
+  sandbox.fetch = async (p, o) => {
+    if (String(p) === '/api/console') {
+      requests.push({ path: String(p), method: (o && o.method) || 'GET', body: '' });
+      if (rawErrorPaths.has('/api/console')) {
+        const e = rawErrorPaths.get('/api/console');
+        return rawTextResponse(e.body, e.status);
+      }
+      return jsonResponse({ text: consoleText, count: 1, available: true, dropped });
+    }
+    return baseFetch(p, o);
+  };
+  try {
+  // Establish real contents first.
+  consoleText = 'line one\nline two';
+  dropped = 5;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadConsole();
+  const fmt = (n) => String(vm.runInContext('fmt(' + n + ')', context));
+  ok(nodeFor('#cl-out').textContent.indexOf('line two') >= 0,
+     'setup: a healthy read must paint the log body, got: ' +
+     JSON.stringify(nodeFor('#cl-out').textContent));
+  ok(nodeFor('#cl-dropped').textContent.indexOf(fmt(5)) >= 0,
+     'setup: a healthy read must paint the eviction count, got: ' +
+     JSON.stringify(nodeFor('#cl-dropped').textContent));
+
+  // Now the read fails.
+  rawErrorPaths.set('/api/console', { status: 502, body: 'upstream down' });
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadConsole();
+  } finally {
+    rawErrorPaths.delete('/api/console');
+  }
+  eq(nodeFor('#cl-dropped').textContent, '',
+     'a failed console read must clear the eviction counter: it is a live number ' +
+     'and is not known any more. Got: ' +
+     JSON.stringify(nodeFor('#cl-dropped').textContent));
+  ok(nodeFor('#cl-out').textContent !== 'line one\nline two',
+     'a failed console read must not leave the previous log body standing as if ' +
+     'it were the current tail - the page re-polls every 3 s, so nothing else ' +
+     'will correct it until the endpoint recovers. Got: ' +
+     JSON.stringify(nodeFor('#cl-out').textContent));
+
+  // A recovered read must paint real contents again (the failure state must not
+  // be sticky).
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadConsole();
+  ok(nodeFor('#cl-out').textContent.indexOf('line two') >= 0,
+     'a recovered console read must repaint the log body, got: ' +
+     JSON.stringify(nodeFor('#cl-out').textContent));
+
+  vm.runInContext('renderTicket.clear();', context);
+  } finally {
+    sandbox.fetch = baseFetch;
+  }
+}]);
+
 // P146 D7: the boot chain runs loadAutostart() fire-and-forget. Let its
 // microtasks land, then snapshot what boot asked for - a function that exists
 // but is never called at boot is exactly the defect this pins.
@@ -9056,7 +9135,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 169;
+const MIN_CASES = 170;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

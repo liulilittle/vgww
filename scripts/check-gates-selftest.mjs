@@ -205,9 +205,20 @@ const CASES = [
     mutate(dir) {
       const html = readIn(dir, 'www/index.html');
       // A route that exists only as GET, called as POST -> 405 in production.
-      writeIn(dir, 'www/index.html', html.replace(
-        '  const r = await api("/api/console");',
-        '  const r = await api("/api/console", { method: "PUT" });'));
+      // P306: the anchor was `const r = await api("/api/console");` until
+      // loadConsole gained a catch - the call now assigns to a pre-declared
+      // `r`. If the anchor stops matching, the substitution is a no-op, the
+      // mutated tree still passes, and this selftest reports the gate as
+      // broken when the gate is fine. Fail loudly on a non-matching anchor
+      // instead of silently passing a tree with no mutation in it.
+      const mutated = html.replace(
+        '    r = await api("/api/console");',
+        '    r = await api("/api/console", { method: "PUT" });');
+      if (mutated === html) {
+        throw new Error('api-contract mutation: the /api/console call site moved - ' +
+                        'update this anchor (the gate itself is not at fault)');
+      }
+      writeIn(dir, 'www/index.html', mutated);
     },
     needle: /405/,
   },
