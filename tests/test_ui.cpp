@@ -36793,6 +36793,19 @@ static void TestB227PageIntentHandoff() {
     client.mac = {0xAA, 0xBB, 0xCC, 0x00, 0x00, 0x01};
     client.lan = true;
     snapshot.clients.push_back(client);
+    // P311: the lease table needs a row, otherwise the "leases" intents below
+    // can never resolve and the assertion around them is vacuous (that is
+    // exactly what the pre-P311 `tabs->index() < 4` check was - true no matter
+    // what the page did). The MAC row_id is the canonical FormatMac rendering,
+    // which is what ParseMac must produce from a dash-separated intent.
+    {
+        vgww::runtime::Dataplane::LeaseView lease;
+        lease.mac = "AA:BB:CC:00:00:01";
+        lease.ip = "192.168.1.30";
+        lease.hostname = "laptop";
+        lease.expires_in_s = 600;
+        snapshot.leases.push_back(lease);
+    }
 
     UiApp app;
     app.Compose(controller, snapshot);
@@ -36906,14 +36919,46 @@ static void TestB227PageIntentHandoff() {
     arrange();
     auto* tabs = dynamic_cast<SegmentedControl*>(FindById(app.root(), "leases.tabs"));
     CHECK(tabs != nullptr);
-    if (tabs != nullptr) {
-        // Whichever tab the requested MAC resolves on, the page must not have
-        // crashed and must still be showing one of its four views.
-        CHECK(tabs->index() < 4);
-    }
     app.router().NavigateWithIntent("leases", "mac=");
     arrange();
     CHECK(tabs != nullptr && tabs->index() < 4);
+
+    // P311: the three "mac=<MAC>" receivers must agree on what a usable intent
+    // is, and on its FORM. ratelimit and firewall both run ParseMac and show the
+    // canonical colon/upper-case rendering (see the ratelimit case above, which
+    // feeds "aa-bb-cc-00-00-01" and expects "AA:BB:CC:00:00:01"). This page only
+    // checked for empty and stored the raw text - and a row_id is FormatMac
+    // output, so a dash-separated or lower-case MAC could never match a row.
+    // ApplyPendingHighlight deliberately keeps an unmatched request for the next
+    // snapshot, so it was re-probed on every Update for the rest of the session.
+    //
+    // The assertion the pre-P311 code lacked: `tabs->index() < 4` is true for
+    // every possible outcome and proves nothing. Keying the intent on a
+    // NON-canonical spelling makes the two behaviours distinguishable - but only
+    // if the page is NOT already on the destination tab, otherwise "resolved to
+    // v4" and "never moved" look identical. Park it on tab 2 first.
+    if (tabs != nullptr) {
+        CHECK(tabs->SetIndex(2));
+    }
+    arrange();
+    CHECK(tabs != nullptr && tabs->index() == 2);
+    app.router().NavigateWithIntent("leases", "mac=aa-bb-cc-00-00-01");
+    arrange();
+    CHECK(tabs != nullptr && tabs->index() == 0);
+    // Garbage must be dropped rather than parked. There is no direct observable
+    // for "parked" (an unmatched value never moves the view), so this covers the
+    // reachable half of the contract: refusing garbage must not cost the page its
+    // ability to resolve a later valid intent.
+    if (tabs != nullptr) {
+        CHECK(tabs->SetIndex(2));
+    }
+    arrange();
+    app.router().NavigateWithIntent("leases", "mac=not-a-mac");
+    arrange();
+    CHECK(tabs != nullptr && tabs->index() == 2);
+    app.router().NavigateWithIntent("leases", "mac=AA:BB:CC:00:00:01");
+    arrange();
+    CHECK(tabs != nullptr && tabs->index() == 0);
 
     // --- dashboard's own intent opens the details block ---
     app.router().Navigate("dashboard");

@@ -299,10 +299,20 @@ namespace vgww {
                     return;
                 }
                 const std::string mac = intent.substr(4);
-                if (mac.empty()) {
+                // P311: same contract as RatelimitPage::OnIntent and
+                // FirewallPage::OnIntent - both run ParseMac and drop anything
+                // unusable. This page only checked for empty, so a malformed
+                // value became a pending highlight that can never match a
+                // row_id (rows are FormatMac output). ApplyPendingHighlight
+                // deliberately keeps an unmatched request for the next
+                // snapshot, so such a value would be re-probed on every Update
+                // for the rest of the session. Three receivers, one contract:
+                // they must agree.
+                vgww::core::MacAddress parsed{};
+                if (!vgww::core::ParseMac(mac, parsed)) {
                     return;
                 }
-                pending_highlight_ = mac;
+                pending_highlight_ = vgww::core::FormatMac(parsed);
                 ApplyPendingHighlight();
             }
 
