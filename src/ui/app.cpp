@@ -714,7 +714,8 @@ namespace vgww {
                 config.dhcp.enabled = true;
             }
             if (controller_ == nullptr ||
-                !controller_->Post(Command{SaveConfigCmd{std::move(config)}})) {
+                !controller_->Post(Command{SaveConfigCmd{std::move(config),
+                                                          nullptr, true}})) {
                 dialog_->ShowMessageText(i18n.T(Str::CommonError),
                                          i18n.T(Str::CommonBusy),
                                          i18n.T(Str::CommonOk));
@@ -724,9 +725,15 @@ namespace vgww {
             // batch37j (user): the save command applies the config to the
             // running dataplane; no relaunch. The old restart chain made the
             // first-run wizard quit and reopen the whole app.
-            if (toasts_ != nullptr) {
-                toasts_->Show(Str::WizardSaved, ToastKind::Success);
-            }
+            //
+            // P319: the success toast used to fire HERE, the moment the command
+            // was queued. The wizard now posts with native_feedback=true (the
+            // same flag the Settings page uses), so the app's true-outcome
+            // branch (app.cpp:1143) toasts CommonSaved only after the apply
+            // really succeeded, and the failure reason otherwise. Showing
+            // WizardSaved optimistically told the operator the configuration
+            // was saved when the worker had rejected it - and the dialog was
+            // already closed, so nothing else could correct that claim.
         }
 
         void UiApp::OnCloseRequested() {

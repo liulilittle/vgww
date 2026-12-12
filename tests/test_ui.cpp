@@ -26215,6 +26215,60 @@ static void TestB25bFirstRunWizard() {
     // One decision per launch: a second call cannot reopen the wizard.
     CHECK(!app.MaybeShowFirstRunWizardForTest(snap));
 
+    // P319: the wizard must NOT announce success before the save+apply really
+    // succeeded. SubmitFirstRun posts SaveConfigCmd with the DEFAULT
+    // native_feedback=false, so CommandResult::save_config stays false and the
+    // app's "true outcome" toast branch (app.cpp:1143) never runs. The wizard
+    // showed WizardSaved the moment the command was QUEUED (app.cpp:727), and
+    // when the apply later failed the dialog was already closed - the operator
+    // got a green "saved" for a configuration that never landed.
+    //
+    // The Settings page had exactly this defect and fixed it in batch42; the
+    // wizard kept the optimistic toast.
+    {
+        FailingSaveExecutor fail_executor;
+        UiController fail_controller(source, fail_executor);
+        CHECK(fail_controller.Start(error));
+        UiApp fail_app;
+        fail_app.Compose(fail_controller, snap);
+        fail_app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+        auto* fail_dialog =
+            dynamic_cast<DialogHost*>(FindById(fail_app.root(), "shell.dialog"));
+        CHECK(fail_dialog != nullptr);
+        CHECK(fail_app.MaybeShowFirstRunWizardForTest(snap));
+        fail_app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+        auto* ok = dynamic_cast<Button*>(
+            FindById(fail_app.root(), "dialog.ok"));
+        CHECK(ok != nullptr);
+        if (ok != nullptr) {
+            const size_t toasts_before = fail_app.toasts().active_count();
+            ClickElement(*ok);
+            // Let the worker run and the UI thread drain the result.
+            const auto deadline = std::chrono::steady_clock::now() +
+                                  std::chrono::seconds(3);
+            while (fail_executor.commands.Count() < 1 &&
+                   std::chrono::steady_clock::now() < deadline) {
+                fail_controller.DrainResults();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            for (int i = 0; i < 40; ++i) {
+                fail_controller.DrainResults();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            // A failed save must not have produced a SUCCESS toast.
+            size_t success_after = 0;
+            for (const auto& toast : fail_app.toasts().toasts()) {
+                if (toast.kind == ToastKind::Success) ++success_after;
+            }
+            (void)toasts_before;
+            // Red before the fix: SubmitFirstRun showed WizardSaved as soon as
+            // the command was QUEUED, so this count was 1 for a save that the
+            // worker rejected.
+            CHECK(success_after == 0);
+        }
+        fail_controller.Stop();
+    }
+
     // Skip closes the wizard and posts nothing.
     RecordingExecutor skip_executor;
     UiController skip_controller(source, skip_executor);
