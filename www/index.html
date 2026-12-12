@@ -5422,11 +5422,21 @@ function fmtRate(bps) {
   return (bps / 1024).toFixed(1) + t("rate.kib");
 }
 
+/// P291: the sidebar footer sits on every page, so its version cannot belong to
+/// the About page. Both /api/system consumers already hold the value; this is
+/// the one place it is written. An absent version leaves whatever is on screen
+/// rather than painting "vundefined" (P147 F14).
+function publishVersion(sys) {
+  const verEl = document.getElementById("ver");
+  if (verEl && sys && sys.version) verEl.textContent = "v" + sys.version;
+}
+
 async function renderSystem() {
   const stillCurrent = beginRender("system");
   try {
     const s = await api("/api/system");
     if (!stillCurrent()) return;
+    publishVersion(s);
     const p = s.proc || {};
     const tp = s.throughput || {};
     const cpu = asNumber(p.cpu_percent);
@@ -6503,12 +6513,11 @@ async function loadAbout() {
   };
   // version comes from the API now (never hardcode it in the page).
   set("ab-version", sys && sys.version);
-  // P147 F14: the sidebar footer still read a hardcoded "v0.1.0" that nothing
-  // ever wrote, so a rebuilt binary kept advertising the placeholder. Same
-  // value, one read: the "/api/system" answer above. An absent version leaves
-  // the placeholder in place rather than painting "vundefined".
-  const verEl = document.getElementById("ver");
-  if (verEl && sys && sys.version) verEl.textContent = "v" + sys.version;
+  // P291: the sidebar footer is shared by every page, so the write moved into
+  // publishVersion() and BOTH /api/system consumers call it - the dashboard had
+  // the value and dropped it, leaving the placeholder up until the operator
+  // happened to visit About.
+  publishVersion(sys);
   set("ab-memory", t("ab.memory.default"));
   set("ab-config", sys && sys.config_path);
   set("ab-uptime", fmtFixedTime(sys && sys.uptime_s));
