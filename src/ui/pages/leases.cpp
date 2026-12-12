@@ -170,7 +170,19 @@ namespace vgww {
                 for (std::size_t i = 0; i < a.size(); ++i) {
                     const auto& x = a[i];
                     const auto& y = b[i];
-                    if (x.duid != y.duid || x.ip != y.ip || x.hostname != y.hostname ||
+                    // P310: `iaid` is part of the lease key (dhcp6.cpp:748 builds
+                    // Key{duid, iaid}) AND is displayed as its own column
+                    // (TableColumn{"iaid", Str::ColIaid}, pushed at the row
+                    // builder). Leaving it out of this comparison meant a client
+                    // that re-keys the SAME record with a new IAID - DUID,
+                    // address, hostname, static-ness and expiry bucket all
+                    // identical, which is exactly what dhcp6.cpp:677-693 does -
+                    // was declared unchanged, UpdateTables was skipped, and the
+                    // table kept showing the OLD IAID. The v4 comparison has no
+                    // such key field, so this one is the only place the omission
+                    // can hide.
+                    if (x.duid != y.duid || x.iaid != y.iaid || x.ip != y.ip ||
+                        x.hostname != y.hostname ||
                         x.is_static != y.is_static ||
                         ExpiryBucket(x) != ExpiryBucket(y)) {
                         return false;

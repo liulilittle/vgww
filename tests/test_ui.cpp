@@ -5505,6 +5505,31 @@ static void TestP276LeaseIaidDistinguishesRows() {
         if (table->row_count() == 2 && table->rows()[1].cells.size() == 6) {
             CHECK(table->rows()[1].cells[1] == L"0");
         }
+
+        // P310: the IAID ALONE must drive a rebuild. The step above changes
+        // `iaid` AND `is_static`, so a SameLease6Rows that ignores `iaid`
+        // still returned false (because is_static differed) and the table
+        // was rebuilt anyway - the test passed for the wrong reason and the
+        // omission was invisible. A client that reboots and asks with a new
+        // IAID keeps DUID, address, hostname, static-ness and expiry bucket
+        // all identical (dhcp6.cpp:677-693 re-keys the SAME record), so this
+        // is the only field that changes. Without `iaid` in the comparison
+        // the snapshot is declared unchanged and the table keeps the OLD
+        // IAID on screen.
+        UiSnapshot rekeyed = tick;
+        rekeyed.seq = 3;
+        rekeyed.leases6[1].iaid = 11;   // everything else identical to `tick`
+        app.Update(rekeyed);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 900.0f});
+        CHECK(table->row_count() == 2);
+        if (table->row_count() == 2 && table->rows()[1].cells.size() == 6) {
+            CHECK(table->rows()[1].cells[1] == L"11");
+        }
+        // And the reverse: the DUID cell must still be the shared one, so a
+        // rebuild really happened for the IAID and not for some other reason.
+        if (table->row_count() == 2 && table->rows()[1].cells.size() == 6) {
+            CHECK(table->rows()[1].cells[2] == L"fd00::1002");
+        }
     }
 
     controller.Stop();
