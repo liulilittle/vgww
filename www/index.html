@@ -7739,6 +7739,12 @@ function noDup(fn, btnId) {
       // flight showed the same not-allowed cursor as a permanent disable. The
       // class tells "working" apart from "cannot be pressed right now".
       btn.classList.add(BUSY_CLASS);
+      // P294: the class and the cursor are sighted-only. `disabled` also takes
+      // the control out of the tab order, so a screen reader's only cue was a
+      // button that had become unusable with no explanation. aria-busy is the
+      // ARIA spelling of "working on it" and lasts exactly as long as the
+      // request does.
+      btn.setAttribute("aria-busy", "true");
     }
     try {
       return await fn.apply(this, args);
@@ -7747,6 +7753,7 @@ function noDup(fn, btnId) {
         btn.dataset.busy = "0";
         btn.disabled = false;
         btn.classList.remove(BUSY_CLASS);
+        btn.removeAttribute("aria-busy");
       }
     }
   };

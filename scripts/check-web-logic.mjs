@@ -3463,6 +3463,18 @@ cases.push(['detectLang honours every documented fallback in order', async () =>
     ['pt-BR', null, 'pt', 'a regional variant falls back to its base language'],
     ['ja-JP', null, 'ja', 'a base match wins over the prefix sweep'],
   ['xx-YY', null, 'en', 'an unknown locale falls back to en'],
+  // P294: the last fallback is a prefix sweep
+  // (`k.toLowerCase().startsWith(base)`). The direction matters and is easy to
+  // get wrong when reading it: the SUPPORTED key is the receiver and the
+  // browser's base subtag is the argument, so "nb".startsWith("nai") is false
+  // and an unknown n-locale cannot be captured. These two pin that direction -
+  // written while investigating a suspected prefix bug that turned out not to
+  // exist ("nan" is itself a supported language, so it is not a counterexample).
+  ['nai', null, 'en', 'an unknown n-locale must not become Norwegian'],
+  ['nq', null, 'en', 'a two-letter unknown n-locale must not become Norwegian'],
+  // ...and the sweep must still do its job for a REAL prefix relationship: a
+  // multi-subtag tag whose base IS supported.
+  ['nb-NO', null, 'nb', 'nb-NO must still reach Norwegian Bokmal'],
   // batch211: a browser that reports NO language is not an unknown language -
   // it must still default to en, not to whatever the last fallback happens to be.
   [undefined, null, 'en', 'a missing navigator.language defaults to en'],
@@ -4481,6 +4493,15 @@ cases.push(['P279: a submit button shows the busy class while in flight', async 
        'the busy CLASS must be set (the cursor rule keys off it), classes=' +
        JSON.stringify(Array.from(btn.classList)));
     ok(btn.disabled, 'the button must be disabled while in flight');
+    // P294: `disabled` takes a control OUT of the tab order and off the
+    // accessibility tree's list of usable controls, so the one signal a screen
+    // reader had was "this button suddenly cannot be used" - with no statement
+    // that anything is happening. aria-busy is the ARIA spelling of "working on
+    // it"; it must be present for exactly the in-flight window.
+    eq(btn.getAttribute('aria-busy'), 'true',
+       'an in-flight submit must announce aria-busy (a disabled button alone ' +
+       'reads as unusable, not as working), got: ' +
+       JSON.stringify(btn.getAttribute('aria-busy')));
     release();
     await pending;
   } finally {
@@ -4490,6 +4511,9 @@ cases.push(['P279: a submit button shows the busy class while in flight', async 
   ok(!btn.classList.contains('busy'),
      'the busy class must be removed when the request settles');
   ok(!btn.disabled, 'the button must be re-enabled when the request settles');
+  eq(btn.getAttribute('aria-busy'), null,
+     'the settled button must drop aria-busy, got: ' +
+     JSON.stringify(btn.getAttribute('aria-busy')));
 }]);
 
 cases.push(['saving a token survives a storage layer that throws', async () => {
