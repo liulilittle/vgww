@@ -125,6 +125,20 @@ function f1(x) {
   return Math.round(x * 100) / 100;
 }
 
+// Resolve a declaration value to a solid 6-digit '#rrggbb' or null. var() is
+// looked up in the given theme's token table; tokensOf() stores bare hex, so
+// the leading '#' is normalised away and put back once. A non-hex value
+// (rgba(), a keyword, a var pointed at an rgba token) returns null - callers
+// skip it rather than guessing a colour.
+function solidColor(value, map) {
+  const v = String(value).trim();
+  const varM = /^var\(\s*--([A-Za-z][A-Za-z0-9-]*)\s*\)$/.exec(v);
+  const raw = varM ? map.get(varM[1]) : v.replace(/^#/, '');
+  if (raw === undefined) return null;
+  const hex = String(raw).trim().replace(/^#/, '');
+  return /^[0-9a-fA-F]{6}$/.test(hex) ? '#' + hex : null;
+}
+
 // ---------------------------------------------------------------- assertions
 const checks = []; // { theme, fg, bg, ratio, min, ok }
 
@@ -327,16 +341,6 @@ for (const [theme, block] of [['dark', DARK_BLOCK], ['light', LIGHT_BLOCK]]) {
 // here and are covered by the compositing checks above.
 {
   const noComments = style.replace(/\/\*[\s\S]*?\*\//g, '');
-  // tokensOf() stores bare 6-digit hex without the leading '#', so normalize
-  // every resolved value to the '#' form contrast() expects.
-  const solid = (value, map) => {
-    const v = String(value).trim();
-    const varM = /^var\(\s*--([A-Za-z][A-Za-z0-9-]*)\s*\)$/.exec(v);
-    const raw = varM ? map.get(varM[1]) : v.replace(/^#/, '');
-    if (raw === undefined) return null;
-    const hex = String(raw).trim().replace(/^#/, '');
-    return /^[0-9a-fA-F]{6}$/.test(hex) ? '#' + hex : null;
-  };
   let swept = 0;
   for (const m of noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selector = m[1].trim().replace(/\s+/g, ' ');
@@ -345,8 +349,8 @@ for (const [theme, block] of [['dark', DARK_BLOCK], ['light', LIGHT_BLOCK]]) {
     const fgDecl = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(m[2]);
     if (!bgDecl || !fgDecl) continue;
     for (const [theme, map] of [['dark', dark], ['light', light]]) {
-      const bg = solid(bgDecl[1], map);
-      const fg = solid(fgDecl[1], map);
+      const bg = solidColor(bgDecl[1], map);
+      const fg = solidColor(fgDecl[1], map);
       if (!bg || !fg) continue;
       swept++;
       const ratio = contrast(fg, bg);
@@ -367,6 +371,97 @@ for (const [theme, block] of [['dark', DARK_BLOCK], ['light', LIGHT_BLOCK]]) {
   }
 }
 
+// ------------------------------- non-text: borders that CARRY information
+// P300 added `input:required{border-left:2px solid var(--accent)}` as the ONLY
+// on-screen statement that the three gateway identity fields are mandatory (a
+// neutral left edge instead of a translated string, so it costs no i18n key).
+// WCAG 1.4.11 Non-text Contrast wants 3:1 for a component boundary that carries
+// meaning. That border sits on the input's own fill, so the surface is
+// --panel2, not the page; it measures 4.31 (dark) / 4.01 (light).
+//
+// Scope is deliberately SEMANTIC tokens only (accent / accent2 / danger /
+// warn). --line is a structural divider, not information: it is 1.3-2.2:1 by
+// design in both themes, and the panels it separates are already told apart by
+// their own fills. Asserting 3:1 on a divider would demand a redraw of the
+// whole surface scale to satisfy a rule it was never subject to.
+{
+  const noComments = style.replace(/\/\*[\s\S]*?\*\//g, '');
+  const minNonText = 3.0;
+  const MEANINGFUL = new Set(['accent', 'accent2', 'danger', 'warn']);
+
+  // The fill a rule paints ON. A rule that only decorates an existing control
+  // (`input:required` adds a left edge) declares no background - its fill comes
+  // from the base rule for that element. Map the element types this page styles
+  // to the token their base rule fills with, so the marker is measured against
+  // what the user actually sees behind it.
+  const baseFill = new Map();
+  for (const m of noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim().replace(/\s+/g, ' ');
+    const bg = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(m[2]);
+    if (!bg) continue;
+    for (const one of sel.split(',')) {
+      const tag = one.trim().split(/[^\w-]/)[0];
+      if (tag && /^(input|select|textarea|button|pre|div)$/.test(tag) && !baseFill.has(tag)) {
+        baseFill.set(tag, bg[1].trim());
+      }
+    }
+  }
+
+  const borders = [];
+  for (const m of noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = m[1].trim().replace(/\s+/g, ' ');
+    if (/^@/.test(selector) || /^:root/.test(selector)) continue;
+    const body = m[2];
+    const own = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(body);
+    // Declarations are ';'-separated inside the rule BODY, which starts right
+    // after '{' - so the first declaration has no leading ';'. Split on ';'
+    // instead of requiring a delimiter before every match.
+    for (const decl of body.split(';')) {
+      const kv = /^\s*(?:border(?:-[a-z]+)?|outline)\s*:\s*(.+)$/i.exec(decl);
+      if (!kv) continue;
+      const tok = /^var\(\s*--([A-Za-z][A-Za-z0-9-]*)\s*\)$/.exec(
+        (/(var\([^)]+\))\s*$/.exec(kv[1].trim()) || [])[1] || '');
+      if (!tok || !MEANINGFUL.has(tok[1])) continue;
+      // Own background wins; otherwise fall back to the element's base fill.
+      // A comma-separated selector list spanning DIFFERENT elements (the shared
+      // focus-ring rule) has no single fill, and the ring paints on whatever is
+      // beneath the control, which this rule cannot know - skip it rather than
+      // guess one of its members' fill.
+      let surface = own ? own[1].trim() : null;
+      if (!surface) {
+        const tags = new Set(selector.split(',').map((one) => one.trim().split(/[^\w-]/)[0]).filter(Boolean));
+        if (tags.size === 1) {
+          const only = [...tags][0];
+          if (baseFill.has(only)) surface = baseFill.get(only);
+        }
+      }
+      if (!surface) continue;
+      borders.push({ selector, surface, ink: 'var(--' + tok[1] + ')' });
+    }
+  }
+  if (borders.length === 0) {
+    console.error(`FAIL ${NAME}: no semantic-coloured border rule was found, so the ` +
+                  'non-text check would be vacuous - the required-field marker is one');
+    process.exit(1);
+  }
+  for (const { selector, surface, ink } of borders) {
+    for (const [theme, map] of [['dark', dark], ['light', light]]) {
+      const bg = solidColor(surface, map);
+      const fg = solidColor(ink, map);
+      if (!bg || !fg) continue;
+      const ratio = contrast(fg, bg);
+      checks.push({
+        theme,
+        fg: `${selector} boundary ${fg}`,
+        bg: `${bg} (${surface})`,
+        ratio: f1(ratio),
+        min: minNonText,
+        ok: ratio >= minNonText,
+      });
+    }
+  }
+}
+
 // ---------------------------------------------------------------- report
 const failing = checks.filter((c) => !c.ok);
 if (failing.length) {
@@ -376,4 +471,4 @@ if (failing.length) {
   }
   process.exit(1);
 }
-console.log(`OK web-contrast (${checks.length} check(s): text/muted on bg/panel/panel2 >= 4.5, accent on bg/panel >= 4.5, panel vs bg >= 1.15, panel2 vs bg >= 1.15, panel vs panel2 >= 1.15, .empty-state opacity-blend on bg/panel/panel2 >= 4.5, every filled token surface legible in both themes, both themes)`);
+console.log(`OK web-contrast (${checks.length} check(s): text/muted on bg/panel/panel2 >= 4.5, accent on bg/panel >= 4.5, panel vs bg >= 1.15, panel2 vs bg >= 1.15, panel vs panel2 >= 1.15, .empty-state opacity-blend on bg/panel/panel2 >= 4.5, every filled token surface legible in both themes, semantic borders >= 3:1, both themes)`);
