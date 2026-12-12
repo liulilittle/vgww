@@ -6756,6 +6756,15 @@ async function loadLeases() {
   // conditions are tried in the same precedence order the native page uses.
   const hintEl = document.getElementById("le-hint");
   if (hintEl) {
+    // P305: both lines under the tables are fed by THIS one read, so both must
+    // give up their text together when it fails. `#le-counts` used to be
+    // assigned inside `if (st)`, so a rejected /api/status left the previous
+    // poll's "DHCPv6: N lease(s)" standing while `#le-hint` (written after the
+    // try) blanked - the stale-as-current failure P279 already fixed for
+    // `#pm-status` one page over. Hoisted out of the block and written once
+    // below, from whatever `st` turned out to be.
+    const countsEl = document.getElementById("le-counts");
+    let countsText = "";
     let text = "";
     try {
       const st = await api("/api/status");
@@ -6765,16 +6774,9 @@ async function loadLeases() {
         const num = (o, k) => (o[k] == null ? 0 : Number(o[k]));
         // P253: the two published v6 counts (leases6_count / bindings6_count)
         // had no reader anywhere; surface them next to the fault hint.
-        const countsEl = document.getElementById("le-counts");
-        if (countsEl) {
-          // P292: guard like every other repainting line - the counts sit still
-          // on a healthy gateway, and an unconditional write rebuilt the node
-          // three times a minute for no visible change.
-          const countsText = t("le.counts")
-              .replace("{0}", fmt(num(d6, "leases6_count")))
-              .replace("{1}", fmt(num(d6, "bindings6_count")));
-          if (countsEl.textContent !== countsText) countsEl.textContent = countsText;
-        }
+        countsText = t("le.counts")
+            .replace("{0}", fmt(num(d6, "leases6_count")))
+            .replace("{1}", fmt(num(d6, "bindings6_count")));
         if (num(d4, "pool_exhausted") > 0) {
           text = t("le.pool_exhausted");
         } else if (d4.persistence_paused || num(d4, "persist_failures") > 0 ||
@@ -6820,9 +6822,14 @@ async function loadLeases() {
     } catch (e) {
       // no hint is better than failing the four tables
     }
-    // P292: the two lease hints are rebuilt every 3 s. Assign only on a real
+    // P292: the two lease lines are rebuilt every 3 s. Assign only on a real
     // change - an identical string would still replace the text node.
+    // P305: both are written from here, outside the try, so a failed read
+    // blanks BOTH instead of leaving the counters behind.
     if (stillCurrent() && hintEl.textContent !== text) hintEl.textContent = text;
+    if (stillCurrent() && countsEl && countsEl.textContent !== countsText) {
+      countsEl.textContent = countsText;
+    }
   }
 }
 

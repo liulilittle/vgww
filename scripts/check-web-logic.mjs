@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (168 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '168/168 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (169 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '169/169 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (168 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '168/168 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (169 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '169/169 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8978,6 +8978,65 @@ cases.push(['P292: an unchanged hint line is not rewritten on every poll', async
   vm.runInContext('renderTicket.clear();', context);
 }]);
 
+// P305: #le-counts and #le-hint are two lines under the lease tables that are
+// fed by the SAME /api/status read - but only one of them gave up its text
+// when that read failed. #le-hint sits after the try/catch and is always
+// written (to ""), so a dead link blanks it. #le-counts was assigned INSIDE
+// `if (st)`, so a rejected /api/status left the previous poll's
+// "v6 leases N / bindings N" standing, presented as current. That is exactly
+// the P279 failure one function below, already fixed for #pm-status: "a dead
+// network made the table say network error while the line under it still
+// announced ... live". The lease page re-polls every 3 s, so the stale count
+// survives for as long as the outage does.
+cases.push(['P305: a failed status read clears the lease counters, not just the hint', async () => {
+  // Establish a real, non-empty count line first.
+  statusPayload.dhcp = { leases: 1, persistence_paused: false, persist_failures: 0,
+                         pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+                         parse_rejected: 0, rate_limit_resets: 0 };
+  statusPayload.dhcp6 = { leases6_count: 7, bindings6_count: 3,
+                          persistence_paused: false, persist_failures: 0,
+                          pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+                          parse_rejected: 0, rate_limit_resets: 0,
+                          rate_limited_frames: 0 };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  const countsEl = nodeFor('#le-counts');
+  ok(countsEl.textContent.length > 0,
+     'setup: a healthy status read must paint the counters, got: ' +
+     JSON.stringify(countsEl.textContent));
+  const painted = countsEl.textContent;
+  ok(painted.indexOf('7') >= 0 && painted.indexOf('3') >= 0,
+     'setup: the counters must carry the published numbers (7 leases / 3 bindings), got: ' +
+     JSON.stringify(painted));
+
+  // Now the status read fails. The hint is written unconditionally and blanks;
+  // the counters must do the same, because neither number is known any more.
+  rawErrorPaths.set('/api/status', { status: 502, body: 'upstream down' });
+  try {
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadLeases();
+  } finally {
+    rawErrorPaths.delete('/api/status');
+  }
+  eq(nodeFor('#le-counts').textContent, '',
+     'a failed status read must not leave the previous poll\'s v6 lease/binding ' +
+     'counts on screen: they are not known any more, and this page re-polls every ' +
+     '3 s, so the stale numbers outlive the outage. Got: ' +
+     JSON.stringify(nodeFor('#le-counts').textContent) +
+     ' (a healthy poll had painted ' + JSON.stringify(painted) + ')');
+  eq(nodeFor('#le-hint').textContent, '',
+     'the sibling hint line already blanks on the same failure - the two must agree');
+
+  // A recovered read must paint them again (the clear must not be permanent).
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  ok(nodeFor('#le-counts').textContent.indexOf('7') >= 0,
+     'a recovered status read must repaint the counters, got: ' +
+     JSON.stringify(nodeFor('#le-counts').textContent));
+
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 // P146 D7: the boot chain runs loadAutostart() fire-and-forget. Let its
 // microtasks land, then snapshot what boot asked for - a function that exists
 // but is never called at boot is exactly the defect this pins.
@@ -8997,7 +9056,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 168;
+const MIN_CASES = 169;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
