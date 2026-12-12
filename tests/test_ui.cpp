@@ -10772,6 +10772,43 @@ static void TestTextLayoutCache() {
         CHECK(ctx.LayoutCacheHits() == lay_hits2 + 2);
         CHECK(ctx.LayoutCacheSize() == 5);
 
+        // P316: the READING DIRECTION is part of the key too (batch19 R4-P2).
+        // Every other key field has a case above - text, font, width, align,
+        // wrap - but `dir` did not, so deleting it from CacheKey::equals or
+        // from CacheFingerprint left the whole suite green while an RTL layout
+        // could be served to an LTR label (the layout bakes its direction in at
+        // creation, so the cached object would paint mirrored text).
+        //
+        // The direction comes from the global I18n state, not a DrawText
+        // parameter, so this case has to switch languages around the calls.
+        {
+            const size_t dir_base = ctx.LayoutCacheSize();
+            I18n::Instance().SetLang(Lang::En);       // LTR
+            ctx.DrawText(L"dir-key", r, FontToken::Body, c, Align::Start);
+            CHECK(ctx.LayoutCacheSize() == dir_base + 1);
+            // Same text/font/width/align, only the direction differs: it must
+            // NOT hit the LTR entry.
+            I18n::Instance().SetLangCode("ar");       // RTL
+            ctx.DrawText(L"dir-key", r, FontToken::Body, c, Align::Start);
+            CHECK(ctx.LayoutCacheSize() == dir_base + 2);
+            // Back to LTR: the original entry is still a hit (direction is part
+            // of the key, so the two coexist rather than evict each other).
+            const size_t dir_hits = ctx.LayoutCacheHits();
+            I18n::Instance().SetLang(Lang::En);
+            ctx.DrawText(L"dir-key", r, FontToken::Body, c, Align::Start);
+            CHECK(ctx.LayoutCacheHits() == dir_hits + 1);
+            CHECK(ctx.LayoutCacheSize() == dir_base + 2);
+            // NOTE on mutation coverage: the direction is guarded TWICE - once
+            // in CacheFingerprint (the map index) and once in CacheKey::equals
+            // (the collision fallback). Removing it from `equals` alone stays
+            // green because the fingerprint already sends the two directions to
+            // different buckets, so that half cannot be exercised without a
+            // real hash collision. Removing it from `fingerprint` reddens all
+            // three checks above. The redundancy is deliberate: a fingerprint
+            // collision must degrade to a miss, never to a mirrored label.
+        }
+        I18n::Instance().SetLang(Lang::En);
+
         // --- LRU eviction stays bounded and never clears the table: after
         // spilling far past the cap the cache still holds exactly the cap. ---
         for (size_t i = 0; i < 600; ++i) {
