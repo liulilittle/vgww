@@ -2934,6 +2934,43 @@ cases.push(['an unparseable address in the settings form is refused and named', 
     }
   }
 
+  // P300: `required: true` in SET_FIELDS makes firstBadSettingField refuse a
+  // BLANK, but the markup carried no `required` attribute - so neither the
+  // screen reader nor the browser's own validation knew the field is mandatory.
+  // A non-visual user was told "not a number: Gateway IPv4" only AFTER trying to
+  // save, with nothing beforehand saying the box could not be left empty.
+  //
+  // The markup half is asserted against the source (nodeFor never parses the
+  // document - same boundary as P285/P289/P297). The semantic half is derived:
+  // every SET_FIELDS entry with required:true must have a matching `required`
+  // attribute, and the two must not drift apart in either direction.
+  {
+    const markup = readFileSync(join(resolve(root), REL), 'utf8');
+    const requiredFields = vm.runInContext(
+      'SET_FIELDS.filter(f => f.required === true).map(f => f.id)', context);
+    ok(requiredFields.length > 0,
+       'the settings form must declare at least one required field');
+    for (const id of requiredFields) {
+      // Find the input's own tag and look for the attribute in it. A bare
+      // /id="set-gw"[^>]*required/ would also match `required` inside a LATER
+      // input, so the tag is bounded at its closing '>'.
+      const tagRe = new RegExp('<input\\b[^>]*\\bid="' + id + '"[^>]*>');
+      const tag = tagRe.exec(markup);
+      ok(tag, 'the required field #' + id + ' must exist as an <input>');
+      ok(/\brequired\b/.test(tag[0]),
+         '#' + id + ' is required in SET_FIELDS but its <input> carries no ' +
+         'required attribute, so assistive tech cannot say so: ' + tag[0]);
+    }
+    // Reverse: a markup `required` on a field SET_FIELDS does NOT require would
+    // make the browser block a submission the app allows.
+    for (const m of markup.matchAll(/<input\b[^>]*\brequired\b[^>]*>/g)) {
+      const id = (/\bid="([^"]*)"/.exec(m[0]) || [])[1] || '(no id)';
+      ok(requiredFields.indexOf(id) >= 0,
+         '#' + id + ' carries required in the markup but not in SET_FIELDS - ' +
+         'the browser would block a save the page allows');
+    }
+  }
+
   // Control: legal values still save, and each goes out as typed.
   resetSettingsForm();
   configPayload = SERVER_CONFIG;

@@ -151,6 +151,13 @@ input::placeholder{color:var(--muted)}
 .btn-ok{background:var(--accent2);color:var(--on-accent2)}
 .btn-danger{background:var(--danger);color:var(--on-danger)}
 /* ---- interaction states: focus ring, hover, <=160ms transitions ---- */
+/* P300: the three gateway identity fields are `required` (SET_FIELDS marks them
+   so, and a blank is refused before the wire). That fact was invisible until a
+   save failed. The attribute now states it to assistive tech and to the
+   browser's own validation; this rule states it on screen as well - a neutral
+   left edge rather than a new translated string, so it costs no i18n key and
+   reads the same in every language. */
+input:required{border-left:2px solid var(--accent)}
 /* P297: the ring is the ONLY feedback a keyboard user gets about where the
    keyboard is, so every element the page makes tabbable must be listed here.
    #cl-out (.cl-out) was reachable with tabindex="0" - a scrollable log the
@@ -906,11 +913,11 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
       <div class="field"><label class="muted field-label" for="set-adapter" data-i18n="set.adapter">Adapter</label>
       <input id="set-adapter" data-i18n-ph="set.ph.adapter" data-i18n-title="set.tt.adapter"></div>
       <div class="field"><label class="muted field-label" for="set-gw" data-i18n="set.gw">Gateway IPv4</label>
-      <input id="set-gw" data-i18n-ph="set.ph.gw" data-i18n-title="set.tt.gw"></div>
+      <input id="set-gw" data-i18n-ph="set.ph.gw" data-i18n-title="set.tt.gw" required></div>
       <div class="field"><label class="muted field-label" for="set-mask" data-i18n="set.mask">Netmask</label>
-      <input id="set-mask" data-i18n-ph="set.ph.mask" data-i18n-title="set.tt.mask"></div>
+      <input id="set-mask" data-i18n-ph="set.ph.mask" data-i18n-title="set.tt.mask" required></div>
       <div class="field"><label class="muted field-label" for="set-mac" data-i18n="set.mac">Virtual MAC</label>
-      <input id="set-mac" data-i18n-ph="set.ph.mac" data-i18n-title="set.tt.mac"></div>
+      <input id="set-mac" data-i18n-ph="set.ph.mac" data-i18n-title="set.tt.mac" required></div>
       <div class="field"><label class="muted field-label" for="set-mode" data-i18n="set.mode">Mode</label>
       <select id="set-mode">
         <option value="bypass">bypass</option>
