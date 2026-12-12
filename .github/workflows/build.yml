@@ -60,6 +60,7 @@ jobs:
             "route-key-consumption",
             "settings-draft-coverage",
             "row-compare-coverage",
+            "dead-i18n-keys",
             "web-logic-runner-guards"
           )
           $failed = @()

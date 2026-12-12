@@ -1,0 +1,25 @@
+# Dead native i18n keys frozen by scripts/check-dead-i18n-keys.mjs.
+# One key per line. This list may only SHRINK: a key that comes back to
+# life must be removed here, and a NEW dead key is a build failure.
+# Regenerate: node scripts/check-dead-i18n-keys.mjs <repo-root> --update
+LangZh
+LangEn
+StatusOk
+DashUp
+DashDown
+DashFilterWan
+DashSortBy
+ColExpiry
+SettingsRestartTitle
+SettingsRestartPrompt
+SettingsRestartNow
+SettingsRestartLater
+SettingsAdapterBoundFmt
+SettingsAdapterIpsFmt
+AdapterPickManual
+WizardSaved
+SparkCurrentPeakFmt
+LeaseMinutesFmt
+LeaseHoursFmt
+LeaseDaysFmt
+DashSparkNarrowHint

@@ -618,6 +618,15 @@ if(VGWW_BUILD_TESTS)
     # displayed column, but not compared, so a re-keyed lease kept the old value.
     add_test(NAME row_compare_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-row-compare-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
+    # P320: a native i18n key that no product source reads still occupies a slot
+    # in every language table and keeps a sentence alive that nothing can
+    # correct. WizardSaved was the P319 case: still "Settings saved. Starting
+    # the service..." long after batch37j deleted the restart chain. The
+    # baseline only shrinks, so a new dead key fails while a revived one must be
+    # removed from the list.
+    add_test(NAME dead_i18n_keys COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dead-i18n-keys.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
+
     # P270: the native portmap status line rendered its fault breakdown ONLY
     # inside the busy-port branch, while the Web console had a dedicated
     # `else if (faults > 0)`. A relay that swallowed completion/loop/re-arm
