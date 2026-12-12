@@ -59,6 +59,7 @@ jobs:
             "persistence-paused-parity",
             "route-key-consumption",
             "settings-draft-coverage",
+            "row-compare-coverage",
             "web-logic-runner-guards"
           )
           $failed = @()

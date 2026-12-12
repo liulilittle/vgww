@@ -304,7 +304,7 @@ if(MSVC)
 endif()
 
 # GUI-subsystem executable with an optional HTTP management backend (--web /
-# --web-only). Batch19 R3-�? vgww now starts with the native window and no
+# --web-only). Batch19 R3-锟? vgww now starts with the native window and no
 # console window (the old CONSOLE subsystem flashed a console on every
 # double-click and made tools/ui-shot.ps1 skip a ConsoleWindowClass window).
 # main.cpp keeps both entry points: MSVC picks wWinMainCRTStartup for a
@@ -612,6 +612,11 @@ if(VGWW_BUILD_TESTS)
     # has the same shape with 41 fields (FromConfig / ToConfig / Equals) and the
     # coverage was only ever verified by hand.
     add_test(NAME settings_draft_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-settings-draft-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
+    # P313: the row struct's every field must take part in the rebuild decision.
+    # P310 was this exact gap in SameLease6Rows: iaid was the row key and a
+    # displayed column, but not compared, so a re-keyed lease kept the old value.
+    add_test(NAME row_compare_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-row-compare-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
     # P270: the native portmap status line rendered its fault breakdown ONLY
     # inside the busy-port branch, while the Web console had a dedicated

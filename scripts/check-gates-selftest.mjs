@@ -786,6 +786,24 @@ const CASES = [
         needle: /Equals never compares "gateway_mac"/,
       },
       {
+        // P313: the row-comparison gate must go red when a struct field is
+        // dropped from its Same*Rows. This case reproduces P310 exactly - the
+        // actual defect that shipped - rather than a synthetic one.
+        script: 'check-row-compare-coverage.mjs',
+        name: 'row-compare-coverage (iaid dropped, the P310 defect)',
+        mutate(dir) {
+          const p = 'src/ui/pages/leases.cpp';
+          const text = readIn(dir, p);
+          const from = 'if (x.duid != y.duid || x.iaid != y.iaid || x.ip != y.ip ||';
+          if (!text.includes(from)) {
+            throw new Error('row-compare-coverage: the SameLease6Rows anchor moved - ' +
+                            'update this case');
+          }
+          writeIn(dir, p, text.replace(from, 'if (x.duid != y.duid || x.ip != y.ip ||'));
+        },
+        needle: /SameLease6Rows never compares "iaid"/,
+      },
+      {
         // P278: .opencode/ is local runtime state and is not under git, so a
         // fresh checkout has no memory files and the gate could only ever
         // report them missing. Without this case the gate's RULES (control
