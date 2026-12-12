@@ -6417,6 +6417,17 @@ ENTER_SUBMITS.forEach(([fieldId, btnId, run]) => {
   });
 });
 
+// P299: a refusal describes the value that was rejected, so it stops applying
+// the moment the operator edits that field again. One listener per input, bound
+// through the same field list the Enter contract uses, so a new form field is
+// covered by both rules or by neither.
+ENTER_SUBMITS.forEach(([fieldId]) => {
+  const el = document.getElementById(fieldId);
+  if (!el) return;
+  el.addEventListener("input", () => clearFieldRejection(el));
+  el.addEventListener("change", () => clearFieldRejection(el));
+});
+
 // batch175: Escape abandons an in-progress edit instead of leaving the form
 // stuck in a mode the operator cannot see or leave. Registered on the whole
 // form row so it works from any of the three fields.
@@ -7329,10 +7340,34 @@ function readUintField(id, labelKey, min, max, zeroMeansUnset) {
 }
 
 /// Show "what is wrong" + "which field", and put the caret there.
+/// P299: the toast names the field, but it is a live region that EXPIRES (2.6 s)
+/// and is not attached to any control - so a screen reader user who tabs back to
+/// the form afterwards has no record of which input was refused. `aria-invalid`
+/// is the field's own statement that its value is not acceptable, and it lasts
+/// as long as the bad value does: cleared on the field's next input/change, and
+/// cleared from whatever field was refused before (only one field is the
+/// current offender, so stale marks must not pile up).
+let fieldRejected = null;
+
 function rejectField(bad) {
   toast(t(bad.reason) + t(bad.label), "error");
   const el = document.getElementById(bad.id);
-  if (el && typeof el.focus === "function") el.focus();
+  if (el) {
+    if (fieldRejected && fieldRejected !== el) {
+      fieldRejected.removeAttribute("aria-invalid");
+    }
+    el.setAttribute("aria-invalid", "true");
+    fieldRejected = el;
+    if (typeof el.focus === "function") el.focus();
+  }
+}
+
+/// The operator is editing the field again, so the refusal no longer describes
+/// what is in it. Registered on every form input below.
+function clearFieldRejection(el) {
+  if (!el) return;
+  el.removeAttribute("aria-invalid");
+  if (fieldRejected === el) fieldRejected = null;
 }
 
 /// The first SET_FIELDS entry whose text the backend would refuse, or null.
@@ -7831,6 +7866,9 @@ document.querySelectorAll("#page-settings input, #page-settings select").forEach
   };
   el.addEventListener("input", mark);
   el.addEventListener("change", mark);
+  // P299: same rule as the CRUD forms - editing the field retires the refusal.
+  el.addEventListener("input", () => clearFieldRejection(el));
+  el.addEventListener("change", () => clearFieldRejection(el));
 });
 
 // batch179: same Enter contract for the settings form. Bound here rather than in

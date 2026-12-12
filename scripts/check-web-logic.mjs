@@ -2403,6 +2403,40 @@ cases.push(['the CRUD forms refuse an unparseable port or Kbps value', async () 
   eq(rangeToast, 'out of range: LAN port',
      'the range message must name the field and the problem');
 
+  // P299: the toast names the field, but a screen reader has no way to connect
+  // that announcement to the control. The toast is a live region, so it is READ
+  // - and then it expires after 2.6 s. Focus moves to the field (rejectField
+  // does that), but the field itself says nothing about being invalid, so a
+  // non-visual user who tabs back later has no record of which input was
+  // refused. aria-invalid is the field's own statement that its value is not
+  // acceptable, and it must survive as long as the value does.
+  eq(nodeFor('#pm-lanport').getAttribute('aria-invalid'), 'true',
+     'a refused field must carry aria-invalid="true", got: ' +
+     JSON.stringify(nodeFor('#pm-lanport').getAttribute('aria-invalid')));
+  eq(nodeFor('#pm-wan').getAttribute('aria-invalid'), null,
+     'a field that was not refused must not be marked invalid');
+  // P299: the rate-limit field was refused EARLIER in this case and is still a
+  // different field, so marking the port must retire its stale mark. Only one
+  // field is the current offender; two red inputs would tell the operator to go
+  // fix a value nothing is complaining about.
+  eq(nodeFor('#rl-up').getAttribute('aria-invalid'), null,
+     'a refusal on another field must retire the previous mark, got: ' +
+     JSON.stringify(nodeFor('#rl-up').getAttribute('aria-invalid')));
+
+  // P299 reverse direction: the refusal describes the OLD value, so editing the
+  // field retires it. Without this the mark would outlive the problem and the
+  // operator would be told a corrected field is still wrong.
+  {
+    const field = nodeFor('#pm-lanport');
+    const listeners = (field.__on && field.__on.input) || [];
+    ok(listeners.length > 0,
+       'the refused field must carry an input listener that clears the mark');
+    for (const fn of listeners) fn({ target: field });
+    eq(field.getAttribute('aria-invalid'), null,
+       'editing the field must clear aria-invalid, got: ' +
+       JSON.stringify(field.getAttribute('aria-invalid')));
+  }
+
   // A legal mapping still posts, and the ports are numbers.
   nodeFor('#pm-lanport').value = '90';
   await sandbox.addMapping();
