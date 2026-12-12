@@ -6014,7 +6014,10 @@ async function loadPortMap() {
         }
       }
     }
-    statusEl.textContent = text;
+    // P292: same equality guard as the set() helper above. This hint is rebuilt
+    // on every 3 s poll; assigning an identical string still replaced the text
+    // node, which drops any selection inside it and forces a layout.
+    if (statusEl.textContent !== text) statusEl.textContent = text;
   }
 }
 
@@ -6165,7 +6168,9 @@ async function loadBans() {
     } catch (e) {
       // no health line is better than failing the table render
     }
-    if (stillCurrent()) healthEl.textContent = text;
+    // P292: guard like the value rows above - an identical hint must not be
+    // rewritten on every poll.
+    if (stillCurrent() && healthEl.textContent !== text) healthEl.textContent = text;
   }
 }
 
@@ -6561,17 +6566,22 @@ async function loadBridge() {
   // precedence: an actual loss (a frame that was decided and then could not be
   // sent) outranks a capacity condition (a full MAC table, which still
   // forwards but evicts), and both outrank the idle "enable bridging" hint.
+  // P292: pick the text first, then write only on a real change. The three
+  // branches used to assign unconditionally, so every 3 s poll destroyed and
+  // rebuilt the text node under an unchanged message.
   const hint = document.getElementById("br-hint");
   if (hint) {
     const dropped = Number(b.dropped_frames);
     const evicted = Number(b.mac_evictions);
+    let hintText;
     if (isFinite(dropped) && dropped > 0) {
-      hint.textContent = t("br.hint_dropped");
+      hintText = t("br.hint_dropped");
     } else if (isFinite(evicted) && evicted > 0) {
-      hint.textContent = t("br.hint_macev");
+      hintText = t("br.hint_macev");
     } else {
-      hint.textContent = t("br.hint_restart");
+      hintText = t("br.hint_restart");
     }
+    if (hint.textContent !== hintText) hint.textContent = hintText;
   }
 }
 
@@ -6676,9 +6686,13 @@ async function loadLeases() {
         // had no reader anywhere; surface them next to the fault hint.
         const countsEl = document.getElementById("le-counts");
         if (countsEl) {
-          countsEl.textContent = t("le.counts")
+          // P292: guard like every other repainting line - the counts sit still
+          // on a healthy gateway, and an unconditional write rebuilt the node
+          // three times a minute for no visible change.
+          const countsText = t("le.counts")
               .replace("{0}", fmt(num(d6, "leases6_count")))
               .replace("{1}", fmt(num(d6, "bindings6_count")));
+          if (countsEl.textContent !== countsText) countsEl.textContent = countsText;
         }
         if (num(d4, "pool_exhausted") > 0) {
           text = t("le.pool_exhausted");
@@ -6725,7 +6739,9 @@ async function loadLeases() {
     } catch (e) {
       // no hint is better than failing the four tables
     }
-    if (stillCurrent()) hintEl.textContent = text;
+    // P292: the two lease hints are rebuilt every 3 s. Assign only on a real
+    // change - an identical string would still replace the text node.
+    if (stillCurrent() && hintEl.textContent !== text) hintEl.textContent = text;
   }
 }
 

@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (165 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '165/165 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (166 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '166/166 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (165 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '165/165 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (166 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '166/166 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8623,6 +8623,73 @@ cases.push(['P147: a pending save keeps a draft typed while it was in flight', a
   clearToasts();
 }]);
 
+// P292: four hint lines are rebuilt and assigned on every 3 s live-page poll
+// even when the text is byte-identical: #pm-status, #fw-health and #br-hint.
+// Each assignment replaces the text node, which drops the operator's text
+// selection and forces layout for text that did not change - the same cost
+// batch153 fixed for #cl-out and P279 fixed for the About/Bridge VALUE rows.
+// These are the remaining writers, and the set() helper in the very same
+// function already guards with an equality test, so the omission is an
+// inconsistency inside one function rather than a different policy.
+//
+// Asserting on __writes (not on textContent) is the point: the visible text is
+// identical either way, so only the write count can tell "computed it and saw
+// it was equal" apart from "destroyed the node and rebuilt it".
+cases.push(['P292: an unchanged hint line is not rewritten on every poll', async () => {
+  const pollTwice = async (load, node, label) => {
+    await load();
+    const el = nodeFor(node);
+    const afterFirst = el.__writes;
+    ok(afterFirst > 0, label + ': the first load must write the hint');
+    await load();
+    eq(el.__writes, afterFirst,
+       label + ': an identical poll must not rewrite the hint (it costs the ' +
+       'selection and a layout for text that did not change)');
+    return el;
+  };
+
+  // #pm-status: loadPortMap reads /api/portmap, then /api/status for the health.
+  statusPayload = {
+    gateway: { ip: '192.168.0.1', ipv6: '' },
+    stats: { rx_frames: 0, tx_frames: 0, tcp_accepted: 0 },
+    bridge: {},
+    portmap_health: { bind_failed: 0, accept_errors: 0, handler_errors: 0,
+                      loop_errors: 0, rearm_errors: 0, escaped_handler_errors: 0,
+                      relay_cap_refused: 0, rule_cap_refused: 0 },
+  };
+  await pollTwice(() => sandbox.loadPortMap(), '#pm-status', '#pm-status');
+
+  // #fw-health: loadBans reads /api/bans, then /api/status.rules.
+  statusPayload.rules = { persist_failures: 0, persist_blocked: false,
+                          discarded: 0, recoveries: 0 };
+  await pollTwice(() => sandbox.loadBans(), '#fw-health', '#fw-health');
+
+  // #br-hint: loadBridge reads /api/status.bridge.
+  statusPayload.bridge = { state: 'running', enabled: true, upstream: 'a',
+                           downstream: 'b', table_size: 4096, mac_count: 3,
+                           dropped_frames: 0, mac_evictions: 0,
+                           neighbor_rejections: 0 };
+  const brEl = await pollTwice(() => sandbox.loadBridge(), '#br-hint', '#br-hint');
+  eq(brEl.textContent, sandbox.t('br.hint_restart'),
+     'the healthy case is the restart hint, got: ' + brEl.textContent);
+
+  // #le-counts and #le-hint: loadLeases reads the four lease endpoints and then
+  // /api/status for the two hint lines. A healthy response keeps both stable,
+  // so the second poll must not touch either node.
+  statusPayload.dhcp = { leases: 1, persistence_paused: false, persist_failures: 0,
+                         pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+                         parse_rejected: 0, rate_limit_resets: 0 };
+  statusPayload.dhcp6 = { leases6_count: 1, bindings6_count: 1,
+                          persistence_paused: false, persist_failures: 0,
+                          pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+                          parse_rejected: 0, rate_limit_resets: 0,
+                          rate_limited_frames: 0 };
+  await pollTwice(() => sandbox.loadLeases(), '#le-counts', '#le-counts');
+  await pollTwice(() => sandbox.loadLeases(), '#le-hint', '#le-hint');
+
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 // P146 D7: the boot chain runs loadAutostart() fire-and-forget. Let its
 // microtasks land, then snapshot what boot asked for - a function that exists
 // but is never called at boot is exactly the defect this pins.
@@ -8642,7 +8709,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 165;
+const MIN_CASES = 166;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
