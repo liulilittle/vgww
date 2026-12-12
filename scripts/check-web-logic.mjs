@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (166 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '166/166 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (167 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '167/167 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (166 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '166/166 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (167 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '167/167 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8644,6 +8644,73 @@ cases.push(['P290: the .hint base rule applies without any media query', async (
      setCardRules.map(r => r.media.join(' & ') || '(top level)').join(', ') + ')');
 }]);
 
+// P297: every element the page makes keyboard-reachable must show WHERE the
+// focus is. The focus ring rule lists its selectors by hand
+// (`button:focus-visible, nav a:focus-visible, input:focus-visible,
+// select:focus-visible`), and #cl-out is reachable with tabindex="0" - it is a
+// scrollable log the operator is expected to focus and select text from. It was
+// not in that list, so a keyboard user tabbing to the console saw no indication
+// at all: the ring is the only feedback that says "the keyboard is here now".
+//
+// The assertion derives the requirement from the MARKUP rather than restating
+// the selector list: any element carrying tabindex >= 0 must be matched by some
+// :focus-visible (or :focus) rule. Adding another focusable element without a
+// ring then fails here instead of shipping silently.
+cases.push(['P297: every tabbable element has a visible focus ring', async () => {
+  const markup = readFileSync(join(resolve(root), REL), 'utf8');
+  const styleMatch = markup.match(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/i);
+  ok(styleMatch, 'the page must carry an inline <style> block');
+  const css = styleMatch[1].replace(/\/\*[\s\S]*?\*\//g, '');
+
+  // Every focus-visible rule, flattened to its selector list.
+  const focusSelectors = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    const body = m[2];
+    if (!/:focus(-visible)?\b/.test(sel)) continue;
+    // Only a rule that actually draws something counts; a bare
+    // `.skip-link:focus{left:0}` repositions, it does not mark focus.
+    if (!/outline|box-shadow|border-color/.test(body)) continue;
+    for (const one of sel.split(',')) focusSelectors.push(one.trim().replace(/\s+/g, ' '));
+  }
+  ok(focusSelectors.length > 0, 'the page must declare a focus ring somewhere');
+
+  // Tabbable elements from the markup (tabindex >= 0), with their id/class so
+  // the message can name the offender.
+  const tabbable = [];
+  for (const m of markup.matchAll(/<([a-zA-Z][\w-]*)\b([^>]*)>/g)) {
+    const tag = m[1].toLowerCase();
+    const attrs = m[2];
+    const ti = /\btabindex\s*=\s*"(-?\d+)"/.exec(attrs);
+    if (!ti || Number(ti[1]) < 0) continue;
+    const id = (/\bid\s*=\s*"([^"]*)"/.exec(attrs) || [])[1] || '';
+    const cls = (/\bclass\s*=\s*"([^"]*)"/.exec(attrs) || [])[1] || '';
+    tabbable.push({ tag, id, cls });
+  }
+  ok(tabbable.length > 0, 'the page must have at least one tabindex>=0 element');
+
+  const uncovered = tabbable.filter((el) => {
+    // Match by tag, by #id, or by .class - any of them is a valid way for the
+    // stylesheet to reach the element. The pseudo-class must be stripped FIRST:
+    // `.cl-out:focus-visible` is a class selector whose text does not literally
+    // start with the class name once the `:focus-visible` is appended.
+    return !focusSelectors.some((sel) => {
+      const head = sel.split(/\s+|>|\+|~/).pop();   // the styled compound
+      if (!head) return false;
+      const base = head.split(':')[0];              // drop :focus-visible etc.
+      if (!base) return false;
+      if (base.startsWith('#') && base === '#' + el.id) return true;
+      if (base.startsWith('.') && el.cls.split(/\s+/).includes(base.slice(1))) return true;
+      // A bare tag selector (e.g. `pre:focus-visible`) covers every such tag.
+      return new RegExp('^' + base + '(?![-\\w])').test(el.tag);
+    });
+  });
+  eq(uncovered.map((e) => e.tag + (e.id ? '#' + e.id : '')), [],
+     'these tabbable elements have no focus ring rule: ' +
+     JSON.stringify(uncovered) + ' (focus rules found: ' +
+     JSON.stringify(focusSelectors) + ')');
+}]);
+
 // applied-pending (P3) - the "saved to the file, apply unconfirmed" branch
 // adopted the LIVE form as the clean snapshot. A draft typed while the POST was
 // in flight was therefore declared clean, and the next non-forced reload
@@ -8810,7 +8877,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 166;
+const MIN_CASES = 167;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

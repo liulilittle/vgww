@@ -151,7 +151,13 @@ input::placeholder{color:var(--muted)}
 .btn-ok{background:var(--accent2);color:var(--on-accent2)}
 .btn-danger{background:var(--danger);color:var(--on-danger)}
 /* ---- interaction states: focus ring, hover, <=160ms transitions ---- */
-button:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* P297: the ring is the ONLY feedback a keyboard user gets about where the
+   keyboard is, so every element the page makes tabbable must be listed here.
+   #cl-out (.cl-out) was reachable with tabindex="0" - a scrollable log the
+   operator is meant to focus and select text from - and had no ring, so tabbing
+   to the console gave no indication at all. A gate now derives this list from
+   the markup (check-web-logic, P297) instead of trusting it to be maintained. */
+button:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visible,.cl-out:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:not-allowed;filter:none}
 button.busy{cursor:progress}
