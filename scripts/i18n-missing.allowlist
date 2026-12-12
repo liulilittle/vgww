@@ -41,6 +41,7 @@ aa:cl.copy
 aa:cl.copyfail
 aa:cl.dropped
 aa:cl.empty
+aa:cl.nocapture
 aa:cl.sub
 aa:cl.title
 aa:dash.adapter
@@ -309,6 +310,7 @@ ab:cl.copy
 ab:cl.copyfail
 ab:cl.dropped
 ab:cl.empty
+ab:cl.nocapture
 ab:cl.sub
 ab:cl.title
 ab:dash.adapter
@@ -577,6 +579,7 @@ ace:cl.copy
 ace:cl.copyfail
 ace:cl.dropped
 ace:cl.empty
+ace:cl.nocapture
 ace:cl.sub
 ace:cl.title
 ace:dash.adapter
@@ -845,6 +848,7 @@ acf:cl.copy
 acf:cl.copyfail
 acf:cl.dropped
 acf:cl.empty
+acf:cl.nocapture
 acf:cl.sub
 acf:cl.title
 acf:dash.adapter
@@ -1115,6 +1119,7 @@ acm:cl.copy
 acm:cl.copyfail
 acm:cl.dropped
 acm:cl.empty
+acm:cl.nocapture
 acm:cl.sub
 acm:cl.title
 acm:dash.adapter
@@ -1385,6 +1390,7 @@ acq:cl.copy
 acq:cl.copyfail
 acq:cl.dropped
 acq:cl.empty
+acq:cl.nocapture
 acq:cl.sub
 acq:cl.title
 acq:dash.adapter
@@ -1655,6 +1661,7 @@ acw:cl.copy
 acw:cl.copyfail
 acw:cl.dropped
 acw:cl.empty
+acw:cl.nocapture
 acw:cl.sub
 acw:cl.title
 acw:dash.adapter
@@ -1925,6 +1932,7 @@ ady:cl.copy
 ady:cl.copyfail
 ady:cl.dropped
 ady:cl.empty
+ady:cl.nocapture
 ady:cl.sub
 ady:cl.title
 ady:dash.adapter
@@ -2195,6 +2203,7 @@ ae:cl.copy
 ae:cl.copyfail
 ae:cl.dropped
 ae:cl.empty
+ae:cl.nocapture
 ae:cl.sub
 ae:cl.title
 ae:dash.adapter
@@ -2464,6 +2473,7 @@ aeb:cl.copy
 aeb:cl.copyfail
 aeb:cl.dropped
 aeb:cl.empty
+aeb:cl.nocapture
 aeb:cl.sub
 aeb:cl.title
 aeb:dash.adapter
@@ -2734,6 +2744,7 @@ af:cl.copy
 af:cl.copyfail
 af:cl.dropped
 af:cl.empty
+af:cl.nocapture
 af:cl.sub
 af:cl.title
 af:dash.adapter
@@ -3004,6 +3015,7 @@ afb:cl.copy
 afb:cl.copyfail
 afb:cl.dropped
 afb:cl.empty
+afb:cl.nocapture
 afb:cl.sub
 afb:cl.title
 afb:dash.adapter
@@ -3274,6 +3286,7 @@ aii:cl.copy
 aii:cl.copyfail
 aii:cl.dropped
 aii:cl.empty
+aii:cl.nocapture
 aii:cl.sub
 aii:cl.title
 aii:dash.adapter
@@ -3544,6 +3557,7 @@ ain:cl.copy
 ain:cl.copyfail
 ain:cl.dropped
 ain:cl.empty
+ain:cl.nocapture
 ain:cl.sub
 ain:cl.title
 ain:dash.adapter
@@ -3812,6 +3826,7 @@ ajp:cl.copy
 ajp:cl.copyfail
 ajp:cl.dropped
 ajp:cl.empty
+ajp:cl.nocapture
 ajp:cl.sub
 ajp:cl.title
 ajp:dash.adapter
@@ -4082,6 +4097,7 @@ ak:cl.copy
 ak:cl.copyfail
 ak:cl.dropped
 ak:cl.empty
+ak:cl.nocapture
 ak:cl.sub
 ak:cl.title
 ak:dash.adapter
@@ -4350,6 +4366,7 @@ alt:cl.copy
 alt:cl.copyfail
 alt:cl.dropped
 alt:cl.empty
+alt:cl.nocapture
 alt:cl.sub
 alt:cl.title
 alt:dash.adapter
@@ -4618,6 +4635,7 @@ am:cl.copy
 am:cl.copyfail
 am:cl.dropped
 am:cl.empty
+am:cl.nocapture
 am:cl.sub
 am:cl.title
 am:dash.adapter
@@ -4886,6 +4904,7 @@ an:cl.copy
 an:cl.copyfail
 an:cl.dropped
 an:cl.empty
+an:cl.nocapture
 an:cl.sub
 an:cl.title
 an:dash.adapter
@@ -5154,6 +5173,7 @@ apc:cl.copy
 apc:cl.copyfail
 apc:cl.dropped
 apc:cl.empty
+apc:cl.nocapture
 apc:cl.sub
 apc:cl.title
 apc:dash.adapter
@@ -5425,6 +5445,7 @@ ar:cl.copy
 ar:cl.copyfail
 ar:cl.dropped
 ar:cl.empty
+ar:cl.nocapture
 ar:cl.sub
 ar:cl.title
 ar:dash.adapter
@@ -5693,6 +5714,7 @@ arn:cl.copy
 arn:cl.copyfail
 arn:cl.dropped
 arn:cl.empty
+arn:cl.nocapture
 arn:cl.sub
 arn:cl.title
 arn:dash.adapter
@@ -5961,6 +5983,7 @@ arq:cl.copy
 arq:cl.copyfail
 arq:cl.dropped
 arq:cl.empty
+arq:cl.nocapture
 arq:cl.sub
 arq:cl.title
 arq:dash.adapter
@@ -6231,6 +6254,7 @@ ary:cl.copy
 ary:cl.copyfail
 ary:cl.dropped
 ary:cl.empty
+ary:cl.nocapture
 ary:cl.sub
 ary:cl.title
 ary:dash.adapter
@@ -6499,6 +6523,7 @@ arz:cl.copy
 arz:cl.copyfail
 arz:cl.dropped
 arz:cl.empty
+arz:cl.nocapture
 arz:cl.sub
 arz:cl.title
 arz:dash.adapter
@@ -6767,6 +6792,7 @@ as:cl.copy
 as:cl.copyfail
 as:cl.dropped
 as:cl.empty
+as:cl.nocapture
 as:cl.sub
 as:cl.title
 as:dash.adapter
@@ -7035,6 +7061,7 @@ ast:cl.copy
 ast:cl.copyfail
 ast:cl.dropped
 ast:cl.empty
+ast:cl.nocapture
 ast:cl.sub
 ast:cl.title
 ast:dash.adapter
@@ -7303,6 +7330,7 @@ av:cl.copy
 av:cl.copyfail
 av:cl.dropped
 av:cl.empty
+av:cl.nocapture
 av:cl.sub
 av:cl.title
 av:dash.adapter
@@ -7571,6 +7599,7 @@ awa:cl.copy
 awa:cl.copyfail
 awa:cl.dropped
 awa:cl.empty
+awa:cl.nocapture
 awa:cl.sub
 awa:cl.title
 awa:dash.adapter
@@ -7839,6 +7868,7 @@ ay:cl.copy
 ay:cl.copyfail
 ay:cl.dropped
 ay:cl.empty
+ay:cl.nocapture
 ay:cl.sub
 ay:cl.title
 ay:dash.adapter
@@ -8107,6 +8137,7 @@ ayn:cl.copy
 ayn:cl.copyfail
 ayn:cl.dropped
 ayn:cl.empty
+ayn:cl.nocapture
 ayn:cl.sub
 ayn:cl.title
 ayn:dash.adapter
@@ -8377,6 +8408,7 @@ ayp:cl.copy
 ayp:cl.copyfail
 ayp:cl.dropped
 ayp:cl.empty
+ayp:cl.nocapture
 ayp:cl.sub
 ayp:cl.title
 ayp:dash.adapter
@@ -8647,6 +8679,7 @@ az:cl.copy
 az:cl.copyfail
 az:cl.dropped
 az:cl.empty
+az:cl.nocapture
 az:cl.sub
 az:cl.title
 az:dash.adapter
@@ -8916,6 +8949,7 @@ azb:cl.copy
 azb:cl.copyfail
 azb:cl.dropped
 azb:cl.empty
+azb:cl.nocapture
 azb:cl.sub
 azb:cl.title
 azb:dash.adapter
@@ -9186,6 +9220,7 @@ ba:cl.copy
 ba:cl.copyfail
 ba:cl.dropped
 ba:cl.empty
+ba:cl.nocapture
 ba:cl.sub
 ba:cl.title
 ba:dash.adapter
@@ -9454,6 +9489,7 @@ ban:cl.copy
 ban:cl.copyfail
 ban:cl.dropped
 ban:cl.empty
+ban:cl.nocapture
 ban:cl.sub
 ban:cl.title
 ban:dash.adapter
@@ -9722,6 +9758,7 @@ bar:cl.copy
 bar:cl.copyfail
 bar:cl.dropped
 bar:cl.empty
+bar:cl.nocapture
 bar:cl.sub
 bar:cl.title
 bar:dash.adapter
@@ -9992,6 +10029,7 @@ bas:cl.copy
 bas:cl.copyfail
 bas:cl.dropped
 bas:cl.empty
+bas:cl.nocapture
 bas:cl.sub
 bas:cl.title
 bas:dash.adapter
@@ -10262,6 +10300,7 @@ bci:cl.copy
 bci:cl.copyfail
 bci:cl.dropped
 bci:cl.empty
+bci:cl.nocapture
 bci:cl.sub
 bci:cl.title
 bci:dash.adapter
@@ -10532,6 +10571,7 @@ be:cl.copy
 be:cl.copyfail
 be:cl.dropped
 be:cl.empty
+be:cl.nocapture
 be:cl.sub
 be:cl.title
 be:dash.adapter
@@ -10802,6 +10842,7 @@ bem:cl.copy
 bem:cl.copyfail
 bem:cl.dropped
 bem:cl.empty
+bem:cl.nocapture
 bem:cl.sub
 bem:cl.title
 bem:dash.adapter
@@ -11072,6 +11113,7 @@ bg:cl.copy
 bg:cl.copyfail
 bg:cl.dropped
 bg:cl.empty
+bg:cl.nocapture
 bg:cl.sub
 bg:cl.title
 bg:dash.adapter
@@ -11370,6 +11412,7 @@ bh:cl.copy
 bh:cl.copyfail
 bh:cl.dropped
 bh:cl.empty
+bh:cl.nocapture
 bh:cl.sub
 bh:cl.title
 bh:dash.adapter
@@ -11638,6 +11681,7 @@ bho:cl.copy
 bho:cl.copyfail
 bho:cl.dropped
 bho:cl.empty
+bho:cl.nocapture
 bho:cl.sub
 bho:cl.title
 bho:dash.adapter
@@ -11906,6 +11950,7 @@ bi:cl.copy
 bi:cl.copyfail
 bi:cl.dropped
 bi:cl.empty
+bi:cl.nocapture
 bi:cl.sub
 bi:cl.title
 bi:dash.adapter
@@ -12174,6 +12219,7 @@ bik:cl.copy
 bik:cl.copyfail
 bik:cl.dropped
 bik:cl.empty
+bik:cl.nocapture
 bik:cl.sub
 bik:cl.title
 bik:dash.adapter
@@ -12442,6 +12488,7 @@ bjn:cl.copy
 bjn:cl.copyfail
 bjn:cl.dropped
 bjn:cl.empty
+bjn:cl.nocapture
 bjn:cl.sub
 bjn:cl.title
 bjn:dash.adapter
@@ -12712,6 +12759,7 @@ blt:cl.copy
 blt:cl.copyfail
 blt:cl.dropped
 blt:cl.empty
+blt:cl.nocapture
 blt:cl.sub
 blt:cl.title
 blt:dash.adapter
@@ -12982,6 +13030,7 @@ bm:cl.copy
 bm:cl.copyfail
 bm:cl.dropped
 bm:cl.empty
+bm:cl.nocapture
 bm:cl.sub
 bm:cl.title
 bm:dash.adapter
@@ -13250,6 +13299,7 @@ bn:cl.copy
 bn:cl.copyfail
 bn:cl.dropped
 bn:cl.empty
+bn:cl.nocapture
 bn:cl.sub
 bn:cl.title
 bn:dash.adapter
@@ -13518,6 +13568,7 @@ bo:cl.copy
 bo:cl.copyfail
 bo:cl.dropped
 bo:cl.empty
+bo:cl.nocapture
 bo:cl.sub
 bo:cl.title
 bo:dash.adapter
@@ -13787,6 +13838,7 @@ bqi:cl.copy
 bqi:cl.copyfail
 bqi:cl.dropped
 bqi:cl.empty
+bqi:cl.nocapture
 bqi:cl.sub
 bqi:cl.title
 bqi:dash.adapter
@@ -14057,6 +14109,7 @@ br:cl.copy
 br:cl.copyfail
 br:cl.dropped
 br:cl.empty
+br:cl.nocapture
 br:cl.sub
 br:cl.title
 br:dash.adapter
@@ -14325,6 +14378,7 @@ brx:cl.copy
 brx:cl.copyfail
 brx:cl.dropped
 brx:cl.empty
+brx:cl.nocapture
 brx:cl.sub
 brx:cl.title
 brx:dash.adapter
@@ -14593,6 +14647,7 @@ bs:cl.copy
 bs:cl.copyfail
 bs:cl.dropped
 bs:cl.empty
+bs:cl.nocapture
 bs:cl.sub
 bs:cl.title
 bs:dash.adapter
@@ -14861,6 +14916,7 @@ bua:cl.copy
 bua:cl.copyfail
 bua:cl.dropped
 bua:cl.empty
+bua:cl.nocapture
 bua:cl.sub
 bua:cl.title
 bua:dash.adapter
@@ -15131,6 +15187,7 @@ bug:cl.copy
 bug:cl.copyfail
 bug:cl.dropped
 bug:cl.empty
+bug:cl.nocapture
 bug:cl.sub
 bug:cl.title
 bug:dash.adapter
@@ -15399,6 +15456,7 @@ byn:cl.copy
 byn:cl.copyfail
 byn:cl.dropped
 byn:cl.empty
+byn:cl.nocapture
 byn:cl.sub
 byn:cl.title
 byn:dash.adapter
@@ -15669,6 +15727,7 @@ bzj:cl.copy
 bzj:cl.copyfail
 bzj:cl.dropped
 bzj:cl.empty
+bzj:cl.nocapture
 bzj:cl.sub
 bzj:cl.title
 bzj:dash.adapter
@@ -15939,6 +15998,7 @@ ca:cl.copy
 ca:cl.copyfail
 ca:cl.dropped
 ca:cl.empty
+ca:cl.nocapture
 ca:cl.sub
 ca:cl.title
 ca:dash.adapter
@@ -16207,6 +16267,7 @@ cak:cl.copy
 cak:cl.copyfail
 cak:cl.dropped
 cak:cl.empty
+cak:cl.nocapture
 cak:cl.sub
 cak:cl.title
 cak:dash.adapter
@@ -16475,6 +16536,7 @@ cal:cl.copy
 cal:cl.copyfail
 cal:cl.dropped
 cal:cl.empty
+cal:cl.nocapture
 cal:cl.sub
 cal:cl.title
 cal:dash.adapter
@@ -16745,6 +16807,7 @@ cbk:cl.copy
 cbk:cl.copyfail
 cbk:cl.dropped
 cbk:cl.empty
+cbk:cl.nocapture
 cbk:cl.sub
 cbk:cl.title
 cbk:dash.adapter
@@ -17015,6 +17078,7 @@ ccp:cl.copy
 ccp:cl.copyfail
 ccp:cl.dropped
 ccp:cl.empty
+ccp:cl.nocapture
 ccp:cl.sub
 ccp:cl.title
 ccp:dash.adapter
@@ -17285,6 +17349,7 @@ cdo:cl.copy
 cdo:cl.copyfail
 cdo:cl.dropped
 cdo:cl.empty
+cdo:cl.nocapture
 cdo:cl.sub
 cdo:cl.title
 cdo:dash.adapter
@@ -17553,6 +17618,7 @@ ce:cl.copy
 ce:cl.copyfail
 ce:cl.dropped
 ce:cl.empty
+ce:cl.nocapture
 ce:cl.sub
 ce:cl.title
 ce:dash.adapter
@@ -17821,6 +17887,7 @@ ceb:cl.copy
 ceb:cl.copyfail
 ceb:cl.dropped
 ceb:cl.empty
+ceb:cl.nocapture
 ceb:cl.sub
 ceb:cl.title
 ceb:dash.adapter
@@ -18089,6 +18156,7 @@ cgg:cl.copy
 cgg:cl.copyfail
 cgg:cl.dropped
 cgg:cl.empty
+cgg:cl.nocapture
 cgg:cl.sub
 cgg:cl.title
 cgg:dash.adapter
@@ -18359,6 +18427,7 @@ ch:cl.copy
 ch:cl.copyfail
 ch:cl.dropped
 ch:cl.empty
+ch:cl.nocapture
 ch:cl.sub
 ch:cl.title
 ch:dash.adapter
@@ -18629,6 +18698,7 @@ chb:cl.copy
 chb:cl.copyfail
 chb:cl.dropped
 chb:cl.empty
+chb:cl.nocapture
 chb:cl.sub
 chb:cl.title
 chb:dash.adapter
@@ -18899,6 +18969,7 @@ cho:cl.copy
 cho:cl.copyfail
 cho:cl.dropped
 cho:cl.empty
+cho:cl.nocapture
 cho:cl.sub
 cho:cl.title
 cho:dash.adapter
@@ -19167,6 +19238,7 @@ chr:cl.copy
 chr:cl.copyfail
 chr:cl.dropped
 chr:cl.empty
+chr:cl.nocapture
 chr:cl.sub
 chr:cl.title
 chr:dash.adapter
@@ -19435,6 +19507,7 @@ chu:cl.copy
 chu:cl.copyfail
 chu:cl.dropped
 chu:cl.empty
+chu:cl.nocapture
 chu:cl.sub
 chu:cl.title
 chu:dash.adapter
@@ -19705,6 +19778,7 @@ chy:cl.copy
 chy:cl.copyfail
 chy:cl.dropped
 chy:cl.empty
+chy:cl.nocapture
 chy:cl.sub
 chy:cl.title
 chy:dash.adapter
@@ -19973,6 +20047,7 @@ cim:cl.copy
 cim:cl.copyfail
 cim:cl.dropped
 cim:cl.empty
+cim:cl.nocapture
 cim:cl.sub
 cim:cl.title
 cim:dash.adapter
@@ -20243,6 +20318,7 @@ cjm:cl.copy
 cjm:cl.copyfail
 cjm:cl.dropped
 cjm:cl.empty
+cjm:cl.nocapture
 cjm:cl.sub
 cjm:cl.title
 cjm:dash.adapter
@@ -20514,6 +20590,7 @@ ckb:cl.copy
 ckb:cl.copyfail
 ckb:cl.dropped
 ckb:cl.empty
+ckb:cl.nocapture
 ckb:cl.sub
 ckb:cl.title
 ckb:dash.adapter
@@ -20784,6 +20861,7 @@ co:cl.copy
 co:cl.copyfail
 co:cl.dropped
 co:cl.empty
+co:cl.nocapture
 co:cl.sub
 co:cl.title
 co:dash.adapter
@@ -21052,6 +21130,7 @@ cr:cl.copy
 cr:cl.copyfail
 cr:cl.dropped
 cr:cl.empty
+cr:cl.nocapture
 cr:cl.sub
 cr:cl.title
 cr:dash.adapter
@@ -21320,6 +21399,7 @@ crh:cl.copy
 crh:cl.copyfail
 crh:cl.dropped
 crh:cl.empty
+crh:cl.nocapture
 crh:cl.sub
 crh:cl.title
 crh:dash.adapter
@@ -21590,6 +21670,7 @@ crs:cl.copy
 crs:cl.copyfail
 crs:cl.dropped
 crs:cl.empty
+crs:cl.nocapture
 crs:cl.sub
 crs:cl.title
 crs:dash.adapter
@@ -21858,6 +21939,7 @@ cs:cl.copy
 cs:cl.copyfail
 cs:cl.dropped
 cs:cl.empty
+cs:cl.nocapture
 cs:cl.sub
 cs:cl.title
 cs:dash.adapter
@@ -22126,6 +22208,7 @@ csb:cl.copy
 csb:cl.copyfail
 csb:cl.dropped
 csb:cl.empty
+csb:cl.nocapture
 csb:cl.sub
 csb:cl.title
 csb:dash.adapter
@@ -22394,6 +22477,7 @@ cu:cl.copy
 cu:cl.copyfail
 cu:cl.dropped
 cu:cl.empty
+cu:cl.nocapture
 cu:cl.sub
 cu:cl.title
 cu:dash.adapter
@@ -22662,6 +22746,7 @@ cv:cl.copy
 cv:cl.copyfail
 cv:cl.dropped
 cv:cl.empty
+cv:cl.nocapture
 cv:cl.sub
 cv:cl.title
 cv:dash.adapter
@@ -22930,6 +23015,7 @@ cy:cl.copy
 cy:cl.copyfail
 cy:cl.dropped
 cy:cl.empty
+cy:cl.nocapture
 cy:cl.sub
 cy:cl.title
 cy:dash.adapter
@@ -23198,6 +23284,7 @@ cyo:cl.copy
 cyo:cl.copyfail
 cyo:cl.dropped
 cyo:cl.empty
+cyo:cl.nocapture
 cyo:cl.sub
 cyo:cl.title
 cyo:dash.adapter
@@ -23468,6 +23555,7 @@ da:cl.copy
 da:cl.copyfail
 da:cl.dropped
 da:cl.empty
+da:cl.nocapture
 da:cl.sub
 da:cl.title
 da:dash.adapter
@@ -23736,6 +23824,7 @@ dag:cl.copy
 dag:cl.copyfail
 dag:cl.dropped
 dag:cl.empty
+dag:cl.nocapture
 dag:cl.sub
 dag:cl.title
 dag:dash.adapter
@@ -24004,6 +24093,7 @@ dar:cl.copy
 dar:cl.copyfail
 dar:cl.dropped
 dar:cl.empty
+dar:cl.nocapture
 dar:cl.sub
 dar:cl.title
 dar:dash.adapter
@@ -24274,6 +24364,7 @@ dav:cl.copy
 dav:cl.copyfail
 dav:cl.dropped
 dav:cl.empty
+dav:cl.nocapture
 dav:cl.sub
 dav:cl.title
 dav:dash.adapter
@@ -24544,6 +24635,7 @@ de:cl.copy
 de:cl.copyfail
 de:cl.dropped
 de:cl.empty
+de:cl.nocapture
 de:cl.sub
 de:cl.title
 de:dash.adapter
@@ -24812,6 +24904,7 @@ din:cl.copy
 din:cl.copyfail
 din:cl.dropped
 din:cl.empty
+din:cl.nocapture
 din:cl.sub
 din:cl.title
 din:dash.adapter
@@ -25080,6 +25173,7 @@ doi:cl.copy
 doi:cl.copyfail
 doi:cl.dropped
 doi:cl.empty
+doi:cl.nocapture
 doi:cl.sub
 doi:cl.title
 doi:dash.adapter
@@ -25350,6 +25444,7 @@ dsb:cl.copy
 dsb:cl.copyfail
 dsb:cl.dropped
 dsb:cl.empty
+dsb:cl.nocapture
 dsb:cl.sub
 dsb:cl.title
 dsb:dash.adapter
@@ -25618,6 +25713,7 @@ dty:cl.copy
 dty:cl.copyfail
 dty:cl.dropped
 dty:cl.empty
+dty:cl.nocapture
 dty:cl.sub
 dty:cl.title
 dty:dash.adapter
@@ -25889,6 +25985,7 @@ dv:cl.copy
 dv:cl.copyfail
 dv:cl.dropped
 dv:cl.empty
+dv:cl.nocapture
 dv:cl.sub
 dv:cl.title
 dv:dash.adapter
@@ -26157,6 +26254,7 @@ dyu:cl.copy
 dyu:cl.copyfail
 dyu:cl.dropped
 dyu:cl.empty
+dyu:cl.nocapture
 dyu:cl.sub
 dyu:cl.title
 dyu:dash.adapter
@@ -26425,6 +26523,7 @@ dz:cl.copy
 dz:cl.copyfail
 dz:cl.dropped
 dz:cl.empty
+dz:cl.nocapture
 dz:cl.sub
 dz:cl.title
 dz:dash.adapter
@@ -26693,6 +26792,7 @@ ee:cl.copy
 ee:cl.copyfail
 ee:cl.dropped
 ee:cl.empty
+ee:cl.nocapture
 ee:cl.sub
 ee:cl.title
 ee:dash.adapter
@@ -26961,6 +27061,7 @@ el:cl.copy
 el:cl.copyfail
 el:cl.dropped
 el:cl.empty
+el:cl.nocapture
 el:cl.sub
 el:cl.title
 el:dash.adapter
@@ -27229,6 +27330,7 @@ eo:cl.copy
 eo:cl.copyfail
 eo:cl.dropped
 eo:cl.empty
+eo:cl.nocapture
 eo:cl.sub
 eo:cl.title
 eo:dash.adapter
@@ -27497,6 +27599,7 @@ es:cl.copy
 es:cl.copyfail
 es:cl.dropped
 es:cl.empty
+es:cl.nocapture
 es:cl.sub
 es:cl.title
 es:dash.adapter
@@ -27765,6 +27868,7 @@ et:cl.copy
 et:cl.copyfail
 et:cl.dropped
 et:cl.empty
+et:cl.nocapture
 et:cl.sub
 et:cl.title
 et:dash.adapter
@@ -28033,6 +28137,7 @@ eu:cl.copy
 eu:cl.copyfail
 eu:cl.dropped
 eu:cl.empty
+eu:cl.nocapture
 eu:cl.sub
 eu:cl.title
 eu:dash.adapter
@@ -28301,6 +28406,7 @@ ewo:cl.copy
 ewo:cl.copyfail
 ewo:cl.dropped
 ewo:cl.empty
+ewo:cl.nocapture
 ewo:cl.sub
 ewo:cl.title
 ewo:dash.adapter
@@ -28571,6 +28677,7 @@ ext:cl.copy
 ext:cl.copyfail
 ext:cl.dropped
 ext:cl.empty
+ext:cl.nocapture
 ext:cl.sub
 ext:cl.title
 ext:dash.adapter
@@ -28840,6 +28947,7 @@ fa:cl.copy
 fa:cl.copyfail
 fa:cl.dropped
 fa:cl.empty
+fa:cl.nocapture
 fa:cl.sub
 fa:cl.title
 fa:dash.adapter
@@ -29108,6 +29216,7 @@ ff:cl.copy
 ff:cl.copyfail
 ff:cl.dropped
 ff:cl.empty
+ff:cl.nocapture
 ff:cl.sub
 ff:cl.title
 ff:dash.adapter
@@ -29376,6 +29485,7 @@ fi:cl.copy
 fi:cl.copyfail
 fi:cl.dropped
 fi:cl.empty
+fi:cl.nocapture
 fi:cl.sub
 fi:cl.title
 fi:dash.adapter
@@ -29644,6 +29754,7 @@ fj:cl.copy
 fj:cl.copyfail
 fj:cl.dropped
 fj:cl.empty
+fj:cl.nocapture
 fj:cl.sub
 fj:cl.title
 fj:dash.adapter
@@ -29912,6 +30023,7 @@ fkv:cl.copy
 fkv:cl.copyfail
 fkv:cl.dropped
 fkv:cl.empty
+fkv:cl.nocapture
 fkv:cl.sub
 fkv:cl.title
 fkv:dash.adapter
@@ -30182,6 +30294,7 @@ fo:cl.copy
 fo:cl.copyfail
 fo:cl.dropped
 fo:cl.empty
+fo:cl.nocapture
 fo:cl.sub
 fo:cl.title
 fo:dash.adapter
@@ -30450,6 +30563,7 @@ fon:cl.copy
 fon:cl.copyfail
 fon:cl.dropped
 fon:cl.empty
+fon:cl.nocapture
 fon:cl.sub
 fon:cl.title
 fon:dash.adapter
@@ -30720,6 +30834,7 @@ fr:cl.copy
 fr:cl.copyfail
 fr:cl.dropped
 fr:cl.empty
+fr:cl.nocapture
 fr:cl.sub
 fr:cl.title
 fr:dash.adapter
@@ -30988,6 +31103,7 @@ frr:cl.copy
 frr:cl.copyfail
 frr:cl.dropped
 frr:cl.empty
+frr:cl.nocapture
 frr:cl.sub
 frr:cl.title
 frr:dash.adapter
@@ -31258,6 +31374,7 @@ fur:cl.copy
 fur:cl.copyfail
 fur:cl.dropped
 fur:cl.empty
+fur:cl.nocapture
 fur:cl.sub
 fur:cl.title
 fur:dash.adapter
@@ -31526,6 +31643,7 @@ fvr:cl.copy
 fvr:cl.copyfail
 fvr:cl.dropped
 fvr:cl.empty
+fvr:cl.nocapture
 fvr:cl.sub
 fvr:cl.title
 fvr:dash.adapter
@@ -31796,6 +31914,7 @@ fy:cl.copy
 fy:cl.copyfail
 fy:cl.dropped
 fy:cl.empty
+fy:cl.nocapture
 fy:cl.sub
 fy:cl.title
 fy:dash.adapter
@@ -32064,6 +32183,7 @@ ga:cl.copy
 ga:cl.copyfail
 ga:cl.dropped
 ga:cl.empty
+ga:cl.nocapture
 ga:cl.sub
 ga:cl.title
 ga:dash.adapter
@@ -32332,6 +32452,7 @@ gaa:cl.copy
 gaa:cl.copyfail
 gaa:cl.dropped
 gaa:cl.empty
+gaa:cl.nocapture
 gaa:cl.sub
 gaa:cl.title
 gaa:dash.adapter
@@ -32602,6 +32723,7 @@ gag:cl.copy
 gag:cl.copyfail
 gag:cl.dropped
 gag:cl.empty
+gag:cl.nocapture
 gag:cl.sub
 gag:cl.title
 gag:dash.adapter
@@ -32872,6 +32994,7 @@ gan:cl.copy
 gan:cl.copyfail
 gan:cl.dropped
 gan:cl.empty
+gan:cl.nocapture
 gan:cl.sub
 gan:cl.title
 gan:dash.adapter
@@ -33140,6 +33263,7 @@ gbm:cl.copy
 gbm:cl.copyfail
 gbm:cl.dropped
 gbm:cl.empty
+gbm:cl.nocapture
 gbm:cl.sub
 gbm:cl.title
 gbm:dash.adapter
@@ -33410,6 +33534,7 @@ gcf:cl.copy
 gcf:cl.copyfail
 gcf:cl.dropped
 gcf:cl.empty
+gcf:cl.nocapture
 gcf:cl.sub
 gcf:cl.title
 gcf:dash.adapter
@@ -33680,6 +33805,7 @@ gd:cl.copy
 gd:cl.copyfail
 gd:cl.dropped
 gd:cl.empty
+gd:cl.nocapture
 gd:cl.sub
 gd:cl.title
 gd:dash.adapter
@@ -33948,6 +34074,7 @@ gez:cl.copy
 gez:cl.copyfail
 gez:cl.dropped
 gez:cl.empty
+gez:cl.nocapture
 gez:cl.sub
 gez:cl.title
 gez:dash.adapter
@@ -34218,6 +34345,7 @@ gil:cl.copy
 gil:cl.copyfail
 gil:cl.dropped
 gil:cl.empty
+gil:cl.nocapture
 gil:cl.sub
 gil:cl.title
 gil:dash.adapter
@@ -34486,6 +34614,7 @@ gl:cl.copy
 gl:cl.copyfail
 gl:cl.dropped
 gl:cl.empty
+gl:cl.nocapture
 gl:cl.sub
 gl:cl.title
 gl:dash.adapter
@@ -34755,6 +34884,7 @@ glk:cl.copy
 glk:cl.copyfail
 glk:cl.dropped
 glk:cl.empty
+glk:cl.nocapture
 glk:cl.sub
 glk:cl.title
 glk:dash.adapter
@@ -35025,6 +35155,7 @@ gn:cl.copy
 gn:cl.copyfail
 gn:cl.dropped
 gn:cl.empty
+gn:cl.nocapture
 gn:cl.sub
 gn:cl.title
 gn:dash.adapter
@@ -35293,6 +35424,7 @@ gon:cl.copy
 gon:cl.copyfail
 gon:cl.dropped
 gon:cl.empty
+gon:cl.nocapture
 gon:cl.sub
 gon:cl.title
 gon:dash.adapter
@@ -35563,6 +35695,7 @@ gor:cl.copy
 gor:cl.copyfail
 gor:cl.dropped
 gor:cl.empty
+gor:cl.nocapture
 gor:cl.sub
 gor:cl.title
 gor:dash.adapter
@@ -35831,6 +35964,7 @@ grc:cl.copy
 grc:cl.copyfail
 grc:cl.dropped
 grc:cl.empty
+grc:cl.nocapture
 grc:cl.sub
 grc:cl.title
 grc:dash.adapter
@@ -36099,6 +36233,7 @@ grt:cl.copy
 grt:cl.copyfail
 grt:cl.dropped
 grt:cl.empty
+grt:cl.nocapture
 grt:cl.sub
 grt:cl.title
 grt:dash.adapter
@@ -36369,6 +36504,7 @@ gsw:cl.copy
 gsw:cl.copyfail
 gsw:cl.dropped
 gsw:cl.empty
+gsw:cl.nocapture
 gsw:cl.sub
 gsw:cl.title
 gsw:dash.adapter
@@ -36639,6 +36775,7 @@ gu:cl.copy
 gu:cl.copyfail
 gu:cl.dropped
 gu:cl.empty
+gu:cl.nocapture
 gu:cl.sub
 gu:cl.title
 gu:dash.adapter
@@ -36907,6 +37044,7 @@ guc:cl.copy
 guc:cl.copyfail
 guc:cl.dropped
 guc:cl.empty
+guc:cl.nocapture
 guc:cl.sub
 guc:cl.title
 guc:dash.adapter
@@ -37177,6 +37315,7 @@ guq:cl.copy
 guq:cl.copyfail
 guq:cl.dropped
 guq:cl.empty
+guq:cl.nocapture
 guq:cl.sub
 guq:cl.title
 guq:dash.adapter
@@ -37447,6 +37586,7 @@ gur:cl.copy
 gur:cl.copyfail
 gur:cl.dropped
 gur:cl.empty
+gur:cl.nocapture
 gur:cl.sub
 gur:cl.title
 gur:dash.adapter
@@ -37715,6 +37855,7 @@ guw:cl.copy
 guw:cl.copyfail
 guw:cl.dropped
 guw:cl.empty
+guw:cl.nocapture
 guw:cl.sub
 guw:cl.title
 guw:dash.adapter
@@ -37985,6 +38126,7 @@ gv:cl.copy
 gv:cl.copyfail
 gv:cl.dropped
 gv:cl.empty
+gv:cl.nocapture
 gv:cl.sub
 gv:cl.title
 gv:dash.adapter
@@ -38253,6 +38395,7 @@ ha:cl.copy
 ha:cl.copyfail
 ha:cl.dropped
 ha:cl.empty
+ha:cl.nocapture
 ha:cl.sub
 ha:cl.title
 ha:dash.adapter
@@ -38521,6 +38664,7 @@ hak:cl.copy
 hak:cl.copyfail
 hak:cl.dropped
 hak:cl.empty
+hak:cl.nocapture
 hak:cl.sub
 hak:cl.title
 hak:dash.adapter
@@ -38789,6 +38933,7 @@ haw:cl.copy
 haw:cl.copyfail
 haw:cl.dropped
 haw:cl.empty
+haw:cl.nocapture
 haw:cl.sub
 haw:cl.title
 haw:dash.adapter
@@ -39058,6 +39203,7 @@ he:cl.copy
 he:cl.copyfail
 he:cl.dropped
 he:cl.empty
+he:cl.nocapture
 he:cl.sub
 he:cl.title
 he:dash.adapter
@@ -39326,6 +39472,7 @@ hi:cl.copy
 hi:cl.copyfail
 hi:cl.dropped
 hi:cl.empty
+hi:cl.nocapture
 hi:cl.sub
 hi:cl.title
 hi:dash.adapter
@@ -39594,6 +39741,7 @@ hif:cl.copy
 hif:cl.copyfail
 hif:cl.dropped
 hif:cl.empty
+hif:cl.nocapture
 hif:cl.sub
 hif:cl.title
 hif:dash.adapter
@@ -39862,6 +40010,7 @@ hil:cl.copy
 hil:cl.copyfail
 hil:cl.dropped
 hil:cl.empty
+hil:cl.nocapture
 hil:cl.sub
 hil:cl.title
 hil:dash.adapter
@@ -40130,6 +40279,7 @@ hmn:cl.copy
 hmn:cl.copyfail
 hmn:cl.dropped
 hmn:cl.empty
+hmn:cl.nocapture
 hmn:cl.sub
 hmn:cl.title
 hmn:dash.adapter
@@ -40398,6 +40548,7 @@ hne:cl.copy
 hne:cl.copyfail
 hne:cl.dropped
 hne:cl.empty
+hne:cl.nocapture
 hne:cl.sub
 hne:cl.title
 hne:dash.adapter
@@ -40666,6 +40817,7 @@ hni:cl.copy
 hni:cl.copyfail
 hni:cl.dropped
 hni:cl.empty
+hni:cl.nocapture
 hni:cl.sub
 hni:cl.title
 hni:dash.adapter
@@ -40936,6 +41088,7 @@ hnj:cl.copy
 hnj:cl.copyfail
 hnj:cl.dropped
 hnj:cl.empty
+hnj:cl.nocapture
 hnj:cl.sub
 hnj:cl.title
 hnj:dash.adapter
@@ -41206,6 +41359,7 @@ hnn:cl.copy
 hnn:cl.copyfail
 hnn:cl.dropped
 hnn:cl.empty
+hnn:cl.nocapture
 hnn:cl.sub
 hnn:cl.title
 hnn:dash.adapter
@@ -41476,6 +41630,7 @@ hns:cl.copy
 hns:cl.copyfail
 hns:cl.dropped
 hns:cl.empty
+hns:cl.nocapture
 hns:cl.sub
 hns:cl.title
 hns:dash.adapter
@@ -41746,6 +41901,7 @@ ho:cl.copy
 ho:cl.copyfail
 ho:cl.dropped
 ho:cl.empty
+ho:cl.nocapture
 ho:cl.sub
 ho:cl.title
 ho:dash.adapter
@@ -42014,6 +42170,7 @@ hr:cl.copy
 hr:cl.copyfail
 hr:cl.dropped
 hr:cl.empty
+hr:cl.nocapture
 hr:cl.sub
 hr:cl.title
 hr:dash.adapter
@@ -42282,6 +42439,7 @@ hsb:cl.copy
 hsb:cl.copyfail
 hsb:cl.dropped
 hsb:cl.empty
+hsb:cl.nocapture
 hsb:cl.sub
 hsb:cl.title
 hsb:dash.adapter
@@ -42550,6 +42708,7 @@ hsn:cl.copy
 hsn:cl.copyfail
 hsn:cl.dropped
 hsn:cl.empty
+hsn:cl.nocapture
 hsn:cl.sub
 hsn:cl.title
 hsn:dash.adapter
@@ -42818,6 +42977,7 @@ ht:cl.copy
 ht:cl.copyfail
 ht:cl.dropped
 ht:cl.empty
+ht:cl.nocapture
 ht:cl.sub
 ht:cl.title
 ht:dash.adapter
@@ -43086,6 +43246,7 @@ hu:cl.copy
 hu:cl.copyfail
 hu:cl.dropped
 hu:cl.empty
+hu:cl.nocapture
 hu:cl.sub
 hu:cl.title
 hu:dash.adapter
@@ -43354,6 +43515,7 @@ hy:cl.copy
 hy:cl.copyfail
 hy:cl.dropped
 hy:cl.empty
+hy:cl.nocapture
 hy:cl.sub
 hy:cl.title
 hy:dash.adapter
@@ -43622,6 +43784,7 @@ hz:cl.copy
 hz:cl.copyfail
 hz:cl.dropped
 hz:cl.empty
+hz:cl.nocapture
 hz:cl.sub
 hz:cl.title
 hz:dash.adapter
@@ -43890,6 +44053,7 @@ ia:cl.copy
 ia:cl.copyfail
 ia:cl.dropped
 ia:cl.empty
+ia:cl.nocapture
 ia:cl.sub
 ia:cl.title
 ia:dash.adapter
@@ -44160,6 +44324,7 @@ id:cl.copy
 id:cl.copyfail
 id:cl.dropped
 id:cl.empty
+id:cl.nocapture
 id:cl.sub
 id:cl.title
 id:dash.adapter
@@ -44428,6 +44593,7 @@ ie:cl.copy
 ie:cl.copyfail
 ie:cl.dropped
 ie:cl.empty
+ie:cl.nocapture
 ie:cl.sub
 ie:cl.title
 ie:dash.adapter
@@ -44696,6 +44862,7 @@ ig:cl.copy
 ig:cl.copyfail
 ig:cl.dropped
 ig:cl.empty
+ig:cl.nocapture
 ig:cl.sub
 ig:cl.title
 ig:dash.adapter
@@ -44964,6 +45131,7 @@ ii:cl.copy
 ii:cl.copyfail
 ii:cl.dropped
 ii:cl.empty
+ii:cl.nocapture
 ii:cl.sub
 ii:cl.title
 ii:dash.adapter
@@ -45232,6 +45400,7 @@ ik:cl.copy
 ik:cl.copyfail
 ik:cl.dropped
 ik:cl.empty
+ik:cl.nocapture
 ik:cl.sub
 ik:cl.title
 ik:dash.adapter
@@ -45500,6 +45669,7 @@ ilo:cl.copy
 ilo:cl.copyfail
 ilo:cl.dropped
 ilo:cl.empty
+ilo:cl.nocapture
 ilo:cl.sub
 ilo:cl.title
 ilo:dash.adapter
@@ -45768,6 +45938,7 @@ inh:cl.copy
 inh:cl.copyfail
 inh:cl.dropped
 inh:cl.empty
+inh:cl.nocapture
 inh:cl.sub
 inh:cl.title
 inh:dash.adapter
@@ -46036,6 +46207,7 @@ io:cl.copy
 io:cl.copyfail
 io:cl.dropped
 io:cl.empty
+io:cl.nocapture
 io:cl.sub
 io:cl.title
 io:dash.adapter
@@ -46306,6 +46478,7 @@ is:cl.copy
 is:cl.copyfail
 is:cl.dropped
 is:cl.empty
+is:cl.nocapture
 is:cl.sub
 is:cl.title
 is:dash.adapter
@@ -46574,6 +46747,7 @@ it:cl.copy
 it:cl.copyfail
 it:cl.dropped
 it:cl.empty
+it:cl.nocapture
 it:cl.sub
 it:cl.title
 it:dash.adapter
@@ -46842,6 +47016,7 @@ iu:cl.copy
 iu:cl.copyfail
 iu:cl.dropped
 iu:cl.empty
+iu:cl.nocapture
 iu:cl.sub
 iu:cl.title
 iu:dash.adapter
@@ -47110,6 +47285,7 @@ ixl:cl.copy
 ixl:cl.copyfail
 ixl:cl.dropped
 ixl:cl.empty
+ixl:cl.nocapture
 ixl:cl.sub
 ixl:cl.title
 ixl:dash.adapter
@@ -47380,6 +47556,7 @@ ja:cl.copy
 ja:cl.copyfail
 ja:cl.dropped
 ja:cl.empty
+ja:cl.nocapture
 ja:cl.sub
 ja:cl.title
 ja:dash.adapter
@@ -47648,6 +47825,7 @@ jam:cl.copy
 jam:cl.copyfail
 jam:cl.dropped
 jam:cl.empty
+jam:cl.nocapture
 jam:cl.sub
 jam:cl.title
 jam:dash.adapter
@@ -47916,6 +48094,7 @@ jbo:cl.copy
 jbo:cl.copyfail
 jbo:cl.dropped
 jbo:cl.empty
+jbo:cl.nocapture
 jbo:cl.sub
 jbo:cl.title
 jbo:dash.adapter
@@ -48186,6 +48365,7 @@ jv:cl.copy
 jv:cl.copyfail
 jv:cl.dropped
 jv:cl.empty
+jv:cl.nocapture
 jv:cl.sub
 jv:cl.title
 jv:dash.adapter
@@ -48454,6 +48634,7 @@ jvn:cl.copy
 jvn:cl.copyfail
 jvn:cl.dropped
 jvn:cl.empty
+jvn:cl.nocapture
 jvn:cl.sub
 jvn:cl.title
 jvn:dash.adapter
@@ -48724,6 +48905,7 @@ ka:cl.copy
 ka:cl.copyfail
 ka:cl.dropped
 ka:cl.empty
+ka:cl.nocapture
 ka:cl.sub
 ka:cl.title
 ka:dash.adapter
@@ -48992,6 +49174,7 @@ kaa:cl.copy
 kaa:cl.copyfail
 kaa:cl.dropped
 kaa:cl.empty
+kaa:cl.nocapture
 kaa:cl.sub
 kaa:cl.title
 kaa:dash.adapter
@@ -49260,6 +49443,7 @@ kab:cl.copy
 kab:cl.copyfail
 kab:cl.dropped
 kab:cl.empty
+kab:cl.nocapture
 kab:cl.sub
 kab:cl.title
 kab:dash.adapter
@@ -49530,6 +49714,7 @@ kac:cl.copy
 kac:cl.copyfail
 kac:cl.dropped
 kac:cl.empty
+kac:cl.nocapture
 kac:cl.sub
 kac:cl.title
 kac:dash.adapter
@@ -49802,6 +49987,7 @@ kam:cl.copy
 kam:cl.copyfail
 kam:cl.dropped
 kam:cl.empty
+kam:cl.nocapture
 kam:cl.sub
 kam:cl.title
 kam:dash.adapter
@@ -50102,6 +50288,7 @@ kbd:cl.copy
 kbd:cl.copyfail
 kbd:cl.dropped
 kbd:cl.empty
+kbd:cl.nocapture
 kbd:cl.sub
 kbd:cl.title
 kbd:dash.adapter
@@ -50372,6 +50559,7 @@ kbp:cl.copy
 kbp:cl.copyfail
 kbp:cl.dropped
 kbp:cl.empty
+kbp:cl.nocapture
 kbp:cl.sub
 kbp:cl.title
 kbp:dash.adapter
@@ -50640,6 +50828,7 @@ kca:cl.copy
 kca:cl.copyfail
 kca:cl.dropped
 kca:cl.empty
+kca:cl.nocapture
 kca:cl.sub
 kca:cl.title
 kca:dash.adapter
@@ -50910,6 +51099,7 @@ kcg:cl.copy
 kcg:cl.copyfail
 kcg:cl.dropped
 kcg:cl.empty
+kcg:cl.nocapture
 kcg:cl.sub
 kcg:cl.title
 kcg:dash.adapter
@@ -51180,6 +51370,7 @@ kde:cl.copy
 kde:cl.copyfail
 kde:cl.dropped
 kde:cl.empty
+kde:cl.nocapture
 kde:cl.sub
 kde:cl.title
 kde:dash.adapter
@@ -51450,6 +51641,7 @@ kea:cl.copy
 kea:cl.copyfail
 kea:cl.dropped
 kea:cl.empty
+kea:cl.nocapture
 kea:cl.sub
 kea:cl.title
 kea:dash.adapter
@@ -51718,6 +51910,7 @@ kek:cl.copy
 kek:cl.copyfail
 kek:cl.dropped
 kek:cl.empty
+kek:cl.nocapture
 kek:cl.sub
 kek:cl.title
 kek:dash.adapter
@@ -51986,6 +52179,7 @@ kg:cl.copy
 kg:cl.copyfail
 kg:cl.dropped
 kg:cl.empty
+kg:cl.nocapture
 kg:cl.sub
 kg:cl.title
 kg:dash.adapter
@@ -52254,6 +52448,7 @@ kha:cl.copy
 kha:cl.copyfail
 kha:cl.dropped
 kha:cl.empty
+kha:cl.nocapture
 kha:cl.sub
 kha:cl.title
 kha:dash.adapter
@@ -52524,6 +52719,7 @@ khb:cl.copy
 khb:cl.copyfail
 khb:cl.dropped
 khb:cl.empty
+khb:cl.nocapture
 khb:cl.sub
 khb:cl.title
 khb:dash.adapter
@@ -52794,6 +52990,7 @@ ki:cl.copy
 ki:cl.copyfail
 ki:cl.dropped
 ki:cl.empty
+ki:cl.nocapture
 ki:cl.sub
 ki:cl.title
 ki:dash.adapter
@@ -53062,6 +53259,7 @@ kik:cl.copy
 kik:cl.copyfail
 kik:cl.dropped
 kik:cl.empty
+kik:cl.nocapture
 kik:cl.sub
 kik:cl.title
 kik:dash.adapter
@@ -53330,6 +53528,7 @@ kj:cl.copy
 kj:cl.copyfail
 kj:cl.dropped
 kj:cl.empty
+kj:cl.nocapture
 kj:cl.sub
 kj:cl.title
 kj:dash.adapter
@@ -53598,6 +53797,7 @@ kk:cl.copy
 kk:cl.copyfail
 kk:cl.dropped
 kk:cl.empty
+kk:cl.nocapture
 kk:cl.sub
 kk:cl.title
 kk:dash.adapter
@@ -53866,6 +54066,7 @@ kl:cl.copy
 kl:cl.copyfail
 kl:cl.dropped
 kl:cl.empty
+kl:cl.nocapture
 kl:cl.sub
 kl:cl.title
 kl:dash.adapter
@@ -54134,6 +54335,7 @@ km:cl.copy
 km:cl.copyfail
 km:cl.dropped
 km:cl.empty
+km:cl.nocapture
 km:cl.sub
 km:cl.title
 km:dash.adapter
@@ -54402,6 +54604,7 @@ kmb:cl.copy
 kmb:cl.copyfail
 kmb:cl.dropped
 kmb:cl.empty
+kmb:cl.nocapture
 kmb:cl.sub
 kmb:cl.title
 kmb:dash.adapter
@@ -54672,6 +54875,7 @@ kmr:cl.copy
 kmr:cl.copyfail
 kmr:cl.dropped
 kmr:cl.empty
+kmr:cl.nocapture
 kmr:cl.sub
 kmr:cl.title
 kmr:dash.adapter
@@ -54942,6 +55146,7 @@ kn:cl.copy
 kn:cl.copyfail
 kn:cl.dropped
 kn:cl.empty
+kn:cl.nocapture
 kn:cl.sub
 kn:cl.title
 kn:dash.adapter
@@ -55210,6 +55415,7 @@ ko:cl.copy
 ko:cl.copyfail
 ko:cl.dropped
 ko:cl.empty
+ko:cl.nocapture
 ko:cl.sub
 ko:cl.title
 ko:dash.adapter
@@ -55478,6 +55684,7 @@ kok:cl.copy
 kok:cl.copyfail
 kok:cl.dropped
 kok:cl.empty
+kok:cl.nocapture
 kok:cl.sub
 kok:cl.title
 kok:dash.adapter
@@ -55746,6 +55953,7 @@ kos:cl.copy
 kos:cl.copyfail
 kos:cl.dropped
 kos:cl.empty
+kos:cl.nocapture
 kos:cl.sub
 kos:cl.title
 kos:dash.adapter
@@ -56016,6 +56224,7 @@ kpe:cl.copy
 kpe:cl.copyfail
 kpe:cl.dropped
 kpe:cl.empty
+kpe:cl.nocapture
 kpe:cl.sub
 kpe:cl.title
 kpe:dash.adapter
@@ -56286,6 +56495,7 @@ kr:cl.copy
 kr:cl.copyfail
 kr:cl.dropped
 kr:cl.empty
+kr:cl.nocapture
 kr:cl.sub
 kr:cl.title
 kr:dash.adapter
@@ -56556,6 +56766,7 @@ krc:cl.copy
 krc:cl.copyfail
 krc:cl.dropped
 krc:cl.empty
+krc:cl.nocapture
 krc:cl.sub
 krc:cl.title
 krc:dash.adapter
@@ -56824,6 +57035,7 @@ kri:cl.copy
 kri:cl.copyfail
 kri:cl.dropped
 kri:cl.empty
+kri:cl.nocapture
 kri:cl.sub
 kri:cl.title
 kri:dash.adapter
@@ -57094,6 +57306,7 @@ krl:cl.copy
 krl:cl.copyfail
 krl:cl.dropped
 krl:cl.empty
+krl:cl.nocapture
 krl:cl.sub
 krl:cl.title
 krl:dash.adapter
@@ -57363,6 +57576,7 @@ ks:cl.copy
 ks:cl.copyfail
 ks:cl.dropped
 ks:cl.empty
+ks:cl.nocapture
 ks:cl.sub
 ks:cl.title
 ks:dash.adapter
@@ -57631,6 +57845,7 @@ ksb:cl.copy
 ksb:cl.copyfail
 ksb:cl.dropped
 ksb:cl.empty
+ksb:cl.nocapture
 ksb:cl.sub
 ksb:cl.title
 ksb:dash.adapter
@@ -57901,6 +58116,7 @@ ksh:cl.copy
 ksh:cl.copyfail
 ksh:cl.dropped
 ksh:cl.empty
+ksh:cl.nocapture
 ksh:cl.sub
 ksh:cl.title
 ksh:dash.adapter
@@ -58171,6 +58387,7 @@ ksw:cl.copy
 ksw:cl.copyfail
 ksw:cl.dropped
 ksw:cl.empty
+ksw:cl.nocapture
 ksw:cl.sub
 ksw:cl.title
 ksw:dash.adapter
@@ -58441,6 +58658,7 @@ ku:cl.copy
 ku:cl.copyfail
 ku:cl.dropped
 ku:cl.empty
+ku:cl.nocapture
 ku:cl.sub
 ku:cl.title
 ku:dash.adapter
@@ -58709,6 +58927,7 @@ kui:cl.copy
 kui:cl.copyfail
 kui:cl.dropped
 kui:cl.empty
+kui:cl.nocapture
 kui:cl.sub
 kui:cl.title
 kui:dash.adapter
@@ -58979,6 +59198,7 @@ kum:cl.copy
 kum:cl.copyfail
 kum:cl.dropped
 kum:cl.empty
+kum:cl.nocapture
 kum:cl.sub
 kum:cl.title
 kum:dash.adapter
@@ -59249,6 +59469,7 @@ kv:cl.copy
 kv:cl.copyfail
 kv:cl.dropped
 kv:cl.empty
+kv:cl.nocapture
 kv:cl.sub
 kv:cl.title
 kv:dash.adapter
@@ -59517,6 +59738,7 @@ kw:cl.copy
 kw:cl.copyfail
 kw:cl.dropped
 kw:cl.empty
+kw:cl.nocapture
 kw:cl.sub
 kw:cl.title
 kw:dash.adapter
@@ -59785,6 +60007,7 @@ kwn:cl.copy
 kwn:cl.copyfail
 kwn:cl.dropped
 kwn:cl.empty
+kwn:cl.nocapture
 kwn:cl.sub
 kwn:cl.title
 kwn:dash.adapter
@@ -60055,6 +60278,7 @@ ky:cl.copy
 ky:cl.copyfail
 ky:cl.dropped
 ky:cl.empty
+ky:cl.nocapture
 ky:cl.sub
 ky:cl.title
 ky:dash.adapter
@@ -60323,6 +60547,7 @@ la:cl.copy
 la:cl.copyfail
 la:cl.dropped
 la:cl.empty
+la:cl.nocapture
 la:cl.sub
 la:cl.title
 la:dash.adapter
@@ -60591,6 +60816,7 @@ lad:cl.copy
 lad:cl.copyfail
 lad:cl.dropped
 lad:cl.empty
+lad:cl.nocapture
 lad:cl.sub
 lad:cl.title
 lad:dash.adapter
@@ -60859,6 +61085,7 @@ lam:cl.copy
 lam:cl.copyfail
 lam:cl.dropped
 lam:cl.empty
+lam:cl.nocapture
 lam:cl.sub
 lam:cl.title
 lam:dash.adapter
@@ -61129,6 +61356,7 @@ lb:cl.copy
 lb:cl.copyfail
 lb:cl.dropped
 lb:cl.empty
+lb:cl.nocapture
 lb:cl.sub
 lb:cl.title
 lb:dash.adapter
@@ -61397,6 +61625,7 @@ lbe:cl.copy
 lbe:cl.copyfail
 lbe:cl.dropped
 lbe:cl.empty
+lbe:cl.nocapture
 lbe:cl.sub
 lbe:cl.title
 lbe:dash.adapter
@@ -61667,6 +61896,7 @@ lez:cl.copy
 lez:cl.copyfail
 lez:cl.dropped
 lez:cl.empty
+lez:cl.nocapture
 lez:cl.sub
 lez:cl.title
 lez:dash.adapter
@@ -61935,6 +62165,7 @@ lfn:cl.copy
 lfn:cl.copyfail
 lfn:cl.dropped
 lfn:cl.empty
+lfn:cl.nocapture
 lfn:cl.sub
 lfn:cl.title
 lfn:dash.adapter
@@ -62205,6 +62436,7 @@ lg:cl.copy
 lg:cl.copyfail
 lg:cl.dropped
 lg:cl.empty
+lg:cl.nocapture
 lg:cl.sub
 lg:cl.title
 lg:dash.adapter
@@ -62473,6 +62705,7 @@ li:cl.copy
 li:cl.copyfail
 li:cl.dropped
 li:cl.empty
+li:cl.nocapture
 li:cl.sub
 li:cl.title
 li:dash.adapter
@@ -62741,6 +62974,7 @@ lif:cl.copy
 lif:cl.copyfail
 lif:cl.dropped
 lif:cl.empty
+lif:cl.nocapture
 lif:cl.sub
 lif:cl.title
 lif:dash.adapter
@@ -63011,6 +63245,7 @@ lij:cl.copy
 lij:cl.copyfail
 lij:cl.dropped
 lij:cl.empty
+lij:cl.nocapture
 lij:cl.sub
 lij:cl.title
 lij:dash.adapter
@@ -63279,6 +63514,7 @@ lkt:cl.copy
 lkt:cl.copyfail
 lkt:cl.dropped
 lkt:cl.empty
+lkt:cl.nocapture
 lkt:cl.sub
 lkt:cl.title
 lkt:dash.adapter
@@ -63547,6 +63783,7 @@ lld:cl.copy
 lld:cl.copyfail
 lld:cl.dropped
 lld:cl.empty
+lld:cl.nocapture
 lld:cl.sub
 lld:cl.title
 lld:dash.adapter
@@ -63817,6 +64054,7 @@ lmo:cl.copy
 lmo:cl.copyfail
 lmo:cl.dropped
 lmo:cl.empty
+lmo:cl.nocapture
 lmo:cl.sub
 lmo:cl.title
 lmo:dash.adapter
@@ -64085,6 +64323,7 @@ ln:cl.copy
 ln:cl.copyfail
 ln:cl.dropped
 ln:cl.empty
+ln:cl.nocapture
 ln:cl.sub
 ln:cl.title
 ln:dash.adapter
@@ -64353,6 +64592,7 @@ lo:cl.copy
 lo:cl.copyfail
 lo:cl.dropped
 lo:cl.empty
+lo:cl.nocapture
 lo:cl.sub
 lo:cl.title
 lo:dash.adapter
@@ -64621,6 +64861,7 @@ lom:cl.copy
 lom:cl.copyfail
 lom:cl.dropped
 lom:cl.empty
+lom:cl.nocapture
 lom:cl.sub
 lom:cl.title
 lom:dash.adapter
@@ -64891,6 +65132,7 @@ loz:cl.copy
 loz:cl.copyfail
 loz:cl.dropped
 loz:cl.empty
+loz:cl.nocapture
 loz:cl.sub
 loz:cl.title
 loz:dash.adapter
@@ -65161,6 +65403,7 @@ lt:cl.copy
 lt:cl.copyfail
 lt:cl.dropped
 lt:cl.empty
+lt:cl.nocapture
 lt:cl.sub
 lt:cl.title
 lt:dash.adapter
@@ -65429,6 +65672,7 @@ lu:cl.copy
 lu:cl.copyfail
 lu:cl.dropped
 lu:cl.empty
+lu:cl.nocapture
 lu:cl.sub
 lu:cl.title
 lu:dash.adapter
@@ -65697,6 +65941,7 @@ lua:cl.copy
 lua:cl.copyfail
 lua:cl.dropped
 lua:cl.empty
+lua:cl.nocapture
 lua:cl.sub
 lua:cl.title
 lua:dash.adapter
@@ -65967,6 +66212,7 @@ lub:cl.copy
 lub:cl.copyfail
 lub:cl.dropped
 lub:cl.empty
+lub:cl.nocapture
 lub:cl.sub
 lub:cl.title
 lub:dash.adapter
@@ -66235,6 +66481,7 @@ luo:cl.copy
 luo:cl.copyfail
 luo:cl.dropped
 luo:cl.empty
+luo:cl.nocapture
 luo:cl.sub
 luo:cl.title
 luo:dash.adapter
@@ -66503,6 +66750,7 @@ lus:cl.copy
 lus:cl.copyfail
 lus:cl.dropped
 lus:cl.empty
+lus:cl.nocapture
 lus:cl.sub
 lus:cl.title
 lus:dash.adapter
@@ -66773,6 +67021,7 @@ lv:cl.copy
 lv:cl.copyfail
 lv:cl.dropped
 lv:cl.empty
+lv:cl.nocapture
 lv:cl.sub
 lv:cl.title
 lv:dash.adapter
@@ -67041,6 +67290,7 @@ lzz:cl.copy
 lzz:cl.copyfail
 lzz:cl.dropped
 lzz:cl.empty
+lzz:cl.nocapture
 lzz:cl.sub
 lzz:cl.title
 lzz:dash.adapter
@@ -67311,6 +67561,7 @@ mad:cl.copy
 mad:cl.copyfail
 mad:cl.dropped
 mad:cl.empty
+mad:cl.nocapture
 mad:cl.sub
 mad:cl.title
 mad:dash.adapter
@@ -67579,6 +67830,7 @@ mag:cl.copy
 mag:cl.copyfail
 mag:cl.dropped
 mag:cl.empty
+mag:cl.nocapture
 mag:cl.sub
 mag:cl.title
 mag:dash.adapter
@@ -67847,6 +68099,7 @@ mai:cl.copy
 mai:cl.copyfail
 mai:cl.dropped
 mai:cl.empty
+mai:cl.nocapture
 mai:cl.sub
 mai:cl.title
 mai:dash.adapter
@@ -68115,6 +68368,7 @@ mam:cl.copy
 mam:cl.copyfail
 mam:cl.dropped
 mam:cl.empty
+mam:cl.nocapture
 mam:cl.sub
 mam:cl.title
 mam:dash.adapter
@@ -68383,6 +68637,7 @@ mas:cl.copy
 mas:cl.copyfail
 mas:cl.dropped
 mas:cl.empty
+mas:cl.nocapture
 mas:cl.sub
 mas:cl.title
 mas:dash.adapter
@@ -68653,6 +68908,7 @@ mdf:cl.copy
 mdf:cl.copyfail
 mdf:cl.dropped
 mdf:cl.empty
+mdf:cl.nocapture
 mdf:cl.sub
 mdf:cl.title
 mdf:dash.adapter
@@ -68921,6 +69177,7 @@ men:cl.copy
 men:cl.copyfail
 men:cl.dropped
 men:cl.empty
+men:cl.nocapture
 men:cl.sub
 men:cl.title
 men:dash.adapter
@@ -69191,6 +69448,7 @@ mer:cl.copy
 mer:cl.copyfail
 mer:cl.dropped
 mer:cl.empty
+mer:cl.nocapture
 mer:cl.sub
 mer:cl.title
 mer:dash.adapter
@@ -69461,6 +69719,7 @@ mfa:cl.copy
 mfa:cl.copyfail
 mfa:cl.dropped
 mfa:cl.empty
+mfa:cl.nocapture
 mfa:cl.sub
 mfa:cl.title
 mfa:dash.adapter
@@ -69731,6 +69990,7 @@ mfe:cl.copy
 mfe:cl.copyfail
 mfe:cl.dropped
 mfe:cl.empty
+mfe:cl.nocapture
 mfe:cl.sub
 mfe:cl.title
 mfe:dash.adapter
@@ -69999,6 +70259,7 @@ mg:cl.copy
 mg:cl.copyfail
 mg:cl.dropped
 mg:cl.empty
+mg:cl.nocapture
 mg:cl.sub
 mg:cl.title
 mg:dash.adapter
@@ -70267,6 +70528,7 @@ mh:cl.copy
 mh:cl.copyfail
 mh:cl.dropped
 mh:cl.empty
+mh:cl.nocapture
 mh:cl.sub
 mh:cl.title
 mh:dash.adapter
@@ -70535,6 +70797,7 @@ mhr:cl.copy
 mhr:cl.copyfail
 mhr:cl.dropped
 mhr:cl.empty
+mhr:cl.nocapture
 mhr:cl.sub
 mhr:cl.title
 mhr:dash.adapter
@@ -70803,6 +71066,7 @@ mi:cl.copy
 mi:cl.copyfail
 mi:cl.dropped
 mi:cl.empty
+mi:cl.nocapture
 mi:cl.sub
 mi:cl.title
 mi:dash.adapter
@@ -71071,6 +71335,7 @@ mic:cl.copy
 mic:cl.copyfail
 mic:cl.dropped
 mic:cl.empty
+mic:cl.nocapture
 mic:cl.sub
 mic:cl.title
 mic:dash.adapter
@@ -71341,6 +71606,7 @@ min:cl.copy
 min:cl.copyfail
 min:cl.dropped
 min:cl.empty
+min:cl.nocapture
 min:cl.sub
 min:cl.title
 min:dash.adapter
@@ -71609,6 +71875,7 @@ mix:cl.copy
 mix:cl.copyfail
 mix:cl.dropped
 mix:cl.empty
+mix:cl.nocapture
 mix:cl.sub
 mix:cl.title
 mix:dash.adapter
@@ -71879,6 +72146,7 @@ mk:cl.copy
 mk:cl.copyfail
 mk:cl.dropped
 mk:cl.empty
+mk:cl.nocapture
 mk:cl.sub
 mk:cl.title
 mk:dash.adapter
@@ -72147,6 +72415,7 @@ ml:cl.copy
 ml:cl.copyfail
 ml:cl.dropped
 ml:cl.empty
+ml:cl.nocapture
 ml:cl.sub
 ml:cl.title
 ml:dash.adapter
@@ -72415,6 +72684,7 @@ mn:cl.copy
 mn:cl.copyfail
 mn:cl.dropped
 mn:cl.empty
+mn:cl.nocapture
 mn:cl.sub
 mn:cl.title
 mn:dash.adapter
@@ -72683,6 +72953,7 @@ mni:cl.copy
 mni:cl.copyfail
 mni:cl.dropped
 mni:cl.empty
+mni:cl.nocapture
 mni:cl.sub
 mni:cl.title
 mni:dash.adapter
@@ -72951,6 +73222,7 @@ mnk:cl.copy
 mnk:cl.copyfail
 mnk:cl.dropped
 mnk:cl.empty
+mnk:cl.nocapture
 mnk:cl.sub
 mnk:cl.title
 mnk:dash.adapter
@@ -73221,6 +73493,7 @@ mnp:cl.copy
 mnp:cl.copyfail
 mnp:cl.dropped
 mnp:cl.empty
+mnp:cl.nocapture
 mnp:cl.sub
 mnp:cl.title
 mnp:dash.adapter
@@ -73491,6 +73764,7 @@ mns:cl.copy
 mns:cl.copyfail
 mns:cl.dropped
 mns:cl.empty
+mns:cl.nocapture
 mns:cl.sub
 mns:cl.title
 mns:dash.adapter
@@ -73761,6 +74035,7 @@ mos:cl.copy
 mos:cl.copyfail
 mos:cl.dropped
 mos:cl.empty
+mos:cl.nocapture
 mos:cl.sub
 mos:cl.title
 mos:dash.adapter
@@ -74029,6 +74304,7 @@ mr:cl.copy
 mr:cl.copyfail
 mr:cl.dropped
 mr:cl.empty
+mr:cl.nocapture
 mr:cl.sub
 mr:cl.title
 mr:dash.adapter
@@ -74297,6 +74573,7 @@ mrw:cl.copy
 mrw:cl.copyfail
 mrw:cl.dropped
 mrw:cl.empty
+mrw:cl.nocapture
 mrw:cl.sub
 mrw:cl.title
 mrw:dash.adapter
@@ -74567,6 +74844,7 @@ ms:cl.copy
 ms:cl.copyfail
 ms:cl.dropped
 ms:cl.empty
+ms:cl.nocapture
 ms:cl.sub
 ms:cl.title
 ms:dash.adapter
@@ -74835,6 +75113,7 @@ mt:cl.copy
 mt:cl.copyfail
 mt:cl.dropped
 mt:cl.empty
+mt:cl.nocapture
 mt:cl.sub
 mt:cl.title
 mt:dash.adapter
@@ -75103,6 +75382,7 @@ mua:cl.copy
 mua:cl.copyfail
 mua:cl.dropped
 mua:cl.empty
+mua:cl.nocapture
 mua:cl.sub
 mua:cl.title
 mua:dash.adapter
@@ -75373,6 +75653,7 @@ mus:cl.copy
 mus:cl.copyfail
 mus:cl.dropped
 mus:cl.empty
+mus:cl.nocapture
 mus:cl.sub
 mus:cl.title
 mus:dash.adapter
@@ -75643,6 +75924,7 @@ mwl:cl.copy
 mwl:cl.copyfail
 mwl:cl.dropped
 mwl:cl.empty
+mwl:cl.nocapture
 mwl:cl.sub
 mwl:cl.title
 mwl:dash.adapter
@@ -75911,6 +76193,7 @@ mww:cl.copy
 mww:cl.copyfail
 mww:cl.dropped
 mww:cl.empty
+mww:cl.nocapture
 mww:cl.sub
 mww:cl.title
 mww:dash.adapter
@@ -76181,6 +76464,7 @@ my:cl.copy
 my:cl.copyfail
 my:cl.dropped
 my:cl.empty
+my:cl.nocapture
 my:cl.sub
 my:cl.title
 my:dash.adapter
@@ -76449,6 +76733,7 @@ myv:cl.copy
 myv:cl.copyfail
 myv:cl.dropped
 myv:cl.empty
+myv:cl.nocapture
 myv:cl.sub
 myv:cl.title
 myv:dash.adapter
@@ -76718,6 +77003,7 @@ mzn:cl.copy
 mzn:cl.copyfail
 mzn:cl.dropped
 mzn:cl.empty
+mzn:cl.nocapture
 mzn:cl.sub
 mzn:cl.title
 mzn:dash.adapter
@@ -76988,6 +77274,7 @@ na:cl.copy
 na:cl.copyfail
 na:cl.dropped
 na:cl.empty
+na:cl.nocapture
 na:cl.sub
 na:cl.title
 na:dash.adapter
@@ -77256,6 +77543,7 @@ nah:cl.copy
 nah:cl.copyfail
 nah:cl.dropped
 nah:cl.empty
+nah:cl.nocapture
 nah:cl.sub
 nah:cl.title
 nah:dash.adapter
@@ -77524,6 +77812,7 @@ nan:cl.copy
 nan:cl.copyfail
 nan:cl.dropped
 nan:cl.empty
+nan:cl.nocapture
 nan:cl.sub
 nan:cl.title
 nan:dash.adapter
@@ -77792,6 +78081,7 @@ nap:cl.copy
 nap:cl.copyfail
 nap:cl.dropped
 nap:cl.empty
+nap:cl.nocapture
 nap:cl.sub
 nap:cl.title
 nap:dash.adapter
@@ -78060,6 +78350,7 @@ nb:cl.copy
 nb:cl.copyfail
 nb:cl.dropped
 nb:cl.empty
+nb:cl.nocapture
 nb:cl.sub
 nb:cl.title
 nb:dash.adapter
@@ -78328,6 +78619,7 @@ nd:cl.copy
 nd:cl.copyfail
 nd:cl.dropped
 nd:cl.empty
+nd:cl.nocapture
 nd:cl.sub
 nd:cl.title
 nd:dash.adapter
@@ -78596,6 +78888,7 @@ nds:cl.copy
 nds:cl.copyfail
 nds:cl.dropped
 nds:cl.empty
+nds:cl.nocapture
 nds:cl.sub
 nds:cl.title
 nds:dash.adapter
@@ -78864,6 +79157,7 @@ ne:cl.copy
 ne:cl.copyfail
 ne:cl.dropped
 ne:cl.empty
+ne:cl.nocapture
 ne:cl.sub
 ne:cl.title
 ne:dash.adapter
@@ -79132,6 +79426,7 @@ new:cl.copy
 new:cl.copyfail
 new:cl.dropped
 new:cl.empty
+new:cl.nocapture
 new:cl.sub
 new:cl.title
 new:dash.adapter
@@ -79400,6 +79695,7 @@ ng:cl.copy
 ng:cl.copyfail
 ng:cl.dropped
 ng:cl.empty
+ng:cl.nocapture
 ng:cl.sub
 ng:cl.title
 ng:dash.adapter
@@ -79668,6 +79964,7 @@ niu:cl.copy
 niu:cl.copyfail
 niu:cl.dropped
 niu:cl.empty
+niu:cl.nocapture
 niu:cl.sub
 niu:cl.title
 niu:dash.adapter
@@ -79936,6 +80233,7 @@ nl:cl.copy
 nl:cl.copyfail
 nl:cl.dropped
 nl:cl.empty
+nl:cl.nocapture
 nl:cl.sub
 nl:cl.title
 nl:dash.adapter
@@ -80204,6 +80502,7 @@ nn:cl.copy
 nn:cl.copyfail
 nn:cl.dropped
 nn:cl.empty
+nn:cl.nocapture
 nn:cl.sub
 nn:cl.title
 nn:dash.adapter
@@ -80475,6 +80774,7 @@ no:cl.copy
 no:cl.copyfail
 no:cl.dropped
 no:cl.empty
+no:cl.nocapture
 no:cl.sub
 no:cl.title
 no:dash.adapter
@@ -80743,6 +81043,7 @@ nog:cl.copy
 nog:cl.copyfail
 nog:cl.dropped
 nog:cl.empty
+nog:cl.nocapture
 nog:cl.sub
 nog:cl.title
 nog:dash.adapter
@@ -81013,6 +81314,7 @@ nr:cl.copy
 nr:cl.copyfail
 nr:cl.dropped
 nr:cl.empty
+nr:cl.nocapture
 nr:cl.sub
 nr:cl.title
 nr:dash.adapter
@@ -81281,6 +81583,7 @@ nrm:cl.copy
 nrm:cl.copyfail
 nrm:cl.dropped
 nrm:cl.empty
+nrm:cl.nocapture
 nrm:cl.sub
 nrm:cl.title
 nrm:dash.adapter
@@ -81549,6 +81852,7 @@ nso:cl.copy
 nso:cl.copyfail
 nso:cl.dropped
 nso:cl.empty
+nso:cl.nocapture
 nso:cl.sub
 nso:cl.title
 nso:dash.adapter
@@ -81817,6 +82121,7 @@ nus:cl.copy
 nus:cl.copyfail
 nus:cl.dropped
 nus:cl.empty
+nus:cl.nocapture
 nus:cl.sub
 nus:cl.title
 nus:dash.adapter
@@ -82087,6 +82392,7 @@ nv:cl.copy
 nv:cl.copyfail
 nv:cl.dropped
 nv:cl.empty
+nv:cl.nocapture
 nv:cl.sub
 nv:cl.title
 nv:dash.adapter
@@ -82355,6 +82661,7 @@ ny:cl.copy
 ny:cl.copyfail
 ny:cl.dropped
 ny:cl.empty
+ny:cl.nocapture
 ny:cl.sub
 ny:cl.title
 ny:dash.adapter
@@ -82625,6 +82932,7 @@ nyn:cl.copy
 nyn:cl.copyfail
 nyn:cl.dropped
 nyn:cl.empty
+nyn:cl.nocapture
 nyn:cl.sub
 nyn:cl.title
 nyn:dash.adapter
@@ -82923,6 +83231,7 @@ oc:cl.copy
 oc:cl.copyfail
 oc:cl.dropped
 oc:cl.empty
+oc:cl.nocapture
 oc:cl.sub
 oc:cl.title
 oc:dash.adapter
@@ -83191,6 +83500,7 @@ oj:cl.copy
 oj:cl.copyfail
 oj:cl.dropped
 oj:cl.empty
+oj:cl.nocapture
 oj:cl.sub
 oj:cl.title
 oj:dash.adapter
@@ -83459,6 +83769,7 @@ olo:cl.copy
 olo:cl.copyfail
 olo:cl.dropped
 olo:cl.empty
+olo:cl.nocapture
 olo:cl.sub
 olo:cl.title
 olo:dash.adapter
@@ -83729,6 +84040,7 @@ om:cl.copy
 om:cl.copyfail
 om:cl.dropped
 om:cl.empty
+om:cl.nocapture
 om:cl.sub
 om:cl.title
 om:dash.adapter
@@ -83997,6 +84309,7 @@ or:cl.copy
 or:cl.copyfail
 or:cl.dropped
 or:cl.empty
+or:cl.nocapture
 or:cl.sub
 or:cl.title
 or:dash.adapter
@@ -84265,6 +84578,7 @@ os:cl.copy
 os:cl.copyfail
 os:cl.dropped
 os:cl.empty
+os:cl.nocapture
 os:cl.sub
 os:cl.title
 os:dash.adapter
@@ -84533,6 +84847,7 @@ oto:cl.copy
 oto:cl.copyfail
 oto:cl.dropped
 oto:cl.empty
+oto:cl.nocapture
 oto:cl.sub
 oto:cl.title
 oto:dash.adapter
@@ -84803,6 +85118,7 @@ pa:cl.copy
 pa:cl.copyfail
 pa:cl.dropped
 pa:cl.empty
+pa:cl.nocapture
 pa:cl.sub
 pa:cl.title
 pa:dash.adapter
@@ -85071,6 +85387,7 @@ pag:cl.copy
 pag:cl.copyfail
 pag:cl.dropped
 pag:cl.empty
+pag:cl.nocapture
 pag:cl.sub
 pag:cl.title
 pag:dash.adapter
@@ -85339,6 +85656,7 @@ pam:cl.copy
 pam:cl.copyfail
 pam:cl.dropped
 pam:cl.empty
+pam:cl.nocapture
 pam:cl.sub
 pam:cl.title
 pam:dash.adapter
@@ -85607,6 +85925,7 @@ pap:cl.copy
 pap:cl.copyfail
 pap:cl.dropped
 pap:cl.empty
+pap:cl.nocapture
 pap:cl.sub
 pap:cl.title
 pap:dash.adapter
@@ -85875,6 +86194,7 @@ pau:cl.copy
 pau:cl.copyfail
 pau:cl.dropped
 pau:cl.empty
+pau:cl.nocapture
 pau:cl.sub
 pau:cl.title
 pau:dash.adapter
@@ -86143,6 +86463,7 @@ pcc:cl.copy
 pcc:cl.copyfail
 pcc:cl.dropped
 pcc:cl.empty
+pcc:cl.nocapture
 pcc:cl.sub
 pcc:cl.title
 pcc:dash.adapter
@@ -86413,6 +86734,7 @@ pcd:cl.copy
 pcd:cl.copyfail
 pcd:cl.dropped
 pcd:cl.empty
+pcd:cl.nocapture
 pcd:cl.sub
 pcd:cl.title
 pcd:dash.adapter
@@ -86681,6 +87003,7 @@ pcm:cl.copy
 pcm:cl.copyfail
 pcm:cl.dropped
 pcm:cl.empty
+pcm:cl.nocapture
 pcm:cl.sub
 pcm:cl.title
 pcm:dash.adapter
@@ -86951,6 +87274,7 @@ pdc:cl.copy
 pdc:cl.copyfail
 pdc:cl.dropped
 pdc:cl.empty
+pdc:cl.nocapture
 pdc:cl.sub
 pdc:cl.title
 pdc:dash.adapter
@@ -87221,6 +87545,7 @@ pfl:cl.copy
 pfl:cl.copyfail
 pfl:cl.dropped
 pfl:cl.empty
+pfl:cl.nocapture
 pfl:cl.sub
 pfl:cl.title
 pfl:dash.adapter
@@ -87491,6 +87816,7 @@ pga:cl.copy
 pga:cl.copyfail
 pga:cl.dropped
 pga:cl.empty
+pga:cl.nocapture
 pga:cl.sub
 pga:cl.title
 pga:dash.adapter
@@ -87761,6 +88087,7 @@ pi:cl.copy
 pi:cl.copyfail
 pi:cl.dropped
 pi:cl.empty
+pi:cl.nocapture
 pi:cl.sub
 pi:cl.title
 pi:dash.adapter
@@ -88029,6 +88356,7 @@ pl:cl.copy
 pl:cl.copyfail
 pl:cl.dropped
 pl:cl.empty
+pl:cl.nocapture
 pl:cl.sub
 pl:cl.title
 pl:dash.adapter
@@ -88297,6 +88625,7 @@ pms:cl.copy
 pms:cl.copyfail
 pms:cl.dropped
 pms:cl.empty
+pms:cl.nocapture
 pms:cl.sub
 pms:cl.title
 pms:dash.adapter
@@ -88566,6 +88895,7 @@ pnb:cl.copy
 pnb:cl.copyfail
 pnb:cl.dropped
 pnb:cl.empty
+pnb:cl.nocapture
 pnb:cl.sub
 pnb:cl.title
 pnb:dash.adapter
@@ -88836,6 +89166,7 @@ pon:cl.copy
 pon:cl.copyfail
 pon:cl.dropped
 pon:cl.empty
+pon:cl.nocapture
 pon:cl.sub
 pon:cl.title
 pon:dash.adapter
@@ -89107,6 +89438,7 @@ ps:cl.copy
 ps:cl.copyfail
 ps:cl.dropped
 ps:cl.empty
+ps:cl.nocapture
 ps:cl.sub
 ps:cl.title
 ps:dash.adapter
@@ -89375,6 +89707,7 @@ pt:cl.copy
 pt:cl.copyfail
 pt:cl.dropped
 pt:cl.empty
+pt:cl.nocapture
 pt:cl.sub
 pt:cl.title
 pt:dash.adapter
@@ -89643,6 +89976,7 @@ qu:cl.copy
 qu:cl.copyfail
 qu:cl.dropped
 qu:cl.empty
+qu:cl.nocapture
 qu:cl.sub
 qu:cl.title
 qu:dash.adapter
@@ -89911,6 +90245,7 @@ quc:cl.copy
 quc:cl.copyfail
 quc:cl.dropped
 quc:cl.empty
+quc:cl.nocapture
 quc:cl.sub
 quc:cl.title
 quc:dash.adapter
@@ -90179,6 +90514,7 @@ qug:cl.copy
 qug:cl.copyfail
 qug:cl.dropped
 qug:cl.empty
+qug:cl.nocapture
 qug:cl.sub
 qug:cl.title
 qug:dash.adapter
@@ -90449,6 +90785,7 @@ quh:cl.copy
 quh:cl.copyfail
 quh:cl.dropped
 quh:cl.empty
+quh:cl.nocapture
 quh:cl.sub
 quh:cl.title
 quh:dash.adapter
@@ -90719,6 +91056,7 @@ qus:cl.copy
 qus:cl.copyfail
 qus:cl.dropped
 qus:cl.empty
+qus:cl.nocapture
 qus:cl.sub
 qus:cl.title
 qus:dash.adapter
@@ -90989,6 +91327,7 @@ rar:cl.copy
 rar:cl.copyfail
 rar:cl.dropped
 rar:cl.empty
+rar:cl.nocapture
 rar:cl.sub
 rar:cl.title
 rar:dash.adapter
@@ -91259,6 +91598,7 @@ rif:cl.copy
 rif:cl.copyfail
 rif:cl.dropped
 rif:cl.empty
+rif:cl.nocapture
 rif:cl.sub
 rif:cl.title
 rif:dash.adapter
@@ -91529,6 +91869,7 @@ rm:cl.copy
 rm:cl.copyfail
 rm:cl.dropped
 rm:cl.empty
+rm:cl.nocapture
 rm:cl.sub
 rm:cl.title
 rm:dash.adapter
@@ -91797,6 +92138,7 @@ rmy:cl.copy
 rmy:cl.copyfail
 rmy:cl.dropped
 rmy:cl.empty
+rmy:cl.nocapture
 rmy:cl.sub
 rmy:cl.title
 rmy:dash.adapter
@@ -92065,6 +92407,7 @@ rn:cl.copy
 rn:cl.copyfail
 rn:cl.dropped
 rn:cl.empty
+rn:cl.nocapture
 rn:cl.sub
 rn:cl.title
 rn:dash.adapter
@@ -92333,6 +92676,7 @@ ro:cl.copy
 ro:cl.copyfail
 ro:cl.dropped
 ro:cl.empty
+ro:cl.nocapture
 ro:cl.sub
 ro:cl.title
 ro:dash.adapter
@@ -92601,6 +92945,7 @@ ru:cl.copy
 ru:cl.copyfail
 ru:cl.dropped
 ru:cl.empty
+ru:cl.nocapture
 ru:cl.sub
 ru:cl.title
 ru:dash.adapter
@@ -92869,6 +93214,7 @@ rue:cl.copy
 rue:cl.copyfail
 rue:cl.dropped
 rue:cl.empty
+rue:cl.nocapture
 rue:cl.sub
 rue:cl.title
 rue:dash.adapter
@@ -93139,6 +93485,7 @@ rw:cl.copy
 rw:cl.copyfail
 rw:cl.dropped
 rw:cl.empty
+rw:cl.nocapture
 rw:cl.sub
 rw:cl.title
 rw:dash.adapter
@@ -93407,6 +93754,7 @@ rwk:cl.copy
 rwk:cl.copyfail
 rwk:cl.dropped
 rwk:cl.empty
+rwk:cl.nocapture
 rwk:cl.sub
 rwk:cl.title
 rwk:dash.adapter
@@ -93677,6 +94025,7 @@ sa:cl.copy
 sa:cl.copyfail
 sa:cl.dropped
 sa:cl.empty
+sa:cl.nocapture
 sa:cl.sub
 sa:cl.title
 sa:dash.adapter
@@ -93945,6 +94294,7 @@ sah:cl.copy
 sah:cl.copyfail
 sah:cl.dropped
 sah:cl.empty
+sah:cl.nocapture
 sah:cl.sub
 sah:cl.title
 sah:dash.adapter
@@ -94213,6 +94563,7 @@ sas:cl.copy
 sas:cl.copyfail
 sas:cl.dropped
 sas:cl.empty
+sas:cl.nocapture
 sas:cl.sub
 sas:cl.title
 sas:dash.adapter
@@ -94481,6 +94832,7 @@ sat:cl.copy
 sat:cl.copyfail
 sat:cl.dropped
 sat:cl.empty
+sat:cl.nocapture
 sat:cl.sub
 sat:cl.title
 sat:dash.adapter
@@ -94749,6 +95101,7 @@ sc:cl.copy
 sc:cl.copyfail
 sc:cl.dropped
 sc:cl.empty
+sc:cl.nocapture
 sc:cl.sub
 sc:cl.title
 sc:dash.adapter
@@ -95017,6 +95370,7 @@ scn:cl.copy
 scn:cl.copyfail
 scn:cl.dropped
 scn:cl.empty
+scn:cl.nocapture
 scn:cl.sub
 scn:cl.title
 scn:dash.adapter
@@ -95285,6 +95639,7 @@ sco:cl.copy
 sco:cl.copyfail
 sco:cl.dropped
 sco:cl.empty
+sco:cl.nocapture
 sco:cl.sub
 sco:cl.title
 sco:dash.adapter
@@ -95554,6 +95909,7 @@ sd:cl.copy
 sd:cl.copyfail
 sd:cl.dropped
 sd:cl.empty
+sd:cl.nocapture
 sd:cl.sub
 sd:cl.title
 sd:dash.adapter
@@ -95822,6 +96178,7 @@ sda:cl.copy
 sda:cl.copyfail
 sda:cl.dropped
 sda:cl.empty
+sda:cl.nocapture
 sda:cl.sub
 sda:cl.title
 sda:dash.adapter
@@ -96090,6 +96447,7 @@ sdc:cl.copy
 sdc:cl.copyfail
 sdc:cl.dropped
 sdc:cl.empty
+sdc:cl.nocapture
 sdc:cl.sub
 sdc:cl.title
 sdc:dash.adapter
@@ -96360,6 +96718,7 @@ sdn:cl.copy
 sdn:cl.copyfail
 sdn:cl.dropped
 sdn:cl.empty
+sdn:cl.nocapture
 sdn:cl.sub
 sdn:cl.title
 sdn:dash.adapter
@@ -96630,6 +96989,7 @@ se:cl.copy
 se:cl.copyfail
 se:cl.dropped
 se:cl.empty
+se:cl.nocapture
 se:cl.sub
 se:cl.title
 se:dash.adapter
@@ -96898,6 +97258,7 @@ ses:cl.copy
 ses:cl.copyfail
 ses:cl.dropped
 ses:cl.empty
+ses:cl.nocapture
 ses:cl.sub
 ses:cl.title
 ses:dash.adapter
@@ -97168,6 +97529,7 @@ sg:cl.copy
 sg:cl.copyfail
 sg:cl.dropped
 sg:cl.empty
+sg:cl.nocapture
 sg:cl.sub
 sg:cl.title
 sg:dash.adapter
@@ -97436,6 +97798,7 @@ shi:cl.copy
 shi:cl.copyfail
 shi:cl.dropped
 shi:cl.empty
+shi:cl.nocapture
 shi:cl.sub
 shi:cl.title
 shi:dash.adapter
@@ -97706,6 +98069,7 @@ shn:cl.copy
 shn:cl.copyfail
 shn:cl.dropped
 shn:cl.empty
+shn:cl.nocapture
 shn:cl.sub
 shn:cl.title
 shn:dash.adapter
@@ -97976,6 +98340,7 @@ shp:cl.copy
 shp:cl.copyfail
 shp:cl.dropped
 shp:cl.empty
+shp:cl.nocapture
 shp:cl.sub
 shp:cl.title
 shp:dash.adapter
@@ -98246,6 +98611,7 @@ si:cl.copy
 si:cl.copyfail
 si:cl.dropped
 si:cl.empty
+si:cl.nocapture
 si:cl.sub
 si:cl.title
 si:dash.adapter
@@ -98514,6 +98880,7 @@ sjd:cl.copy
 sjd:cl.copyfail
 sjd:cl.dropped
 sjd:cl.empty
+sjd:cl.nocapture
 sjd:cl.sub
 sjd:cl.title
 sjd:dash.adapter
@@ -98784,6 +99151,7 @@ sk:cl.copy
 sk:cl.copyfail
 sk:cl.dropped
 sk:cl.empty
+sk:cl.nocapture
 sk:cl.sub
 sk:cl.title
 sk:dash.adapter
@@ -99053,6 +99421,7 @@ skr:cl.copy
 skr:cl.copyfail
 skr:cl.dropped
 skr:cl.empty
+skr:cl.nocapture
 skr:cl.sub
 skr:cl.title
 skr:dash.adapter
@@ -99323,6 +99692,7 @@ sl:cl.copy
 sl:cl.copyfail
 sl:cl.dropped
 sl:cl.empty
+sl:cl.nocapture
 sl:cl.sub
 sl:cl.title
 sl:dash.adapter
@@ -99591,6 +99961,7 @@ sm:cl.copy
 sm:cl.copyfail
 sm:cl.dropped
 sm:cl.empty
+sm:cl.nocapture
 sm:cl.sub
 sm:cl.title
 sm:dash.adapter
@@ -99859,6 +100230,7 @@ sn:cl.copy
 sn:cl.copyfail
 sn:cl.dropped
 sn:cl.empty
+sn:cl.nocapture
 sn:cl.sub
 sn:cl.title
 sn:dash.adapter
@@ -100127,6 +100499,7 @@ snk:cl.copy
 snk:cl.copyfail
 snk:cl.dropped
 snk:cl.empty
+snk:cl.nocapture
 snk:cl.sub
 snk:cl.title
 snk:dash.adapter
@@ -100397,6 +100770,7 @@ so:cl.copy
 so:cl.copyfail
 so:cl.dropped
 so:cl.empty
+so:cl.nocapture
 so:cl.sub
 so:cl.title
 so:dash.adapter
@@ -100665,6 +101039,7 @@ sq:cl.copy
 sq:cl.copyfail
 sq:cl.dropped
 sq:cl.empty
+sq:cl.nocapture
 sq:cl.sub
 sq:cl.title
 sq:dash.adapter
@@ -100933,6 +101308,7 @@ sr:cl.copy
 sr:cl.copyfail
 sr:cl.dropped
 sr:cl.empty
+sr:cl.nocapture
 sr:cl.sub
 sr:cl.title
 sr:dash.adapter
@@ -101201,6 +101577,7 @@ srn:cl.copy
 srn:cl.copyfail
 srn:cl.dropped
 srn:cl.empty
+srn:cl.nocapture
 srn:cl.sub
 srn:cl.title
 srn:dash.adapter
@@ -101469,6 +101846,7 @@ ss:cl.copy
 ss:cl.copyfail
 ss:cl.dropped
 ss:cl.empty
+ss:cl.nocapture
 ss:cl.sub
 ss:cl.title
 ss:dash.adapter
@@ -101737,6 +102115,7 @@ ssh:cl.copy
 ssh:cl.copyfail
 ssh:cl.dropped
 ssh:cl.empty
+ssh:cl.nocapture
 ssh:cl.sub
 ssh:cl.title
 ssh:dash.adapter
@@ -102007,6 +102386,7 @@ st:cl.copy
 st:cl.copyfail
 st:cl.dropped
 st:cl.empty
+st:cl.nocapture
 st:cl.sub
 st:cl.title
 st:dash.adapter
@@ -102275,6 +102655,7 @@ stq:cl.copy
 stq:cl.copyfail
 stq:cl.dropped
 stq:cl.empty
+stq:cl.nocapture
 stq:cl.sub
 stq:cl.title
 stq:dash.adapter
@@ -102545,6 +102926,7 @@ su:cl.copy
 su:cl.copyfail
 su:cl.dropped
 su:cl.empty
+su:cl.nocapture
 su:cl.sub
 su:cl.title
 su:dash.adapter
@@ -102813,6 +103195,7 @@ suk:cl.copy
 suk:cl.copyfail
 suk:cl.dropped
 suk:cl.empty
+suk:cl.nocapture
 suk:cl.sub
 suk:cl.title
 suk:dash.adapter
@@ -103083,6 +103466,7 @@ sus:cl.copy
 sus:cl.copyfail
 sus:cl.dropped
 sus:cl.empty
+sus:cl.nocapture
 sus:cl.sub
 sus:cl.title
 sus:dash.adapter
@@ -103353,6 +103737,7 @@ sv:cl.copy
 sv:cl.copyfail
 sv:cl.dropped
 sv:cl.empty
+sv:cl.nocapture
 sv:cl.sub
 sv:cl.title
 sv:dash.adapter
@@ -103621,6 +104006,7 @@ sw:cl.copy
 sw:cl.copyfail
 sw:cl.dropped
 sw:cl.empty
+sw:cl.nocapture
 sw:cl.sub
 sw:cl.title
 sw:dash.adapter
@@ -103889,6 +104275,7 @@ syl:cl.copy
 syl:cl.copyfail
 syl:cl.dropped
 syl:cl.empty
+syl:cl.nocapture
 syl:cl.sub
 syl:cl.title
 syl:dash.adapter
@@ -104159,6 +104546,7 @@ szl:cl.copy
 szl:cl.copyfail
 szl:cl.dropped
 szl:cl.empty
+szl:cl.nocapture
 szl:cl.sub
 szl:cl.title
 szl:dash.adapter
@@ -104427,6 +104815,7 @@ ta:cl.copy
 ta:cl.copyfail
 ta:cl.dropped
 ta:cl.empty
+ta:cl.nocapture
 ta:cl.sub
 ta:cl.title
 ta:dash.adapter
@@ -104695,6 +105084,7 @@ tab:cl.copy
 tab:cl.copyfail
 tab:cl.dropped
 tab:cl.empty
+tab:cl.nocapture
 tab:cl.sub
 tab:cl.title
 tab:dash.adapter
@@ -104965,6 +105355,7 @@ tcy:cl.copy
 tcy:cl.copyfail
 tcy:cl.dropped
 tcy:cl.empty
+tcy:cl.nocapture
 tcy:cl.sub
 tcy:cl.title
 tcy:dash.adapter
@@ -105235,6 +105626,7 @@ tdd:cl.copy
 tdd:cl.copyfail
 tdd:cl.dropped
 tdd:cl.empty
+tdd:cl.nocapture
 tdd:cl.sub
 tdd:cl.title
 tdd:dash.adapter
@@ -105505,6 +105897,7 @@ te:cl.copy
 te:cl.copyfail
 te:cl.dropped
 te:cl.empty
+te:cl.nocapture
 te:cl.sub
 te:cl.title
 te:dash.adapter
@@ -105773,6 +106166,7 @@ tem:cl.copy
 tem:cl.copyfail
 tem:cl.dropped
 tem:cl.empty
+tem:cl.nocapture
 tem:cl.sub
 tem:cl.title
 tem:dash.adapter
@@ -106043,6 +106437,7 @@ teo:cl.copy
 teo:cl.copyfail
 teo:cl.dropped
 teo:cl.empty
+teo:cl.nocapture
 teo:cl.sub
 teo:cl.title
 teo:dash.adapter
@@ -106313,6 +106708,7 @@ tet:cl.copy
 tet:cl.copyfail
 tet:cl.dropped
 tet:cl.empty
+tet:cl.nocapture
 tet:cl.sub
 tet:cl.title
 tet:dash.adapter
@@ -106581,6 +106977,7 @@ tg:cl.copy
 tg:cl.copyfail
 tg:cl.dropped
 tg:cl.empty
+tg:cl.nocapture
 tg:cl.sub
 tg:cl.title
 tg:dash.adapter
@@ -106849,6 +107246,7 @@ th:cl.copy
 th:cl.copyfail
 th:cl.dropped
 th:cl.empty
+th:cl.nocapture
 th:cl.sub
 th:cl.title
 th:dash.adapter
@@ -107117,6 +107515,7 @@ ti:cl.copy
 ti:cl.copyfail
 ti:cl.dropped
 ti:cl.empty
+ti:cl.nocapture
 ti:cl.sub
 ti:cl.title
 ti:dash.adapter
@@ -107385,6 +107784,7 @@ tig:cl.copy
 tig:cl.copyfail
 tig:cl.dropped
 tig:cl.empty
+tig:cl.nocapture
 tig:cl.sub
 tig:cl.title
 tig:dash.adapter
@@ -107655,6 +108055,7 @@ tiv:cl.copy
 tiv:cl.copyfail
 tiv:cl.dropped
 tiv:cl.empty
+tiv:cl.nocapture
 tiv:cl.sub
 tiv:cl.title
 tiv:dash.adapter
@@ -107923,6 +108324,7 @@ tk:cl.copy
 tk:cl.copyfail
 tk:cl.dropped
 tk:cl.empty
+tk:cl.nocapture
 tk:cl.sub
 tk:cl.title
 tk:dash.adapter
@@ -108191,6 +108593,7 @@ tl:cl.copy
 tl:cl.copyfail
 tl:cl.dropped
 tl:cl.empty
+tl:cl.nocapture
 tl:cl.sub
 tl:cl.title
 tl:dash.adapter
@@ -108459,6 +108862,7 @@ tlh:cl.copy
 tlh:cl.copyfail
 tlh:cl.dropped
 tlh:cl.empty
+tlh:cl.nocapture
 tlh:cl.sub
 tlh:cl.title
 tlh:dash.adapter
@@ -108729,6 +109133,7 @@ tly:cl.copy
 tly:cl.copyfail
 tly:cl.dropped
 tly:cl.empty
+tly:cl.nocapture
 tly:cl.sub
 tly:cl.title
 tly:dash.adapter
@@ -108999,6 +109404,7 @@ tmh:cl.copy
 tmh:cl.copyfail
 tmh:cl.dropped
 tmh:cl.empty
+tmh:cl.nocapture
 tmh:cl.sub
 tmh:cl.title
 tmh:dash.adapter
@@ -109269,6 +109675,7 @@ tmz:cl.copy
 tmz:cl.copyfail
 tmz:cl.dropped
 tmz:cl.empty
+tmz:cl.nocapture
 tmz:cl.sub
 tmz:cl.title
 tmz:dash.adapter
@@ -109539,6 +109946,7 @@ tn:cl.copy
 tn:cl.copyfail
 tn:cl.dropped
 tn:cl.empty
+tn:cl.nocapture
 tn:cl.sub
 tn:cl.title
 tn:dash.adapter
@@ -109807,6 +110215,7 @@ to:cl.copy
 to:cl.copyfail
 to:cl.dropped
 to:cl.empty
+to:cl.nocapture
 to:cl.sub
 to:cl.title
 to:dash.adapter
@@ -110075,6 +110484,7 @@ toj:cl.copy
 toj:cl.copyfail
 toj:cl.dropped
 toj:cl.empty
+toj:cl.nocapture
 toj:cl.sub
 toj:cl.title
 toj:dash.adapter
@@ -110345,6 +110755,7 @@ tok:cl.copy
 tok:cl.copyfail
 tok:cl.dropped
 tok:cl.empty
+tok:cl.nocapture
 tok:cl.sub
 tok:cl.title
 tok:dash.adapter
@@ -110615,6 +111026,7 @@ tpi:cl.copy
 tpi:cl.copyfail
 tpi:cl.dropped
 tpi:cl.empty
+tpi:cl.nocapture
 tpi:cl.sub
 tpi:cl.title
 tpi:dash.adapter
@@ -110883,6 +111295,7 @@ tr:cl.copy
 tr:cl.copyfail
 tr:cl.dropped
 tr:cl.empty
+tr:cl.nocapture
 tr:cl.sub
 tr:cl.title
 tr:dash.adapter
@@ -111151,6 +111564,7 @@ ts:cl.copy
 ts:cl.copyfail
 ts:cl.dropped
 ts:cl.empty
+ts:cl.nocapture
 ts:cl.sub
 ts:cl.title
 ts:dash.adapter
@@ -111419,6 +111833,7 @@ tsg:cl.copy
 tsg:cl.copyfail
 tsg:cl.dropped
 tsg:cl.empty
+tsg:cl.nocapture
 tsg:cl.sub
 tsg:cl.title
 tsg:dash.adapter
@@ -111687,6 +112102,7 @@ tt:cl.copy
 tt:cl.copyfail
 tt:cl.dropped
 tt:cl.empty
+tt:cl.nocapture
 tt:cl.sub
 tt:cl.title
 tt:dash.adapter
@@ -111955,6 +112371,7 @@ tum:cl.copy
 tum:cl.copyfail
 tum:cl.dropped
 tum:cl.empty
+tum:cl.nocapture
 tum:cl.sub
 tum:cl.title
 tum:dash.adapter
@@ -112225,6 +112642,7 @@ tw:cl.copy
 tw:cl.copyfail
 tw:cl.dropped
 tw:cl.empty
+tw:cl.nocapture
 tw:cl.sub
 tw:cl.title
 tw:dash.adapter
@@ -112493,6 +112911,7 @@ ty:cl.copy
 ty:cl.copyfail
 ty:cl.dropped
 ty:cl.empty
+ty:cl.nocapture
 ty:cl.sub
 ty:cl.title
 ty:dash.adapter
@@ -112761,6 +113180,7 @@ tyv:cl.copy
 tyv:cl.copyfail
 tyv:cl.dropped
 tyv:cl.empty
+tyv:cl.nocapture
 tyv:cl.sub
 tyv:cl.title
 tyv:dash.adapter
@@ -113029,6 +113449,7 @@ tzc:cl.copy
 tzc:cl.copyfail
 tzc:cl.dropped
 tzc:cl.empty
+tzc:cl.nocapture
 tzc:cl.sub
 tzc:cl.title
 tzc:dash.adapter
@@ -113299,6 +113720,7 @@ tzh:cl.copy
 tzh:cl.copyfail
 tzh:cl.dropped
 tzh:cl.empty
+tzh:cl.nocapture
 tzh:cl.sub
 tzh:cl.title
 tzh:dash.adapter
@@ -113567,6 +113989,7 @@ tzm:cl.copy
 tzm:cl.copyfail
 tzm:cl.dropped
 tzm:cl.empty
+tzm:cl.nocapture
 tzm:cl.sub
 tzm:cl.title
 tzm:dash.adapter
@@ -113837,6 +114260,7 @@ tzo:cl.copy
 tzo:cl.copyfail
 tzo:cl.dropped
 tzo:cl.empty
+tzo:cl.nocapture
 tzo:cl.sub
 tzo:cl.title
 tzo:dash.adapter
@@ -114107,6 +114531,7 @@ udm:cl.copy
 udm:cl.copyfail
 udm:cl.dropped
 udm:cl.empty
+udm:cl.nocapture
 udm:cl.sub
 udm:cl.title
 udm:dash.adapter
@@ -114376,6 +114801,7 @@ ug:cl.copy
 ug:cl.copyfail
 ug:cl.dropped
 ug:cl.empty
+ug:cl.nocapture
 ug:cl.sub
 ug:cl.title
 ug:dash.adapter
@@ -114644,6 +115070,7 @@ uk:cl.copy
 uk:cl.copyfail
 uk:cl.dropped
 uk:cl.empty
+uk:cl.nocapture
 uk:cl.sub
 uk:cl.title
 uk:dash.adapter
@@ -114912,6 +115339,7 @@ umb:cl.copy
 umb:cl.copyfail
 umb:cl.dropped
 umb:cl.empty
+umb:cl.nocapture
 umb:cl.sub
 umb:cl.title
 umb:dash.adapter
@@ -115183,6 +115611,7 @@ ur:cl.copy
 ur:cl.copyfail
 ur:cl.dropped
 ur:cl.empty
+ur:cl.nocapture
 ur:cl.sub
 ur:cl.title
 ur:dash.adapter
@@ -115451,6 +115880,7 @@ uz:cl.copy
 uz:cl.copyfail
 uz:cl.dropped
 uz:cl.empty
+uz:cl.nocapture
 uz:cl.sub
 uz:cl.title
 uz:dash.adapter
@@ -115719,6 +116149,7 @@ vai:cl.copy
 vai:cl.copyfail
 vai:cl.dropped
 vai:cl.empty
+vai:cl.nocapture
 vai:cl.sub
 vai:cl.title
 vai:dash.adapter
@@ -115989,6 +116420,7 @@ ve:cl.copy
 ve:cl.copyfail
 ve:cl.dropped
 ve:cl.empty
+ve:cl.nocapture
 ve:cl.sub
 ve:cl.title
 ve:dash.adapter
@@ -116257,6 +116689,7 @@ vec:cl.copy
 vec:cl.copyfail
 vec:cl.dropped
 vec:cl.empty
+vec:cl.nocapture
 vec:cl.sub
 vec:cl.title
 vec:dash.adapter
@@ -116525,6 +116958,7 @@ vi:cl.copy
 vi:cl.copyfail
 vi:cl.dropped
 vi:cl.empty
+vi:cl.nocapture
 vi:cl.sub
 vi:cl.title
 vi:dash.adapter
@@ -116793,6 +117227,7 @@ vls:cl.copy
 vls:cl.copyfail
 vls:cl.dropped
 vls:cl.empty
+vls:cl.nocapture
 vls:cl.sub
 vls:cl.title
 vls:dash.adapter
@@ -117061,6 +117496,7 @@ vmf:cl.copy
 vmf:cl.copyfail
 vmf:cl.dropped
 vmf:cl.empty
+vmf:cl.nocapture
 vmf:cl.sub
 vmf:cl.title
 vmf:dash.adapter
@@ -117331,6 +117767,7 @@ vmw:cl.copy
 vmw:cl.copyfail
 vmw:cl.dropped
 vmw:cl.empty
+vmw:cl.nocapture
 vmw:cl.sub
 vmw:cl.title
 vmw:dash.adapter
@@ -117601,6 +118038,7 @@ vo:cl.copy
 vo:cl.copyfail
 vo:cl.dropped
 vo:cl.empty
+vo:cl.nocapture
 vo:cl.sub
 vo:cl.title
 vo:dash.adapter
@@ -117871,6 +118309,7 @@ vro:cl.copy
 vro:cl.copyfail
 vro:cl.dropped
 vro:cl.empty
+vro:cl.nocapture
 vro:cl.sub
 vro:cl.title
 vro:dash.adapter
@@ -118141,6 +118580,7 @@ vun:cl.copy
 vun:cl.copyfail
 vun:cl.dropped
 vun:cl.empty
+vun:cl.nocapture
 vun:cl.sub
 vun:cl.title
 vun:dash.adapter
@@ -118411,6 +118851,7 @@ wa:cl.copy
 wa:cl.copyfail
 wa:cl.dropped
 wa:cl.empty
+wa:cl.nocapture
 wa:cl.sub
 wa:cl.title
 wa:dash.adapter
@@ -118679,6 +119120,7 @@ war:cl.copy
 war:cl.copyfail
 war:cl.dropped
 war:cl.empty
+war:cl.nocapture
 war:cl.sub
 war:cl.title
 war:dash.adapter
@@ -118947,6 +119389,7 @@ wo:cl.copy
 wo:cl.copyfail
 wo:cl.dropped
 wo:cl.empty
+wo:cl.nocapture
 wo:cl.sub
 wo:cl.title
 wo:dash.adapter
@@ -119215,6 +119658,7 @@ wuu:cl.copy
 wuu:cl.copyfail
 wuu:cl.dropped
 wuu:cl.empty
+wuu:cl.nocapture
 wuu:cl.sub
 wuu:cl.title
 wuu:dash.adapter
@@ -119483,6 +119927,7 @@ xal:cl.copy
 xal:cl.copyfail
 xal:cl.dropped
 xal:cl.empty
+xal:cl.nocapture
 xal:cl.sub
 xal:cl.title
 xal:dash.adapter
@@ -119751,6 +120196,7 @@ xh:cl.copy
 xh:cl.copyfail
 xh:cl.dropped
 xh:cl.empty
+xh:cl.nocapture
 xh:cl.sub
 xh:cl.title
 xh:dash.adapter
@@ -120019,6 +120465,7 @@ xmf:cl.copy
 xmf:cl.copyfail
 xmf:cl.dropped
 xmf:cl.empty
+xmf:cl.nocapture
 xmf:cl.sub
 xmf:cl.title
 xmf:dash.adapter
@@ -120289,6 +120736,7 @@ xnr:cl.copy
 xnr:cl.copyfail
 xnr:cl.dropped
 xnr:cl.empty
+xnr:cl.nocapture
 xnr:cl.sub
 xnr:cl.title
 xnr:dash.adapter
@@ -120559,6 +121007,7 @@ xog:cl.copy
 xog:cl.copyfail
 xog:cl.dropped
 xog:cl.empty
+xog:cl.nocapture
 xog:cl.sub
 xog:cl.title
 xog:dash.adapter
@@ -120830,6 +121279,7 @@ yi:cl.copy
 yi:cl.copyfail
 yi:cl.dropped
 yi:cl.empty
+yi:cl.nocapture
 yi:cl.sub
 yi:cl.title
 yi:dash.adapter
@@ -121098,6 +121548,7 @@ yo:cl.copy
 yo:cl.copyfail
 yo:cl.dropped
 yo:cl.empty
+yo:cl.nocapture
 yo:cl.sub
 yo:cl.title
 yo:dash.adapter
@@ -121366,6 +121817,7 @@ yua:cl.copy
 yua:cl.copyfail
 yua:cl.dropped
 yua:cl.empty
+yua:cl.nocapture
 yua:cl.sub
 yua:cl.title
 yua:dash.adapter
@@ -121634,6 +122086,7 @@ yue:cl.copy
 yue:cl.copyfail
 yue:cl.dropped
 yue:cl.empty
+yue:cl.nocapture
 yue:cl.sub
 yue:cl.title
 yue:dash.adapter
@@ -121902,6 +122355,7 @@ za:cl.copy
 za:cl.copyfail
 za:cl.dropped
 za:cl.empty
+za:cl.nocapture
 za:cl.sub
 za:cl.title
 za:dash.adapter
@@ -122170,6 +122624,7 @@ zap:cl.copy
 zap:cl.copyfail
 zap:cl.dropped
 zap:cl.empty
+zap:cl.nocapture
 zap:cl.sub
 zap:cl.title
 zap:dash.adapter
@@ -122438,6 +122893,7 @@ znd:cl.copy
 znd:cl.copyfail
 znd:cl.dropped
 znd:cl.empty
+znd:cl.nocapture
 znd:cl.sub
 znd:cl.title
 znd:dash.adapter
@@ -122708,6 +123164,7 @@ zu:cl.copy
 zu:cl.copyfail
 zu:cl.dropped
 zu:cl.empty
+zu:cl.nocapture
 zu:cl.sub
 zu:cl.title
 zu:dash.adapter
@@ -122976,6 +123433,7 @@ zza:cl.copy
 zza:cl.copyfail
 zza:cl.dropped
 zza:cl.empty
+zza:cl.nocapture
 zza:cl.sub
 zza:cl.title
 zza:dash.adapter

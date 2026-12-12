@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (171 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '171/171 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (172 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '172/172 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (171 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '171/171 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (172 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '172/172 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -9116,6 +9116,92 @@ cases.push(['P306: a failed console read must not leave the log claiming to be c
   }
 }]);
 
+// P315: the native console page distinguishes "nothing logged yet" from "the
+// capture pipe was never installed" (console.cpp:938-940 picks
+// ConsoleEmptyHintNoCapture over ConsoleEmptyHint when console_log::installed()
+// is false), and /api/console already publishes that fact as
+// {"available": false}. The Web console read neither: it rendered "no output
+// yet" for both, so an operator whose process never captured anything was sent
+// hunting for a logging problem in code that had no logger at all.
+//
+// This is the P220/P231 shape - one fact, two surfaces, only one of them states
+// it - so the Web half must publish the same distinction.
+cases.push(['P315: the console says "not captured", not "no output", when capture is off', async () => {
+  let available = false;
+  const baseFetch = sandbox.fetch;
+  sandbox.fetch = async (p, o) => {
+    if (String(p) === '/api/console') {
+      requests.push({ path: String(p), method: (o && o.method) || 'GET', body: '' });
+      if (rawErrorPaths.has('/api/console')) {
+        const e = rawErrorPaths.get('/api/console');
+        return rawTextResponse(e.body, e.status);
+      }
+      return jsonResponse({ text: consoleText, count: 0, dropped: 0,
+                            available: available });
+    }
+    return baseFetch(p, o);
+  };
+  try {
+    // (1) Capture is OFF. The body must NOT claim "no output yet".
+    consoleText = '';
+    available = false;
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadConsole();
+    const notCaptured = vm.runInContext('t("cl.nocapture")', context);
+    const noOutput = vm.runInContext('t("cl.empty")', context);
+    eq(nodeFor('#cl-out').textContent, notCaptured,
+       'with available:false the console must say the capture is not active, not ' +
+       'that there is no output yet. Got: ' +
+       JSON.stringify(nodeFor('#cl-out').textContent) +
+       ' (cl.empty = ' + JSON.stringify(noOutput) + ')');
+    ok(notCaptured !== noOutput,
+       'the two states must not share one string - a key that resolves to the same ' +
+       'text cannot tell the operator which situation they are in');
+
+    // (2) Capture is ON and the ring is empty: the ordinary "no output yet".
+    available = true;
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadConsole();
+    eq(nodeFor('#cl-out').textContent, noOutput,
+       'with capture active and an empty ring the ordinary hint must come back, got: ' +
+       JSON.stringify(nodeFor('#cl-out').textContent));
+
+    // (3) Capture ON with real lines must still show the lines.
+    consoleText = 'line one\nline two';
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadConsole();
+    ok(nodeFor('#cl-out').textContent.indexOf('line two') >= 0,
+       'a populated ring must still paint its lines, got: ' +
+       JSON.stringify(nodeFor('#cl-out').textContent));
+
+    // (4) An OLD server that does not publish `available` must not be read as
+    // "capture off" - absence is not false. The ordinary hint stays.
+    consoleText = '';
+    const oldServerFetch = sandbox.fetch;
+    sandbox.fetch = async (p, o) => {
+      if (String(p) === '/api/console') {
+        requests.push({ path: String(p), method: (o && o.method) || 'GET', body: '' });
+        return jsonResponse({ text: consoleText, count: 0, dropped: 0 });
+      }
+      return oldServerFetch(p, o);
+    };
+    try {
+      vm.runInContext('renderTicket.clear();', context);
+      await sandbox.loadConsole();
+    } finally {
+      sandbox.fetch = oldServerFetch;
+    }
+    eq(nodeFor('#cl-out').textContent, noOutput,
+       'a response without the `available` key means an older server, NOT "capture ' +
+       'off"; the ordinary hint must stay. Got: ' +
+       JSON.stringify(nodeFor('#cl-out').textContent));
+
+    vm.runInContext('renderTicket.clear();', context);
+  } finally {
+    sandbox.fetch = baseFetch;
+  }
+}]);
+
 // P307: loadBridge and loadAbout are the last two loaders with no catch of
 // their own. Both read a single endpoint and write every cell of a whole page
 // (Bridge: 10 rows + the hint; About: 5 rows), so a rejected read leaves the
@@ -9230,7 +9316,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 171;
+const MIN_CASES = 172;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
