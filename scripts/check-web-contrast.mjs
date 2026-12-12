@@ -310,6 +310,63 @@ for (const [theme, block] of [['dark', DARK_BLOCK], ['light', LIGHT_BLOCK]]) {
   }
 }
 
+// ------------------------------------- component: every filled token surface
+// P302: `.skip-link` filled itself with `background:var(--accent)` - the SAME
+// surface `button`, `nav a.active` and `::selection` use - but wrote a literal
+// `color:#0b0d10` while those three use `var(--on-accent)`. That literal came
+// from the dark palette and was the only hardcoded hex outside the token
+// blocks. It cleared AA on dark --accent (#4f8cff -> 6.05:1) and fell to
+// 3.46:1 once the light theme darkened --accent to #0f6f96. The skip link is
+// the FIRST tab stop, so it is the first control a keyboard user reads.
+//
+// The `.badge.warn` check above is the same defect one instance at a time
+// (P245 found that one by hand). This sweeps the whole stylesheet instead:
+// every rule that fills a surface with a token and sets a text color must
+// reach 4.5:1 in BOTH themes, with var() resolved from that theme's tokens.
+// Rules whose colors are not solid hex (rgba() tints, keywords) are skipped
+// here and are covered by the compositing checks above.
+{
+  const noComments = style.replace(/\/\*[\s\S]*?\*\//g, '');
+  // tokensOf() stores bare 6-digit hex without the leading '#', so normalize
+  // every resolved value to the '#' form contrast() expects.
+  const solid = (value, map) => {
+    const v = String(value).trim();
+    const varM = /^var\(\s*--([A-Za-z][A-Za-z0-9-]*)\s*\)$/.exec(v);
+    const raw = varM ? map.get(varM[1]) : v.replace(/^#/, '');
+    if (raw === undefined) return null;
+    const hex = String(raw).trim().replace(/^#/, '');
+    return /^[0-9a-fA-F]{6}$/.test(hex) ? '#' + hex : null;
+  };
+  let swept = 0;
+  for (const m of noComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = m[1].trim().replace(/\s+/g, ' ');
+    if (/^@/.test(selector) || /^:root/.test(selector)) continue;
+    const bgDecl = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/.exec(m[2]);
+    const fgDecl = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(m[2]);
+    if (!bgDecl || !fgDecl) continue;
+    for (const [theme, map] of [['dark', dark], ['light', light]]) {
+      const bg = solid(bgDecl[1], map);
+      const fg = solid(fgDecl[1], map);
+      if (!bg || !fg) continue;
+      swept++;
+      const ratio = contrast(fg, bg);
+      checks.push({
+        theme,
+        fg: `${selector} color ${fg}`,
+        bg: `${bg} (${bgDecl[1].trim()})`,
+        ratio: f1(ratio),
+        min: 4.5,
+        ok: ratio >= 4.5,
+      });
+    }
+  }
+  if (swept === 0) {
+    console.error(`FAIL ${NAME}: the filled-surface sweep found no solid text-on-token rule, ` +
+                  'so it would be vacuous - at least one rule must fill a surface with a token');
+    process.exit(1);
+  }
+}
+
 // ---------------------------------------------------------------- report
 const failing = checks.filter((c) => !c.ok);
 if (failing.length) {
@@ -319,4 +376,4 @@ if (failing.length) {
   }
   process.exit(1);
 }
-console.log(`OK web-contrast (${checks.length} check(s): text/muted on bg/panel/panel2 >= 4.5, accent on bg/panel >= 4.5, panel vs bg >= 1.15, panel2 vs bg >= 1.15, panel vs panel2 >= 1.15, .empty-state opacity-blend on bg/panel/panel2 >= 4.5, both themes)`);
+console.log(`OK web-contrast (${checks.length} check(s): text/muted on bg/panel/panel2 >= 4.5, accent on bg/panel >= 4.5, panel vs bg >= 1.15, panel2 vs bg >= 1.15, panel vs panel2 >= 1.15, .empty-state opacity-blend on bg/panel/panel2 >= 4.5, every filled token surface legible in both themes, both themes)`);

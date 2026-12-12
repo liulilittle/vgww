@@ -134,8 +134,14 @@ input::placeholder{color:var(--muted)}
 .card.spd{animation:spd-pulse 2.4s var(--ease) infinite}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* P279: the skip link is off-screen until it takes focus, then it must be
-   plainly visible and on top of the layout (it is the first tab stop). */
-.skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:10px 16px;background:var(--accent);color:#0b0d10;font-weight:600;border-radius:0 0 6px 0;text-decoration:none}
+   plainly visible and on top of the layout (it is the first tab stop).
+   P302: the ink is --on-accent, not a literal. This link is painted on
+   background:var(--accent), which is the SAME surface the buttons and the
+   active nav item use - and they all take --on-accent. The literal #0b0d10
+   only cleared 4.5:1 in the dark theme (6.05:1); in the light theme --accent
+   darkens to #0f6f96 and the same ink fell to 3.46:1. A hardcoded color
+   cannot follow a themed surface. */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:10px 16px;background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:0 0 6px 0;text-decoration:none}
 .skip-link:focus{left:0}
 /* ---- component classes (migrated from the former inline styles) ---- */
 .w70{width:70px}.w90{width:90px}.w110{width:110px}.w120{width:120px}
