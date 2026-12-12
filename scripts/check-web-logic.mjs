@@ -4117,6 +4117,34 @@ cases.push(['the driver repair asks first and reports only that it was requested
   ok(!texts.some(x => x.indexOf(done) === 0),
      'a queued repair must not be announced as a completed action, got: ' + JSON.stringify(texts));
 
+  // P295: repairDriver has no re-entry guard. Two activations while the first
+  // UAC flow is in flight each ask confirm() and each POST - the operator sees
+  // two elevation prompts for one intent, which is the exact hazard batch39 was
+  // written to prevent for the submit buttons. The button carries an id
+  // (#maint-repair) but it was never wrapped in noDup, so nothing here enforced
+  // the rule the other four entry points follow.
+  calls = 0;
+  let releaseRepair;
+  const repairGate = new Promise((r) => { releaseRepair = r; });
+  const gatedFetch = async (path) => {
+    if (String(path) === '/api/repair-driver') { calls++; await repairGate; }
+    return { ok: true, status: 200, async json() { return { requested: true }; }, async text() { return '{"requested":true}'; } };
+  };
+  sandbox.confirm = () => true;
+  sandbox.fetch = gatedFetch;
+  try {
+    const first = sandbox.repairDriver();
+    const second = sandbox.repairDriver();   // double click while the first runs
+    await Promise.resolve();
+    await Promise.resolve();
+    releaseRepair();
+    await Promise.all([first, second]);
+  } finally {
+    sandbox.confirm = realConfirm; sandbox.fetch = origFetch;
+  }
+  eq(calls, 1,
+     'a double activation must raise ONE privileged request, got: ' + calls);
+
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }]);
 

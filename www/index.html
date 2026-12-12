@@ -4463,15 +4463,30 @@ document.getElementById("cl-copy").addEventListener("click", copyConsole);
 // batch22 B4: privileged maintenance actions. Both confirm first (they trigger
 // a UAC prompt / change a Windows startup entry); neither can leak a path or
 // token - the backend only reports success/failure.
+// P295: re-entry guard. This control raises a UAC prompt, and a double click
+// while the first flow is in flight sent a second privileged request - the
+// operator got two elevation prompts for one intent. The other four submit
+// entry points go through noDup; this one cannot (noDup is declared below, and
+// it keys off a button that must also be disabled), so it carries the same
+// in-flight flag tokenSaveBusy already uses. The flag is cleared in finally, so
+// a refused confirmation or a failed request leaves the button usable.
+let repairBusy = false;
+
 async function repairDriver() {
-  if (!confirm(t("st.repair.confirm"))) return;
+  if (repairBusy) return;
+  repairBusy = true;
   try {
-    await api("/api/repair-driver", { method: "POST", body: "{}" });
-    toastT("st.repair.ok", "success");
-  } catch (e) {
-    // batch206: errMsg() renders err.*/auth.* keys in the current language;
-    // the raw e.message leaked "err.network" onto a translated page.
-    toast(errMsg(e) || t("st.fail"), "error");
+    if (!confirm(t("st.repair.confirm"))) return;
+    try {
+      await api("/api/repair-driver", { method: "POST", body: "{}" });
+      toastT("st.repair.ok", "success");
+    } catch (e) {
+      // batch206: errMsg() renders err.*/auth.* keys in the current language;
+      // the raw e.message leaked "err.network" onto a translated page.
+      toast(errMsg(e) || t("st.fail"), "error");
+    }
+  } finally {
+    repairBusy = false;
   }
 }
 
