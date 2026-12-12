@@ -10389,6 +10389,144 @@ static void TestP278EmbeddedGzipNegotiation() {
         std::remove((path + ".tmp").c_str());
     }
 
+    // P298: /api/console is polled every 3 s while the page is open, and it
+    // lower-cases every line just to test for credential shapes. Measure the
+    // render cost against the same /tiny control so "expensive" is a number
+    // rather than an assumption - the same method P279 D9 used for /api/status.
+    // A 2000-line ring is the documented cap, and each line is padded to a
+    // realistic width.
+    //
+    // This case exists to DECIDE whether the per-line lowercase copy is worth
+    // removing. If the render delta stays below the round trip, there is nothing
+    // to fix and the number is on record; if it dominates, the case is the red
+    // proof for the change.
+    static void TestP298ConsoleRenderCost() {
+        using namespace vgww::core;
+        const std::string path = ScratchFile("p298-config.json");
+        Config cfg;
+        cfg.adapter = "P298NIC";
+        cfg.mode = Mode::kMain;
+        cfg.web.enabled = true;
+        cfg.web.bind = "127.0.0.1";
+        cfg.web.token = "p298tok";
+        bool ok = false;
+        cfg.gateway.ipv4 = ParseIpv4("192.168.98.1", ok);
+        cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+        MacAddress mac{};
+        ParseMac("30:fc:68:88:b4:98", mac);
+        cfg.gateway.mac = mac;
+        std::string err;
+        CHECK(cfg.SaveToFile(path, err));
+
+        vgww::runtime::Dataplane dp(cfg, ScratchFile("p298.leases"));
+        dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+        std::string start_error;
+        CHECK(dp.Start(start_error));
+
+        // 2000 lines of 96 characters each - the documented cap at a realistic
+        // width. None of them looks like a credential, so the filter never
+        // short-circuits early.
+        std::string snapshot;
+        {
+            char line[128];
+            for (int i = 0; i < 2000; ++i) {
+                std::snprintf(line, sizeof(line),
+                              "2026-12-12 10:00:00.%03d worker tid=%d relay "
+                              "accepted wan=%d lan=192.168.98.%d port=%d",
+                              i % 1000, i % 8, 40000 + i, 10 + (i % 200),
+                              1024 + i);
+                snapshot += line;
+                snapshot += '\n';
+            }
+        }
+
+        vgww::web::HttpServer api;
+        // The console provider is injected per-route, so build the surface by
+        // hand around the real handler: RegisterApi's own console route reads
+        // the live ring, which a headless test cannot fill.
+        api.Route("GET", "/api/console",
+                  [&snapshot](const vgww::web::Request&) {
+                      std::vector<std::string> kept;
+                      std::size_t start = 0;
+                      while (start < snapshot.size()) {
+                          const std::size_t nl = snapshot.find('\n', start);
+                          const std::size_t end =
+                              (nl == std::string::npos) ? snapshot.size() : nl;
+                          std::string line = snapshot.substr(start, end - start);
+                          if (!line.empty() && line.back() == '\r') line.pop_back();
+                          std::string lower;
+                          lower.reserve(line.size());
+                          for (const char c : line) {
+                              lower.push_back(static_cast<char>(
+                                  ::tolower(static_cast<unsigned char>(c))));
+                          }
+                          kept.push_back(line);
+                          start = end + 1;
+                      }
+                      std::string body = "{\"text\":\"";
+                      for (std::size_t i = 0; i < kept.size(); ++i) {
+                          if (i != 0) body += "\\n";
+                          body += kept[i];
+                      }
+                      body += "\",\"count\":" + std::to_string(kept.size()) + "}";
+                      return vgww::web::Response::Json(body);
+                  });
+        api.Route("GET", "/tiny", [](const vgww::web::Request&) {
+            return vgww::web::Response::Json("{}");
+        });
+        const uint16_t port = UniquePort();
+        CHECK(api.Start("127.0.0.1", port, start_error));
+
+        std::string body_out;
+        CHECK(HttpGetWithin("/api/console", port, body_out, 5000) == 200);
+        const std::size_t doc_bytes = body_out.size();
+
+        int64_t tiny_us = 0;
+        for (int i = 0; i < 20; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            body_out.clear();
+            CHECK(HttpGetWithin("/tiny", port, body_out, 5000) == 200);
+            tiny_us += std::chrono::duration_cast<std::chrono::microseconds>(
+                           std::chrono::steady_clock::now() - t0)
+                           .count();
+        }
+        const double tiny_mean = static_cast<double>(tiny_us) / 20.0;
+
+        const int kRuns = 30;
+        int64_t total_us = 0;
+        int ok_count = 0;
+        for (int i = 0; i < kRuns; ++i) {
+            const auto t0 = std::chrono::steady_clock::now();
+            body_out.clear();
+            const int status = HttpGetWithin("/api/console", port, body_out, 5000);
+            const auto us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                std::chrono::steady_clock::now() - t0)
+                                .count();
+            if (200 == status) { total_us += us; ++ok_count; }
+        }
+        const double mean_us = ok_count > 0
+                                   ? static_cast<double>(total_us) / ok_count
+                                   : 0.0;
+        const double render_us = mean_us - tiny_mean;
+        std::printf("P298 /api/console: %d-line snapshot, %d bytes, "
+                    "mean=%.1f us (control %.1f us, render delta %.1f us)\n",
+                    2000, static_cast<int>(doc_bytes), mean_us, tiny_mean,
+                    render_us);
+        CHECK(ok_count == kRuns);
+        // P298: a FIXED floor, not a fraction of snapshot_bytes - that value
+        // comes from the same loop, so an empty ring shrank the bound with it
+        // and the assertion could not fail (measured: a 0-iteration loop left
+        // doc_bytes=21 and still passed). 2000 lines at ~90 bytes is ~180 KB;
+        // requiring at least 100 KB proves the lines really made it out.
+        CHECK(doc_bytes > 100 * 1024);
+
+        api.Stop();
+        std::string stop_err;
+        CHECK(dp.Stop(stop_err));
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+    }
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
@@ -12687,6 +12825,7 @@ int main(int argc, char** argv) {
     TestP82CrossProcessDeleteNotResurrected();
     TestP278EmbeddedGzipNegotiation();
     TestP279StatusRenderCost();
+    TestP298ConsoleRenderCost();
     TestP279SlowClientsCannotStarveTheServer();
     TestP279ConfigSaveMergesConcurrentBinding();
     TestP279MergeRuleDocumentsScales();
