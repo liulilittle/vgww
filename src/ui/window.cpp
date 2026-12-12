@@ -1046,6 +1046,25 @@ namespace vgww {
                     InvalidateElement(stale);
                 }
             }
+            // P293: the third latched pointer. A press stores mouse_capture_ =
+            // hit (the WM_LBUTTONDOWN path below) and RouteMouse keeps sending
+            // every later move to it while `ElementInTree(root_, ...)` holds -
+            // a TREE test, not a visibility one. Router::Navigate keeps the
+            // outgoing page mounted and hides only its host, so a press on a
+            // control of the page you then leave keeps the capture on a control
+            // nobody can see: the drag goes there instead of to the page on
+            // screen, and the next press is swallowed by the stale capture.
+            // focused_ (P282) and hover_ (P283) are the other two and are
+            // swept for exactly this reason; this is the one that was missed.
+            // CancelDragsIn aborts any half-finished drag the element holds, so
+            // it cannot resume on a later hover either.
+            if (mouse_capture_ != nullptr &&
+                !OverlayVisibleChain(mouse_capture_)) {
+                Element* stale = mouse_capture_;
+                mouse_capture_ = nullptr;
+                stale->CancelDrag();
+                InvalidateElement(stale);
+            }
             // P280: re-arm the on-demand clock BEFORE either early return. A
             // re-shown page may hold the ONLY animated element, and the clock
             // self-stopped while that page was hidden (correct: a hidden

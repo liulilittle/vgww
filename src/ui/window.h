@@ -527,6 +527,15 @@ namespace vgww {
             /// (DialogHost::Reset) left dangling is reported absent by value
             /// comparison, without mutating the cache from a const read.
             Element* HoveredForTest() const noexcept;
+            /// P293: the element holding the logical mouse capture, or nullptr.
+            /// RouteMouse stores it on a press and sends every later move to it
+            /// while it is still in the tree (window.cpp RouteClientPointer).
+            /// Exposed read-only so a headless test can tell "the capture was
+            /// dropped" from "the capture still points into a hidden page" -
+            /// the same value-comparison contract HoveredForTest follows.
+            Element* MouseCaptureForTest() const noexcept {
+                return mouse_capture_;
+            }
             /// Test seam (G3/G9): the overlay-first hit resolution RouteMouse
             /// uses for every pointer message. Prefers the top-layer hit
             /// (HitTestOverlay) over the normal tree hit.

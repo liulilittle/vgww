@@ -11651,6 +11651,127 @@ static void TestP283HoverDoesNotSurvivePageSwitch() {
     CHECK(window.HoveredForTest() == nullptr);
 }
 
+// P293: mouse-capture twin of P282/P283. A press latches mouse_capture_ = hit
+// (window.cpp:3244) and every later WM_MOUSEMOVE is routed to that element while
+// `ElementInTree(root_, mouse_capture_)` holds (window.cpp:3327-3330) - a check
+// on TREE MEMBERSHIP, not on visibility. Router::Navigate keeps the outgoing
+// page mounted and only hides its host, so a press on a control of page A
+// followed by a navigation leaves the capture on a control nobody can see, and
+// the drag keeps being delivered there instead of to the page now on screen.
+// RequestLayout already sweeps focused_ (P282) and hover_ (P283);
+// mouse_capture_ is the third latched pointer with the same lifetime question.
+static void TestP293CaptureDoesNotSurvivePageSwitch() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    StackPanel mount(Orientation::Vertical);
+    Router router(mount);
+
+    class PressPage final : public vgww::ui::Page {
+    public:
+        explicit PressPage(std::string id) : id_(std::move(id)) {}
+        const char* id() const override { return id_.c_str(); }
+        vgww::ui::Str title() const override { return vgww::ui::Str::NavDashboard; }
+        void Build(vgww::ui::Element& host, vgww::ui::PageContext&) override {
+            auto owned = std::make_unique<Button>(L"press");
+            button = static_cast<Button*>(host.Add(std::move(owned)));
+        }
+        void Update(const vgww::ui::UiSnapshot&, vgww::ui::I18n&) override {}
+
+        std::string id_;
+        Button* button = nullptr;
+    };
+
+    auto a_owned = std::make_unique<PressPage>("a");
+    auto b_owned = std::make_unique<PressPage>("b");
+    PressPage* a_page = a_owned.get();
+    PressPage* b_page = b_owned.get();
+    CHECK(router.Register(std::move(a_owned)));
+    CHECK(router.Register(std::move(b_owned)));
+
+    VgwwWindow window;
+    window.SetHeadlessClientSizeForTest(400.0f, 400.0f);
+    window.SetRoot(&mount);
+    router.on_changed = [&window] { window.RequestLayout(); };
+
+    router.Navigate("a");
+    CHECK(a_page->button != nullptr);
+    const Rect rb = a_page->button->bounds();
+    CHECK(rb.w > 0.0f && rb.h > 0.0f);  // laid out, so the press can land
+    const Point centre{rb.x + rb.w * 0.5f, rb.y + rb.h * 0.5f};
+
+    // Press control A. The window captures it (window.cpp:3263).
+    CHECK(window.RouteMouseForTest(WM_LBUTTONDOWN, centre));
+    CHECK(window.MouseCaptureForTest() == a_page->button);
+
+    // Navigate away: the host of A is hidden, but the button itself keeps
+    // visible == true, so only a visibility-chain sweep can drop the capture.
+    router.Navigate("b");
+    CHECK(!router.host_for("a")->visible);
+    CHECK(router.host_for("b")->visible);
+    CHECK(b_page->button != nullptr);   // B is built by the navigation
+
+    // The capture must be gone: it points into a page nobody can see.
+    CHECK(window.MouseCaptureForTest() == nullptr);
+
+    // RouteClientPointer returns true for ANY mouse move (the no-capture branch
+    // ends in `DispatchHoverMove(...); return true;`), so the return value
+    // cannot tell a stale capture apart from a correct one. The observable
+    // difference is WHERE the move went: with the stale capture the hidden
+    // button received OnMouseMove and became hovered; once the capture is
+    // dropped the pointer never reaches it.
+    window.RouteMouseForTest(WM_MOUSEMOVE, Point{10.0f, 10.0f});
+    CHECK(!a_page->button->hovered());
+
+    // The stale capture must not swallow the next real press either: pressing
+    // control B has to reach control B.
+    const Rect bb = b_page->button->bounds();
+    const Point b_centre{bb.x + bb.w * 0.5f, bb.y + bb.h * 0.5f};
+    CHECK(window.RouteMouseForTest(WM_LBUTTONDOWN, b_centre));
+    CHECK(window.HitTestTopmostForTest(b_centre) == b_page->button);
+    window.RouteMouseForTest(WM_LBUTTONUP, b_centre);
+
+    window.SetRoot(nullptr);
+}
+
+// P293 reverse boundary (P283's 573c202 lesson): the sweep must drop only an
+// INVISIBLE capture. A capture on a page that is on screen has to survive a
+// layout, otherwise an ordinary relayout mid-drag would silently abort every
+// drag. Without this case "clear unconditionally" passes the test above -
+// measured: removing the OverlayVisibleChain predicate stayed GREEN until this
+// was added.
+static void TestP293CaptureSurvivesLayoutOnVisiblePage() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    StackPanel mount(Orientation::Vertical);
+    auto button_owned = std::make_unique<Button>(L"press");
+    Button* button = button_owned.get();
+    mount.Add(std::move(button_owned));
+
+    VgwwWindow window;
+    window.SetHeadlessClientSizeForTest(400.0f, 400.0f);
+    window.SetRoot(&mount);
+    window.RequestLayout();
+
+    const Rect rb = button->bounds();
+    CHECK(rb.w > 0.0f && rb.h > 0.0f);
+    const Point centre{rb.x + rb.w * 0.5f, rb.y + rb.h * 0.5f};
+
+    CHECK(window.RouteMouseForTest(WM_LBUTTONDOWN, centre));
+    CHECK(window.MouseCaptureForTest() == button);
+
+    // A layout while the captured control is visible must leave it alone.
+    window.RequestLayout();
+    CHECK(window.MouseCaptureForTest() == button);
+
+    window.RouteMouseForTest(WM_LBUTTONUP, centre);
+    CHECK(window.MouseCaptureForTest() == nullptr);   // released normally
+
+    window.SetRoot(nullptr);
+}
+
+
 // P282 native twin: switching pages hides the outgoing host. A control inside
 // it keeps `visible == true` (only its ANCESTOR host is hidden), so nothing
 // clears the focus - FocusedForTest() still hands back that element and the
@@ -40772,6 +40893,8 @@ int main() {
     TestP280ReshowRestartsAnimationClock();
     TestP282FocusLeavesAHiddenPage();
     TestP283HoverDoesNotSurvivePageSwitch();
+    TestP293CaptureDoesNotSurvivePageSwitch();
+    TestP293CaptureSurvivesLayoutOnVisiblePage();
     TestAnimationTimerStopOnQuiescent(); TestAnimationHookOrder();
     TestAnimationTimerDtClamp();
     TestBadgePillSize(); TestTableColumnSpacing(); TestTableColumnResize();
