@@ -6864,11 +6864,27 @@ async function loadLeases() {
         // family per tab, so its tab already names the family). A single hint
         // line must therefore say WHICH lease file was lost, using the
         // per-family verdicts /api/status publishes.
+        //
+        // P335: `d4.stop_persist_failed` is NOT a v4 verdict. /api/status
+        // publishes the COMBINED one there (web_api.cpp:2700 calls
+        // StopPersistFailed(), the OR of both families), so with only v6 dirty
+        // that field is true and the v4 half lit up - the hint claimed
+        // "DHCPv4 + DHCPv6" for a lease file that was never even attempted.
+        // Both halves read ONLY their own split key; the combined flag is not
+        // consulted at all (it cannot attribute a loss to one family).
         const persistOwner = (() => {
-          const f4 = d4.persistence_paused || num(d4, "persist_failures") > 0 ||
-                     d4.stop_persist_failed || st.stop_persist_failed4;
-          const f6 = d6.persistence_paused || num(d6, "persist_failures") > 0 ||
-                     st.stop_persist_failed6;
+          // A server that predates the split publishes only the combined
+          // flag; it cannot attribute the loss, so both halves take it (the
+          // hint then honestly says "v4 + v6"). When the split IS present it
+          // alone decides - never the combined value.
+          const noSplit = st.stop_persist_failed4 == null &&
+                          st.stop_persist_failed6 == null;
+          const s4 = noSplit ? !!st.stop_persist_failed
+                             : !!st.stop_persist_failed4;
+          const s6 = noSplit ? !!st.stop_persist_failed
+                             : !!st.stop_persist_failed6;
+          const f4 = d4.persistence_paused || num(d4, "persist_failures") > 0 || s4;
+          const f6 = d6.persistence_paused || num(d6, "persist_failures") > 0 || s6;
           if (f4 && f6) return t("le.v4") + " + " + t("le.v6");
           if (f4) return t("le.v4");
           if (f6) return t("le.v6");

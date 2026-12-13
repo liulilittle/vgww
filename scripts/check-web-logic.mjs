@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (174 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '174/174 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (175 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '175/175 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (174 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '174/174 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (175 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '175/175 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8090,6 +8090,50 @@ cases.push(['the v6-only persist warning names the family on the v6 branch too',
   statusPayload.dhcp.stop_persist_failed = false;
 }]);
 
+cases.push(['a v6-only lost lease file is never attributed to v4', async () => {
+  // P335: the page reads `d4.stop_persist_failed` for the v4 half, but that
+  // field is NOT a v4 verdict - /api/status publishes the COMBINED one there
+  // (web_api.cpp:2700 uses StopPersistFailed(), the OR of both families).
+  // P325 pinned the invariant `combined == split4 || split6`, so with ONLY v6
+  // dirty the combined flag is true and `f4` became `true || false` = true:
+  // the hint said "DHCPv4 + DHCPv6" while the v4 lease file was never even
+  // attempted. Every earlier case sidestepped this by ALSO forcing
+  // `dhcp.stop_persist_failed` to false, which the real server never does.
+  statusPayload.stop_persist_failed = true;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = true;
+  statusPayload.dhcp = {
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0,
+    // The REAL payload value: the combined verdict, which is true here.
+    stop_persist_failed: true,
+  };
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  {
+    const text = nodeFor('#le-hint').textContent;
+    const v4 = vm.runInContext('t("le.v4")', context);
+    const v6 = vm.runInContext('t("le.v6")', context);
+    ok(text.indexOf(v6) >= 0 || text.indexOf('DHCPv6') >= 0,
+       'the v6 loss must still be named, got: ' + JSON.stringify(text));
+    ok(text.indexOf(v4) < 0 && text.indexOf('DHCPv4') < 0,
+       'a v6-only loss must NOT name the v4 family, got: ' + JSON.stringify(text));
+  }
+
+  statusPayload.stop_persist_failed = false;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = false;
+  statusPayload.dhcp.stop_persist_failed = false;
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 cases.push(['the firewall page shows the rule-document health the native page shows', async () => {
   // P228: batch115/118 made the native firewall page warn when the rule file
   // could not be written (changes are memory-only and die on restart) and when
@@ -9433,7 +9477,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 174;
+const MIN_CASES = 175;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
