@@ -468,9 +468,15 @@ namespace vgww {
                 if (!saved) {
                     return false;
                 }
+                // P341: the Edit form always sends the old key, so a rename that
+                // only changes the IP or the hostname arrives with
+                // replace_mac == mac. Upsert already updated that row in place,
+                // so deleting "the old one" would delete the row just written
+                // and the binding would vanish from the document entirely - the
+                // operator renames a binding and loses it on the next restart.
                 if (!replace_mac.empty()) {
                     vgww::core::MacAddress old{};
-                    if (vgww::core::ParseMac(replace_mac, old)) {
+                    if (vgww::core::ParseMac(replace_mac, old) && old != mac) {
                         std::string ignored;
                         if (!vgww::core::DeleteDhcpBinding(config_path, old,
                                                            ignored)) {
@@ -513,10 +519,15 @@ namespace vgww {
                                                      hostname, error)) {
                     return false;
                 }
+                // P341 (v6 sibling): the Edit form always sends the old key, so
+                // a rename that only changes the address or the hostname
+                // arrives with replace_duid == duid. Upsert already updated that
+                // row in place, so deleting "the old one" would delete the row
+                // just written and the binding would vanish from the document.
                 if (!replace_duid.empty()) {
                     std::vector<uint8_t> old;
                     if (runtime::ParseDuidText(replace_duid, old) &&
-                        !old.empty()) {
+                        !old.empty() && old != duid) {
                         std::string ignored;
                         if (!vgww::core::DeleteDhcp6Binding(config_path, old,
                                                             ignored)) {

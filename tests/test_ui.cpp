@@ -40567,6 +40567,190 @@ static void TestP148P22BindingChangeReachesConfigHook() {
 // seeds a disk-only row that occupies the address the edit wants, so the
 // document validator refuses the new row (duplicate bound address) while the
 // in-memory store still accepts the re-key.
+// P341: the native Edit form ALWAYS sends the old key (leases.cpp:883 sets
+// cmd.replace_mac from original_key whenever the form is in Edit mode), so a
+// rename that only changes the IP or the hostname arrives with
+// replace_mac == mac. PersistBindV4 upserts the row (updating it in place) and
+// then deletes "the old key" - the very same key. The freshly written row is
+// removed again and the binding disappears from the config document: the
+// operator edits a hostname, the UI reports success, and the next restart has
+// lost the binding.
+static void TestP341RekeyOntoItselfKeepsTheBinding() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+
+    const std::string cfg_path = TempDirNarrowUnique("p341_ui.json");
+    const std::string lease_path = TempDirNarrowUnique("p341_ui.leases.json");
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+
+    vgww::core::Config cfg;
+    cfg.adapter = "Ethernet";
+    cfg.mode = vgww::core::Mode::kMain;
+    cfg.dhcp.enabled = true;
+    bool ok = false;
+    cfg.gateway.ipv4 = vgww::core::ParseIpv4("192.168.48.1", ok);
+    cfg.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xC8};
+    cfg.dhcp.pool_start = vgww::core::ParseIpv4("192.168.48.100", ok);
+    cfg.dhcp.pool_end = vgww::core::ParseIpv4("192.168.48.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(cfg_path, err));
+
+    vgww::runtime::Dataplane dataplane(cfg, lease_path);
+    dataplane.SetDriverClient(std::make_unique<B24AdapterDriver>());
+    CHECK(dataplane.Start(err));
+    CHECK(dataplane.DhcpActive());
+
+    DataplaneCommandExecutor executor(dataplane, cfg_path);
+
+    const CommandResult added = executor.Execute(Command{AddDhcpBindingCmd{
+        "02:00:00:00:c8:01", "192.168.48.111", "printer", ""}});
+    CHECK(added.ok);
+
+    const char* kMac = "02:00:00:00:C8:01";
+    const auto disk_row = [&cfg_path](const char* mac_text,
+                                      std::string* hostname) {
+        std::string load_error;
+        const auto disk = vgww::core::Config::LoadFromFile(cfg_path, load_error);
+        if (!disk) {
+            return false;
+        }
+        vgww::core::MacAddress want{};
+        if (!vgww::core::ParseMac(mac_text, want)) {
+            return false;
+        }
+        for (const auto& b : disk->dhcp.static_bindings) {
+            if (b.mac == want) {
+                if (hostname != nullptr) {
+                    *hostname = b.hostname;
+                }
+                return true;
+            }
+        }
+        return false;
+    };
+    CHECK(disk_row(kMac, nullptr));
+
+    // Edit mode with an UNCHANGED key: rename the hostname only. The command
+    // carries the same MAC as replace_mac, exactly as the form does.
+    const CommandResult edited = executor.Execute(Command{AddDhcpBindingCmd{
+        "02:00:00:00:c8:01", "192.168.48.111", "printer-renamed",
+        "02:00:00:00:c8:01"}});
+    CHECK(edited.ok);
+
+    // The binding must still be on disk, with the new name. Before the fix the
+    // delete-after-upsert removed it and this read back false.
+    std::string hostname;
+    CHECK(disk_row(kMac, &hostname));
+    CHECK(hostname == "printer-renamed");
+
+    dataplane.Stop(err);
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((lease_path + ".leases6").c_str());
+}
+// P341 (v6 sibling): the same delete-after-upsert trap on the DHCPv6 path.
+// PersistBindV6 upserts the DUID row and then deletes "the replaced" DUID,
+// which is the same one when the Edit form changed only the address or the
+// hostname - the row just written is removed and the binding vanishes.
+static void TestP341Rekey6OntoItselfKeepsTheBinding() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+
+    const std::string cfg_path = TempDirNarrowUnique("p341b_ui.json");
+    const std::string lease_path = TempDirNarrowUnique("p341b_ui.leases.json");
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+
+    vgww::core::Config cfg;
+    cfg.adapter = "Ethernet";
+    cfg.mode = vgww::core::Mode::kMain;
+    cfg.dhcp.enabled = true;
+    cfg.ipv6.enabled = true;
+    cfg.ipv6.dhcpv6.enabled = true;
+    bool ok = false;
+    cfg.gateway.ipv4 = vgww::core::ParseIpv4("192.168.47.1", ok);
+    cfg.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xC9};
+    cfg.dhcp.pool_start = vgww::core::ParseIpv4("192.168.47.100", ok);
+    cfg.dhcp.pool_end = vgww::core::ParseIpv4("192.168.47.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x47, 0x00, 0, 0, 0, 0,
+                           0, 0, 0, 0, 0, 0, 0, 0};
+    cfg.ipv6.prefix_len = 64;
+    std::array<uint8_t, 16> p6{};
+    p6[0] = 0xFD; p6[1] = 0x00; p6[2] = 0x47; p6[3] = 0x00;
+    p6[15] = 0x00;
+    p6[14] = 0x10;
+    cfg.ipv6.dhcpv6.pool_start = p6;
+    p6[14] = 0x1F;
+    p6[15] = 0xFF;
+    cfg.ipv6.dhcpv6.pool_end = p6;
+    cfg.ipv6.dhcpv6.lease_seconds = 3600;
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(cfg_path, err));
+
+    vgww::runtime::Dataplane dataplane(cfg, lease_path);
+    dataplane.SetDriverClient(std::make_unique<B24AdapterDriver>());
+    CHECK(dataplane.Start(err));
+    CHECK(dataplane.Dhcp6Active());
+
+    DataplaneCommandExecutor executor(dataplane, cfg_path);
+
+    const char* kDuid = "00:03:00:01:C8:00:00:01";
+    const CommandResult added = executor.Execute(Command{AddDhcp6BindingCmd{
+        kDuid, "fd00:4700::1010", "printer6", ""}});
+    CHECK(added.ok);
+
+
+    const auto disk_has6 = [&cfg_path](const char* duid_text,
+                                       std::string* hostname) {
+        std::string load_error;
+        const auto disk = vgww::core::Config::LoadFromFile(cfg_path, load_error);
+        if (!disk) {
+            return false;
+        }
+        std::vector<uint8_t> want;
+        if (!vgww::runtime::ParseDuidText(duid_text, want) || want.empty()) {
+            return false;
+        }
+        for (const auto& b : disk->ipv6.dhcpv6.static_bindings) {
+            if (b.duid == want) {
+                if (hostname != nullptr) {
+                    *hostname = b.hostname;
+                }
+                return true;
+            }
+        }
+        return false;
+    };
+    CHECK(disk_has6(kDuid, nullptr));
+
+    // Edit mode with an UNCHANGED DUID: rename the hostname only.
+    const CommandResult edited = executor.Execute(Command{AddDhcp6BindingCmd{
+        kDuid, "fd00:4700::1010", "printer6-renamed", kDuid}});
+    CHECK(edited.ok);
+
+    std::string hostname;
+    CHECK(disk_has6(kDuid, &hostname));
+    CHECK(hostname == "printer6-renamed");
+
+    dataplane.Stop(err);
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((lease_path + ".leases6").c_str());
+}
+
 static void TestP38FailedEditKeepsOldBinding() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -41576,6 +41760,8 @@ int main() {
     TestP141B7FixedTimeTextWidthStable();
     TestP141B8QueueFullKeepsForm();
     TestP141B9BridgeRunningEmptyStateNotOff();
+    TestP341RekeyOntoItselfKeepsTheBinding();
+    TestP341Rekey6OntoItselfKeepsTheBinding();
     TestP38FailedEditKeepsOldBinding();
     TestP177FailedV6EditKeepsOldBinding();
     TestP178V6BindingChangeReachesConfigHook();
