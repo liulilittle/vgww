@@ -38767,6 +38767,57 @@ static void TestB332CancelDragOnKillFocus() {
 }
 
 // ============================================================================
+// P336: the pressed latch of a click control must be aborted with the drag.
+//
+// WM_KILLFOCUS / WM_CAPTURECHANGED mean the matching WM_LBUTTONUP will never
+// arrive (the OS delivered it elsewhere). CancelDragsIn already walks the whole
+// tree, but Element::CancelDrag is implemented only by the drag-holding
+// controls; Button and Checkbox latch `pressed_` in OnMouseDown and cleared it
+// ONLY in OnMouseUp. So a press followed by Alt+Tab left the control painted
+// pressed - the darker fill and the 1 px offset - until it was clicked again,
+// which reads as a stuck button. This walks the real window path so the tree
+// walk itself is under test, not just a direct CancelDrag call.
+static void TestP336LostMouseUpClearsThePressedLatch() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    VgwwWindow window;
+    auto button = std::make_unique<Button>(L"Apply");
+    button->id = "p336.button";
+    Button* btn = button.get();
+    auto box = std::make_unique<Checkbox>(L"Enable");
+    box->id = "p336.box";
+    Checkbox* chk = box.get();
+    auto root = std::make_unique<StackPanel>(Orientation::Vertical, 4.0f);
+    root->Add(std::move(button));
+    root->Add(std::move(box));
+    window.SetRoot(root.get());
+    window.ResizeForTest(400.0f, 300.0f);
+
+    const Rect bb = btn->bounds();
+    CHECK(bb.w > 0.0f && bb.h > 0.0f);
+    // Press the button: the latch must be observable, or this test proves
+    // nothing about the release that never comes.
+    CHECK(window.RouteMouseForTest(WM_LBUTTONDOWN,
+                                   Point{bb.x + bb.w * 0.5f, bb.y + bb.h * 0.5f}));
+    CHECK(btn->IsPressedForTest());
+
+    // Lose activation with the button still "down".
+    window.HandleKillFocusForTest();
+    CHECK(!btn->IsPressedForTest());
+
+    // The same latch on the checkbox, through the OTHER abort point.
+    const Rect cb = chk->bounds();
+    CHECK(cb.w > 0.0f && cb.h > 0.0f);
+    CHECK(window.RouteMouseForTest(WM_LBUTTONDOWN,
+                                   Point{cb.x + cb.w * 0.5f, cb.y + cb.h * 0.5f}));
+    CHECK(chk->pressed());
+    window.HandleCaptureChangedForTest();
+    CHECK(!chk->pressed());
+
+    window.SetRoot(nullptr);
+}
+
+// ============================================================================
 // P140 B3: a drag whose capture is lost must not stay in-flight.
 //
 // The window never called SetCapture, so when the operator pressed a column
@@ -40957,6 +41008,7 @@ static void TestP141B9BridgeRunningEmptyStateNotOff() {
 int main() {
 
     TestB332CancelDragOnKillFocus();
+    TestP336LostMouseUpClearsThePressedLatch();
     TestB3CaptureChangedAbortsInFlightDrag();
     TestB332SelectArrowWithoutSelection();
     TestB332PickerRowBoundaryBelongsToSearch();

@@ -280,6 +280,9 @@ namespace vgww {
                     }
                     return true;
                 }
+                /// P336: a release the window never saw (Alt+Tab, capture
+                /// stolen) must not leave the tile painted pressed.
+                void CancelDrag() noexcept override { pressed_ = false; }
 
             protected:
                 void ArrangeCore(Rect final_rect) override {
@@ -474,6 +477,9 @@ namespace vgww {
                     }
                     return true;
                 }
+                /// P336: same abort contract as Tile - a lost release must
+                /// not leave the perf card painted pressed.
+                void CancelDrag() noexcept override { pressed_ = false; }
 
                 static constexpr float kSparkHeight = 168.0f;
                 static constexpr float kSparkCompact = 120.0f;

@@ -323,6 +323,15 @@ namespace vgww {
             void SetFocusRing(bool on) noexcept { focus_ring_ = on; }
             bool focus_ring() const noexcept { return focus_ring_; }
 
+            /// P336: the "mouse is down" latch, observable so a test can pin
+            /// that a lost mouse-up cannot leave the control painted pressed.
+            bool IsPressedForTest() const noexcept { return pressed_; }
+            /// P336: a press whose release never arrives must not leave the
+            /// button painted pressed (darker fill + 1 px offset) until the
+            /// next click. CancelDrag is the window's abort hook for exactly
+            /// that case, so the latch belongs here too.
+            void CancelDrag() noexcept override { pressed_ = false; }
+
             bool focusable() const override { return true; }
             /// batch26 P1: clickable controls advertise the hand cursor (the
             /// disabled state keeps the arrow).
@@ -485,6 +494,9 @@ namespace vgww {
             const char* debug_role() const override { return "Checkbox"; }
             bool pressed() const noexcept { return pressed_; }
             bool focused() const noexcept { return focused_; }
+            /// P336: same abort contract as Button - a press whose release
+            /// never arrives must not leave the box painted pressed.
+            void CancelDrag() noexcept override { pressed_ = false; }
             /// batch18 U4: same opt-in focus-ring contract as Button.
             void SetFocusRing(bool on) noexcept { focus_ring_ = on; }
             bool focus_ring() const noexcept { return focus_ring_; }
@@ -932,6 +944,10 @@ namespace vgww {
             bool OnMouseMove(Point p) override;
             bool OnKeyDown(uint32_t vk) override;
             void OnFocus(bool focused) override;
+            /// P336: a link latches `pressed_` in OnMouseDown and cleared it
+            /// only in OnMouseUp, so a release the window never saw (Alt+Tab,
+            /// capture stolen) left the label painted pressed.
+            void CancelDrag() noexcept override { pressed_ = false; }
             /// batch27 P1-15: same easing as Button::AdvanceAnimation.
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
@@ -1505,6 +1521,11 @@ namespace vgww {
             const std::wstring& click_hint() const noexcept { return click_hint_; }
             bool OnMouseDown(Point p) override;
             bool OnMouseUp(Point p) override;
+            /// P336: same abort contract as Button/Link - a clickable
+            /// sparkline latches `pressed_` on mouse-down and only OnMouseUp
+            /// cleared it, so a release the window never saw left the card
+            /// chrome painted pressed.
+            void CancelDrag() noexcept override { pressed_ = false; }
             /// batch33 spec D tail: a clickable curve must advertise itself.
             /// Without this the pointer stayed a plain arrow over an element
             /// that does react to a click.
