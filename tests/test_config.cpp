@@ -1511,6 +1511,51 @@ void TestP330ToJsonStringIsDeterministic() {
     std::remove(path.c_str());
 }
 
+/// P331: every config that can reach `Config::UpdateFile` must be serialisable.
+///
+/// P329 added a `ToJsonString()` call BEFORE the mutator, and `ToJsonString`
+/// throws for a v4 lease that is not a whole number of hours. That call is only
+/// safe because nothing can arrive with a fractional lease: the loader reads
+/// `dhcp.lease_hours` (an integer, multiplied by 3600), the default is 86400,
+/// and ValidateConfig rejects the fractional case on the way in. This pins the
+/// property so a future loader change (reading `lease_seconds` for v4 the way
+/// the v6 block does) cannot silently turn the P329 guard into a throwing path.
+///
+/// Note on scope: "a file with lease_hours:1.5 is refused" is NOT asserted
+/// here - test_config.cpp:810 already covers it, and it stays true even with a
+/// fractional-accepting loader because ValidateConfig catches it afterwards.
+/// What matters for P329 is the state of a config that SUCCESSFULLY loaded.
+void TestP331LoadedConfigIsAlwaysSerialisable() {
+    // 1) The default is whole-hour.
+    {
+        const vgww::core::Config fresh;
+        CHECK(0u == (fresh.dhcp.lease_seconds % 3600u));
+    }
+
+    // 2) Whatever the loader produces is whole-hour AND serialisable - this is
+    //    exactly the first step of the P329 guard.
+    {
+        vgww::core::Config c = MakeFullConfig();
+        const std::string path = ScratchFile("test_cfg_p331_lease.json");
+        std::remove(path.c_str());
+        std::string error;
+        CHECK(c.SaveToFile(path, error));
+        const auto reloaded = vgww::core::Config::LoadFromFile(path, error);
+        CHECK(reloaded.has_value());
+        if (reloaded) {
+            CHECK(0u == (reloaded->dhcp.lease_seconds % 3600u));
+            bool threw = false;
+            try {
+                static_cast<void>(reloaded->ToJsonString());
+            } catch (...) {
+                threw = true;
+            }
+            CHECK(!threw);  // the P329 guard's first step cannot throw here
+        }
+        std::remove(path.c_str());
+    }
+}
+
 void TestConfigSaveAtomic() {    const vgww::core::Config original = MakeFullConfig();
     const std::string path = ScratchFile("test_cfg_save_atomic.json");
     std::remove(path.c_str());
@@ -3565,6 +3610,7 @@ int main() {
     TestConfigJsonRoundTrip();
     TestToJsonStringRejectsNonWholeHourLease();
     TestP330ToJsonStringIsDeterministic();
+    TestP331LoadedConfigIsAlwaysSerialisable();
     TestConfigSaveAtomic();
     TestB94ConfigUpdateSerialized();
     TestB95ConfigFileLockExcludesOtherOwners();
