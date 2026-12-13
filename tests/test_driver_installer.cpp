@@ -352,6 +352,20 @@ namespace {
                   "no adapter matches: \"Ethernet\". Available adapters: ...") ==
               DriverFault::AdapterMissing);
 
+        // P323: the dataplane emits a SECOND resolution failure, and it is the
+        // one that needs the "choose another adapter" sentence MOST - the hint
+        // matched more than one NIC. Classifying it as Other showed the operator
+        // "Dataplane error, see details" with no mention of the adapter.
+        CHECK(ClassifyDriverFault(
+                  "adapter matching is ambiguous: \"eth\". 2 candidates") ==
+              DriverFault::AdapterMissing);
+        // Same shape, different case: the wizard's own helper already treats
+        // the phrases case-insensitively, so the banner must agree with it.
+        CHECK(ClassifyDriverFault("NO ADAPTER MATCHES the hint") ==
+              DriverFault::AdapterMissing);
+        CHECK(ClassifyDriverFault("Adapter Matching Is Ambiguous") ==
+              DriverFault::AdapterMissing);
+
         // Anything else stays opaque (never guessed).
         CHECK(ClassifyDriverFault("open \\\\.\\Ndisrd failed: 1234") ==
               DriverFault::Other);

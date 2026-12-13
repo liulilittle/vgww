@@ -626,6 +626,15 @@ if(VGWW_BUILD_TESTS)
     # removed from the list.
     add_test(NAME dead_i18n_keys COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dead-i18n-keys.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
+    # P323: the dataplane emits TWO adapter-resolution failures, and two places
+    # classify them (the banner's ClassifyDriverFault, the wizard's
+    # MentionsAdapterResolutionError). They disagreed: the banner knew only the
+    # first phrase and matched case-sensitively, so the "ambiguous hint" failure
+    # - the one that most needs "choose another adapter" - fell through to the
+    # generic "Dataplane error, see details". This gate reads the phrases out of
+    # the emitter and requires both classifiers to know every one.
+    add_test(NAME adapter_phrase_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-adapter-phrase-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
 
     # P270: the native portmap status line rendered its fault breakdown ONLY
     # inside the busy-port branch, while the Web console had a dedicated

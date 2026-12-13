@@ -230,6 +230,8 @@ namespace vgww {
 
             /// The two raw resolution failures the dataplane emits when an
             /// adapter hint cannot be bound (dataplane.cpp Start()).
+            /// P323: ClassifyDriverFault now folds the case and knows both
+            /// phrases too, so the banner and this wizard trigger agree.
             bool MentionsAdapterResolutionError(const std::string& text) {
                 std::string lower = text;
                 for (char& c : lower) {

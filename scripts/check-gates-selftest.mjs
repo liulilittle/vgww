@@ -829,6 +829,26 @@ const CASES = [
         needle: /P320ProbeDeadKey/,
       },
       {
+        // P323: the gate must go red when one of the two classifiers stops
+        // knowing a phrase the dataplane emits. This reproduces the shipped
+        // defect - the wizard knew both phrases, the banner knew one - by
+        // removing the second phrase from the wizard (the other side of the
+        // same divergence).
+        script: 'check-adapter-phrase-parity.mjs',
+        name: 'adapter-phrase-parity (phrase dropped from one classifier)',
+        mutate(dir) {
+          const p = 'src/ui/app.cpp';
+          const text = readIn(dir, p);
+          const from = 'lower.find("adapter matching is ambiguous")';
+          if (!text.includes(from)) {
+            throw new Error('adapter-phrase-parity: the wizard anchor moved - ' +
+                            'update this case');
+          }
+          writeIn(dir, p, text.replace(from, 'lower.find("never emitted phrase")'));
+        },
+        needle: /does not know the phrase "adapter matching is ambiguous"/,
+      },
+      {
         // P278: .opencode/ is local runtime state and is not under git, so a
         // fresh checkout has no memory files and the gate could only ever
         // report them missing. Without this case the gate's RULES (control

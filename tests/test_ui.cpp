@@ -38022,20 +38022,16 @@ static void TestB266AdapterResolutionPhrases() {
 
     // Every one of these must be classified as AdapterMissing, which in turn
     // must produce the "pick a real adapter" sentence - never the driver
-    // installer sentence.
-    // NOTE (batch266 finding): ClassifyDriverFault matches the literal in
-    // LOWER CASE only, and only knows the FIRST phrase. The banner therefore
-    // localizes only the exact "no adapter matches" spelling; the wizard's
-    // own MentionsAdapterResolutionError helper is case-insensitive and also
-    // knows "adapter matching is ambiguous". That divergence is recorded in
-    // plan.md as an architecture note (not changed here).
+    // installer sentence. P323 folded the case and taught the classifier the
+    // SECOND phrase, so both spellings and any capitalisation reach the same
+    // sentence the wizard's helper already used.
     struct PhraseCase { const char* text; bool localized; };
     const PhraseCase phrases[] = {
         {"no adapter matches the hint", true},
-        {"NO ADAPTER MATCHES the hint", false},   // classifier is case-sensitive
-        {"No Adapter Matches", false},
-        {"adapter matching is ambiguous: 2 NICs", false},  // 2nd phrase unknown
-        {"ADAPTER MATCHING IS AMBIGUOUS", false},
+        {"NO ADAPTER MATCHES the hint", true},
+        {"No Adapter Matches", true},
+        {"adapter matching is ambiguous: 2 NICs", true},
+        {"ADAPTER MATCHING IS AMBIGUOUS", true},
     };
     for (const PhraseCase& c : phrases) {
         UiSnapshot s = snap;
