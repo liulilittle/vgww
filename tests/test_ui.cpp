@@ -20875,6 +20875,71 @@ static void TestB120LogRolloverCountsPreexistingBytes() {
 // (append across sessions, size-rolled to vgww.log.1). Anchor: the file holds
 // exactly the injected lines, and exceeding the (test) rollover renames it.
 // ============================================================================
+// P342: a FAILED rotation must not reset the byte counter.
+//
+// RollIfNeededLocked closes the stream, moves vgww.log to vgww.log.1 and
+// reopens. When the move fails (the destination is not deletable, the file is
+// held exclusively, the directory lost its write right) the OLD bytes are
+// still in vgww.log - but the code set g_log_bytes = 0 unconditionally. The
+// counter then claims a nearly empty file, so the next rotation only fires
+// after another full budget of bytes: the log grows past the configured cap,
+// which is exactly the property the rollover exists to guarantee.
+//
+// The failure is injected honestly: vgww.log.1 is created as a DIRECTORY, so
+// DeleteFileW cannot remove it and MoveFileW has nowhere to put the file.
+static void TestP342FailedRotationKeepsTheByteCount() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    const std::wstring dir = TempDirUnique("p342-console-log");
+    console_log::CloseLogFileForTest();
+    console_log::SetLogDirForTest(dir);
+    console_log::SetLogRolloverBytesForTest(64);
+    console_log::ClearForTest();
+    {
+        std::error_code clean_ec;
+        std::filesystem::remove_all(dir, clean_ec);
+    }
+    CHECK(console_log::OpenLogFileForTest());
+
+    const std::wstring log_path = dir + L"\\vgww.log";
+    const std::wstring rotated = log_path + L".1";
+    // Block the rotation.
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(rotated, ec);
+        CHECK(!ec);
+        CHECK(std::filesystem::is_directory(rotated, ec));
+    }
+
+    // Push past the budget. Every write may attempt a rotation; each attempt
+    // fails, and the file keeps growing.
+    const std::string line(80, 'x');
+    for (int k = 0; k < 6; ++k) {
+        console_log::AppendForTest(line);
+    }
+
+    std::size_t real_bytes = 0;
+    {
+        std::ifstream in(dir, std::ios::binary);
+        (void)in;
+        std::error_code ec;
+        real_bytes = static_cast<std::size_t>(
+            std::filesystem::file_size(log_path, ec));
+        CHECK(!ec);
+    }
+    // The counter must agree with the file on disk. Before the fix the failed
+    // rotations had reset it to zero repeatedly, so it under-reported badly.
+    CHECK(console_log::LogByteCountForTest() == real_bytes);
+
+    std::error_code rm_ec;
+    std::filesystem::remove_all(dir, rm_ec);
+    console_log::CloseLogFileForTest();
+    console_log::SetLogDirForTest(L"");
+    console_log::SetLogRolloverBytesForTest(5u * 1024u * 1024u);
+    console_log::ClearForTest();
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
+
 static void TestB20ConsoleDiskLog() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -41516,6 +41581,7 @@ int main() {
     TestB292FirewallDeleteRejectsStaleId();
     TestB20SettingsScrollReach();
     TestB20BannerReasonClamp();
+    TestP342FailedRotationKeepsTheByteCount();
     TestB20ConsoleDiskLog();
     TestB20SettingsWebEnabled();
     TestB20ScrollIndicator();

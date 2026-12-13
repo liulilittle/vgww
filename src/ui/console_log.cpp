@@ -134,12 +134,26 @@ namespace vgww {
                     g_file = nullptr;
                     const std::wstring rotated = path + L".1";
                     ::DeleteFileW(rotated.c_str());
-                    ::MoveFileW(path.c_str(), rotated.c_str());
+                    const bool moved =
+                        FALSE != ::MoveFileW(path.c_str(), rotated.c_str());
                     // batch120: same deprecation fix as the open path. A failed
                     // reopen leaves g_file null, which stops file logging while
                     // the in-memory ring keeps working (unchanged behaviour).
                     g_file = ::_wfsopen(path.c_str(), L"ab", _SH_DENYNO);
-                    g_log_bytes = 0;
+                    // P342: only a SUCCESSFUL move empties the file. When the
+                    // move fails the old bytes are still there, so resetting the
+                    // counter to zero made it claim a nearly empty file and the
+                    // log then grew a further full budget past the cap - the
+                    // exact property the rollover exists to guarantee. Re-measure
+                    // instead of assuming.
+                    if (moved) {
+                        g_log_bytes = 0;
+                    } else if (g_file != nullptr) {
+                        ::fseek(g_file, 0, SEEK_END);
+                        const long long size = ::_ftelli64(g_file);
+                        g_log_bytes =
+                            size > 0 ? static_cast<std::size_t>(size) : 0;
+                    }
                 }
 
                 void TeeLineToFile(const std::string& utf8) noexcept {
@@ -527,6 +541,11 @@ namespace vgww {
         }
 
         bool OpenLogFileForTest() noexcept { return OpenLogFileNoThrow(); }
+
+        std::size_t LogByteCountForTest() noexcept {
+            std::lock_guard<std::mutex> lock(g_file_mutex);
+            return g_log_bytes;
+        }
 
         void CloseLogFileForTest() noexcept {
             std::lock_guard<std::mutex> lock(g_file_mutex);

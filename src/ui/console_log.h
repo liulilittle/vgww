@@ -114,6 +114,11 @@ namespace vgww {
             void SetLogRolloverBytesForTest(std::size_t bytes);
             bool OpenLogFileForTest() noexcept;
             void CloseLogFileForTest() noexcept;
+            /// P342: the byte counter the rollover decision uses. It must track
+            /// the REAL file size - a failed rotation leaves the old bytes on
+            /// disk, so resetting the counter to zero would let the file grow
+            /// past the configured cap.
+            std::size_t LogByteCountForTest() noexcept;
 
         }  // namespace console_log
     }  // namespace ui
