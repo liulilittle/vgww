@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (172 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '172/172 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (173 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '173/173 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (172 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '172/172 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (173 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '173/173 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -7973,6 +7973,67 @@ cases.push(['the leases page reports a failed stop-time lease write', async () =
      'a clean stop must not leave the persist warning behind');
 }]);
 
+cases.push(['the leases persist warning names the family it is about', async () => {
+  // P324: the Web leases page renders BOTH tables at once (unlike the native
+  // page, which shows one family per tab), yet the single hint line says only
+  // "the lease file could not be saved". The operator sees two tables and no
+  // way to tell which one is affected - the native page does not need the name
+  // because the tab already says it, the Web page does.
+  //
+  // /api/status publishes the per-family verdicts (stop_persist_failed4/6)
+  // since P322 in the runtime; this case pins that the Web console USES them
+  // for attribution, not just to decide whether to warn.
+  statusPayload.stop_persist_failed = true;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = true;
+  statusPayload.dhcp = {
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0, stop_persist_failed: false,
+  };
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  {
+    const text = nodeFor('#le-hint').textContent;
+    const base = vm.runInContext('t("le.persist_failed")', context);
+    const v6 = vm.runInContext('t("le.v6")', context);
+    ok(text.indexOf(base) >= 0,
+       'the persist warning itself must still be there, got: ' + JSON.stringify(text));
+    ok(text.indexOf(v6) >= 0 || text.indexOf('DHCPv6') >= 0,
+       'a v6-only lost lease document must NAME the v6 family, got: ' +
+         JSON.stringify(text));
+  }
+
+  // And the v4 half must be named when IT is the one that failed.
+  statusPayload.stop_persist_failed4 = true;
+  statusPayload.stop_persist_failed6 = false;
+  statusPayload.dhcp.stop_persist_failed = true;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  {
+    const text = nodeFor('#le-hint').textContent;
+    const base = vm.runInContext('t("le.persist_failed")', context);
+    const v4 = vm.runInContext('t("le.v4")', context);
+    ok(text.indexOf(base) >= 0,
+       'the persist warning itself must still be there, got: ' + JSON.stringify(text));
+    ok(text.indexOf(v4) >= 0 || text.indexOf('DHCPv4') >= 0,
+       'a v4-only lost lease document must NAME the v4 family, got: ' +
+         JSON.stringify(text));
+  }
+
+  // Restore the shared payload completely for the cases that follow.
+  statusPayload.stop_persist_failed = false;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = false;
+  statusPayload.dhcp.stop_persist_failed = false;
+}]);
+
 cases.push(['the firewall page shows the rule-document health the native page shows', async () => {
   // P228: batch115/118 made the native firewall page warn when the rule file
   // could not be written (changes are memory-only and die on restart) and when
@@ -9316,7 +9377,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 172;
+const MIN_CASES = 173;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

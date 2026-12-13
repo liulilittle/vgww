@@ -2610,6 +2610,16 @@ namespace vgww {
                                   << ",\"stop_persist_failed\":"
                                   << (dataplane.StopPersistFailed() ? "true"
                                                                     : "false")
+                                  // P324: the Web leases page renders BOTH
+                                  // families at once, so one hint line serves
+                                  // them - without the split it can only say
+                                  // "a lease file was lost", not which table.
+                                  << ",\"stop_persist_failed4\":"
+                                  << (dataplane.StopPersistFailed4() ? "true"
+                                                                     : "false")
+                                  << ",\"stop_persist_failed6\":"
+                                  << (dataplane.StopPersistFailed6() ? "true"
+                                                                     : "false")
                                   << ",\"adapter_name\":\""
                                   << JsonEscaped(binding.friendly_name)
                                   << "\",\"adapter_link_up\":"
