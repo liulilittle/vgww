@@ -62,6 +62,7 @@ jobs:
             "row-compare-coverage",
             "dead-i18n-keys",
             "adapter-phrase-parity",
+            "stop-persist-split-parity",
             "web-logic-runner-guards"
           )
           $failed = @()

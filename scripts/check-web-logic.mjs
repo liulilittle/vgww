@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (173 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '173/173 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (174 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '174/174 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (173 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '173/173 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (174 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '174/174 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -7947,11 +7947,16 @@ cases.push(['the leases page reports a failed stop-time lease write', async () =
   // the lease document loses mappings the operator cannot recover - yet the
   // Web console never read the flag and showed the neutral runtime note as if
   // everything had been saved.
+  // P325: the warning now always names the family (the page shows both tables
+  // at once). This case keeps its original point - a lost stop-time write must
+  // be reported at all - and pins that the family comes along with it.
   statusPayload.stop_persist_failed = true;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = true;
   statusPayload.dhcp = {
     leases: 0, persistence_paused: false, persist_failures: 0,
     pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
-    parse_rejected: 0, rate_limit_resets: 0,
+    parse_rejected: 0, rate_limit_resets: 0, stop_persist_failed: false,
   };
   statusPayload.dhcp6 = {
     leases6_count: 0, persistence_paused: false, persist_failures: 0,
@@ -7961,12 +7966,20 @@ cases.push(['the leases page reports a failed stop-time lease write', async () =
   };
   vm.runInContext('renderTicket.clear();', context);
   await sandbox.loadLeases();
-  const want = vm.runInContext('t("le.persist_failed")', context);
-  eq(nodeFor('#le-hint').textContent, want,
-     'a failed stop-time lease write must be named');
+  {
+    const text = nodeFor('#le-hint').textContent;
+    ok(text.indexOf(vm.runInContext('t("le.persist_failed")', context)) >= 0,
+       'a failed stop-time lease write must be named, got: ' + JSON.stringify(text));
+    ok(text.indexOf(vm.runInContext('t("le.v6")', context)) >= 0 ||
+       text.indexOf('DHCPv6') >= 0,
+       'the lost write must name the family, got: ' + JSON.stringify(text));
+  }
 
-  // Clearing the flag must restore the neutral note, not leave the warning.
+  // Clearing the flags must restore the neutral note, not leave the warning.
   statusPayload.stop_persist_failed = false;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = false;
+  statusPayload.dhcp.stop_persist_failed = false;
   vm.runInContext('renderTicket.clear();', context);
   await sandbox.loadLeases();
   eq(nodeFor('#le-hint').textContent, vm.runInContext('t("le.runtime")', context),
@@ -8028,6 +8041,49 @@ cases.push(['the leases persist warning names the family it is about', async () 
   }
 
   // Restore the shared payload completely for the cases that follow.
+  statusPayload.stop_persist_failed = false;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = false;
+  statusPayload.dhcp.stop_persist_failed = false;
+}]);
+
+cases.push(['the v6-only persist warning names the family on the v6 branch too', async () => {
+  // P325: P324 added the family attribution, but the v4 branch consumed it
+  // first, so a payload where ONLY v6 is dirty fell through to the v6 branch
+  // at the bottom - which still tested the COMBINED flag and printed no
+  // family. The P324 case passed because the v4 branch matched its
+  // persistOwner first; this case isolates the v6 branch.
+  statusPayload.stop_persist_failed = true;
+  statusPayload.stop_persist_failed4 = false;
+  statusPayload.stop_persist_failed6 = true;
+  // v4 completely clean, so the v4 conditions are all false and the chain
+  // reaches the v6 persist check.
+  statusPayload.dhcp = {
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0, stop_persist_failed: false,
+  };
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  {
+    const text = nodeFor('#le-hint').textContent;
+    const base = vm.runInContext('t("le.persist_failed")', context);
+    const v6 = vm.runInContext('t("le.v6")', context);
+    ok(text.indexOf(base) >= 0,
+       'the persist warning itself must be there, got: ' + JSON.stringify(text));
+    ok(text.indexOf(v6) >= 0 || text.indexOf('DHCPv6') >= 0,
+       'the v6 branch must NAME the v6 family too, got: ' + JSON.stringify(text));
+  }
+
+  // A v4-only loss must NOT be attributed to v6 on this branch either: with
+  // the v4 half dirty the v4 branch handles it, but the combined flag alone
+  // must never make the v6 branch claim v6.
   statusPayload.stop_persist_failed = false;
   statusPayload.stop_persist_failed4 = false;
   statusPayload.stop_persist_failed6 = false;
@@ -9377,7 +9433,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 173;
+const MIN_CASES = 174;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

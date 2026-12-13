@@ -6881,8 +6881,13 @@ async function loadLeases() {
         } else if (num(d6, "pool_exhausted") > 0) {
           text = t("le.pool_exhausted");
         } else if (d6.persistence_paused || num(d6, "persist_failures") > 0 ||
-                   st.stop_persist_failed) {
-          text = t("le.persist_failed");
+                   st.stop_persist_failed6) {
+          // P325: the v6 half must read the v6 verdict. It used the COMBINED
+          // flag, which is only ever true together with one of the per-family
+          // ones - so a payload carrying the combined flag WITHOUT the split
+          // (an older server, or a family the split does not cover) made the
+          // v6 branch claim a v6 loss that may have been v4's.
+          text = t("le.persist_failed") + " (" + t("le.v6") + ")";
         } else if (num(d6, "leases_dropped") > 0) {
           text = t("le.dropped");
         } else if (d6.leases_corrupt) {

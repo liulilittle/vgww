@@ -635,6 +635,11 @@ if(VGWW_BUILD_TESTS)
     # the emitter and requires both classifiers to know every one.
     add_test(NAME adapter_phrase_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-adapter-phrase-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
+    # P325: the combined stop-persist verdict must stay the OR of the two
+    # per-family ones - the Web leases page names the affected table from the
+    # split, and an inconsistent combined flag would misattribute the loss.
+    add_test(NAME stop_persist_split_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-stop-persist-split-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
 
     # P270: the native portmap status line rendered its fault breakdown ONLY
     # inside the busy-port branch, while the Web console had a dedicated
