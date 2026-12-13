@@ -193,15 +193,13 @@ for (const d of dir) {
 // so the Chinese UI shipped English text (measured: setting NavLeases to
 // "Leases" and regenerating still printed OK). Pin the core language.
 const ZH_MAY_EQUAL_EN = new Set([
-  // Language endonyms: every language lists itself in its own language.
-  'LangZh', 'LangEn',
   // Acronyms / product tokens that are not translated in any language.
   'DashCpu', 'ColIp', 'ColMac', 'ColLan', 'ColDuid', 'ColIaid', 'FormDuid',
   'FormVlan', 'FormGroupDhcp', 'FormGroupIpv6', 'FormGroupWeb',
   // Pure placeholders / numerals / technology tokens: nothing to translate.
-  'SettingsAdapterIpsFmt', 'DashAxisZero', 'ConnTypeWifi',
+  'DashAxisZero', 'ConnTypeWifi',
 ]);
-const ZH_ALLOWLIST_SIZE = 16;
+const ZH_ALLOWLIST_SIZE = 13;
 /// Every table entry carries a trailing `// Key` comment; pair each string
 /// with its key so the allowlist is keyed by NAME, not by a shifted index.
 function extractKeyed(name) {

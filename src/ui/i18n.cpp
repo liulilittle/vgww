@@ -42,8 +42,6 @@ namespace vgww {
                 L"暂无数据",  // CommonEmpty
                 L"加载中…",  // CommonLoading
                 L"出错了",  // CommonError
-                L"中文",  // LangZh
-                L"English",  // LangEn
                 L"显示主界面",  // TrayShow
                 L"隐藏主界面",  // TrayHide
                 L"开机自启",  // TrayAutostart
@@ -52,21 +50,16 @@ namespace vgww {
                 L"未检测到 ndisrd 驱动。请点击『以管理员身份修复』并在 UAC 同意提权，或管理员运行 vgww.exe --install-driver;完成后重启 VGWW",  // DataplaneErrorDriver
                 L"无法开始服务:所选网卡未连接或不可用。请插好网线/连接 Wi-Fi,或换一张网卡。",  // DataplaneErrorNoAdapter
                 L"数据面异常，查看详情",  // DataplaneErrorGeneric
-                L"正常",  // StatusOk
                 L"桥接失败",  // BridgeFailed
                 L"桥接已停止:桥接网卡已断开或被拔出",  // BridgeErrorPortGone
                 L"桥接已停止:读取网卡数据失败",  // BridgeErrorRead
                 L"桥接已停止:未知原因,详情见控制台",  // BridgeErrorGeneric
                 L"接收帧",  // DashRx
                 L"发送帧",  // DashTx
-                L"上行",  // DashUp
-                L"下行",  // DashDown
                 L"已连接设备",  // DashClients
                 L"暂无客户端。启动服务后显示流量。",  // DashClientsEmpty
                 L"全部",  // DashFilterAll
                 L"局域网",  // DashFilterLan
-                L"外网",  // DashFilterWan
-                L"排序",  // DashSortBy
                 L"总速率",  // DashSortRate
                 L"上行",  // DashSortUp
                 L"下行",  // DashSortDown
@@ -96,7 +89,6 @@ namespace vgww {
                 L"最近活动",  // ColLastSeen
                 L"LAN",  // ColLan
                 L"主机名",  // ColHostname
-                L"到期",  // ColExpiry
                 L"类型",  // ColType
                 L"DUID",  // ColDuid
                 L"IAID",  // ColIaid
@@ -227,18 +219,11 @@ namespace vgww {
                 L"复制",  // ConsoleCopy
                 L"复制失败",  // ConsoleCopyFailed
                 L"启用 Web 界面",  // FormWebEnabled
-                L"配置已保存",  // SettingsRestartTitle
-                L"已保存,需要重启后生效。现在重启吗?",  // SettingsRestartPrompt
-                L"立即重启",  // SettingsRestartNow
-                L"稍后(随时可在窗口里点重启)",  // SettingsRestartLater
-                L"实际绑定: {0} ({1})",  // SettingsAdapterBoundFmt
                 L"实际绑定: {0} ({1}) — 链路:{2};IP: {3}",  // SettingsAdapterStatusFmt
                 L"已连接",  // SettingsAdapterLinkUp
                 L"未连接",  // SettingsAdapterLinkDown
                 L"无 IPv4 地址",  // SettingsAdapterIpNone
-                L"{0}",  // SettingsAdapterIpsFmt
                 L"检测到的网卡(只能从这里选择)",  // FormAdapterPick
-                L"手动输入(自定义名称或设备路径)",  // AdapterPickManual (batch29: unused, adapter is select-only)
                 L"网卡不可用",  // DataplaneAdapterWarning
                 L"绑定的网卡未连接: {0}(请在设置页选择实际联网的网卡)",  // DataplaneAdapterDownFmt
                 L"绑定的网卡没有 IPv4 地址: {0}(请在设置页选择实际联网的网卡)",  // DataplaneAdapterNoIpFmt
@@ -280,7 +265,6 @@ namespace vgww {
                 L"保存并启动",  // WizardSaveStart
                 L"跳过",  // WizardSkip
                 L"没有检测到可用的网卡。请先插好网线或连接 Wi-Fi,然后重新打开本程序。",  // WizardNoAdapter
-                L"设置已保存,正在启动服务…",  // WizardSaved
                 // Batch27: beginner-friendly feedback.
                 L"已保存",  // CommonSaved
                 L"已复制",  // CommonCopied
@@ -334,14 +318,10 @@ namespace vgww {
                 L"桥接能记住多少设备;调大更占内存,设备多时才需要。",  // SettingsHintBridgeTable
                 L"切换界面深浅色,只影响外观,不影响服务。",  // SettingsHintTheme
                 L"界面整体放大或缩小,只影响显示,不影响服务。",  // SettingsHintUiScale
-                L"当前 {0} · 峰值 {1}",  // SparkCurrentPeakFmt
                 L"{0} 采样",  // DashSampleTimeFmt
                 L"当前 {0} · 峰值 {1} · 平均 {2}",  // SparkCurrentPeakAvgFmt
                 L"量程 {0}",  // SparkRangeFmt
                 L"剩余时间",  // ColTimeLeft
-                L"{0}分钟",  // LeaseMinutesFmt
-                L"{0}小时",  // LeaseHoursFmt
-                L"{0}天",  // LeaseDaysFmt
                 L"系统默认",  // AboutMemoryManaged
                 L"设备路径: {0}",  // AboutDevicePathFmt
                 L"打开仪表盘",  // TrayOpenDashboard
@@ -351,7 +331,6 @@ namespace vgww {
                 L"未检测到网卡",  // AdapterNoneDetected
                 L"未检测到网卡。请检查网卡与驱动连接,或重启应用后重试。",  // AdapterNoneDetectedHint
                 L"网卡不可用: {0}(请在上方重新选择已连接的网卡)",  // SettingsAdapterErrorFmt
-                L"窗口太窄,拉宽可看实时曲线",  // DashSparkNarrowHint
                 L"吞吐量",  // DashThroughput
                 L"60 秒",  // DashAxisSixty
                 L"0",  // DashAxisZero
@@ -478,8 +457,6 @@ namespace vgww {
                 L"No data",  // CommonEmpty
                 L"Loading…",  // CommonLoading
                 L"Something went wrong",  // CommonError
-                L"中文",  // LangZh
-                L"English",  // LangEn
                 L"Show window",  // TrayShow
                 L"Hide window",  // TrayHide
                 L"Start with Windows",  // TrayAutostart
@@ -488,21 +465,16 @@ namespace vgww {
                 L"ndisrd driver not installed. Click \"Repair as administrator\" and approve the UAC prompt, or run vgww.exe --install-driver as admin; restart VGWW afterwards",  // DataplaneErrorDriver
                 L"Cannot start the service: the selected network adapter is disconnected or unavailable. Plug in the network cable / connect Wi-Fi, or choose another adapter.",  // DataplaneErrorNoAdapter
                 L"Dataplane error, see details",  // DataplaneErrorGeneric
-                L"OK",  // StatusOk
                 L"Bridge failed",  // BridgeFailed
                 L"Bridge stopped: the bridge adapter was unplugged or went away",  // BridgeErrorPortGone
                 L"Bridge stopped: reading packets from the adapter failed",  // BridgeErrorRead
                 L"Bridge stopped: unknown reason, see the console",  // BridgeErrorGeneric
                 L"RX frames",  // DashRx
                 L"TX frames",  // DashTx
-                L"Upload",  // DashUp
-                L"Download",  // DashDown
                 L"Connected devices",  // DashClients
                 L"No clients yet. Start the service to see traffic.",  // DashClientsEmpty
                 L"All",  // DashFilterAll
                 L"LAN",  // DashFilterLan
-                L"WAN",  // DashFilterWan
-                L"Sort",  // DashSortBy
                 L"Total rate",  // DashSortRate
                 L"Upload",  // DashSortUp
                 L"Download",  // DashSortDown
@@ -532,7 +504,6 @@ namespace vgww {
                 L"Recent activity",  // ColLastSeen
                 L"LAN",  // ColLan
                 L"Hostname",  // ColHostname
-                L"Expires",  // ColExpiry
                 L"Type",  // ColType
                 L"DUID",  // ColDuid
                 L"IAID",  // ColIaid
@@ -663,18 +634,11 @@ namespace vgww {
                 L"Copy",  // ConsoleCopy
                 L"Copy failed",  // ConsoleCopyFailed
                 L"Enable Web UI",  // FormWebEnabled
-                L"Saved",  // SettingsRestartTitle
-                L"Saved. A restart is needed for the new settings. Restart now?",  // SettingsRestartPrompt
-                L"Restart now",  // SettingsRestartNow
-                L"Later (restart from the window anytime)",  // SettingsRestartLater
-                L"Bound: {0} ({1})",  // SettingsAdapterBoundFmt
                 L"Bound: {0} ({1}) — link: {2}; IP: {3}",  // SettingsAdapterStatusFmt
                 L"connected",  // SettingsAdapterLinkUp
                 L"disconnected",  // SettingsAdapterLinkDown
                 L"no IPv4 address",  // SettingsAdapterIpNone
-                L"{0}",  // SettingsAdapterIpsFmt
                 L"Detected adapters (pick one - this is the only input)",  // FormAdapterPick
-                L"Manual input (custom name or device path)",  // AdapterPickManual (batch29: unused, adapter is select-only)
                 L"Adapter unavailable",  // DataplaneAdapterWarning
                 L"Bound adapter is disconnected: {0} (choose the actually connected adapter in Settings)",  // DataplaneAdapterDownFmt
                 L"Bound adapter has no IPv4 address: {0} (choose the actually connected adapter in Settings)",  // DataplaneAdapterNoIpFmt
@@ -716,7 +680,6 @@ namespace vgww {
                 L"Save & start",  // WizardSaveStart
                 L"Skip",  // WizardSkip
                 L"No network adapter was detected. Connect a cable or Wi-Fi, then reopen this app.",  // WizardNoAdapter
-                L"Settings saved. Starting the service...",  // WizardSaved
                 // Batch27: beginner-friendly feedback.
                 L"Saved",  // CommonSaved
                 L"Copied",  // CommonCopied
@@ -770,14 +733,10 @@ namespace vgww {
                 L"How many devices the bridge remembers. More uses more memory; only needed with many devices.",  // SettingsHintBridgeTable
                 L"Switches the light/dark look. Appearance only; the service is unaffected.",  // SettingsHintTheme
                 L"Scales the whole interface. Display only; the service is unaffected.",  // SettingsHintUiScale
-                L"Current {0} · peak {1}",  // SparkCurrentPeakFmt
                 L"sampled {0}",  // DashSampleTimeFmt
                 L"Current {0} · peak {1} · avg {2}",  // SparkCurrentPeakAvgFmt
                 L"Range {0}",  // SparkRangeFmt
                 L"Time left",  // ColTimeLeft
-                L"{0} min",  // LeaseMinutesFmt
-                L"{0} h",  // LeaseHoursFmt
-                L"{0} d",  // LeaseDaysFmt
                 L"System default",  // AboutMemoryManaged
                 L"Device path: {0}",  // AboutDevicePathFmt
                 L"Open dashboard",  // TrayOpenDashboard
@@ -787,7 +746,6 @@ namespace vgww {
                 L"No network adapter detected",  // AdapterNoneDetected
                 L"No network adapter detected. Check the adapter and driver, or restart the app and try again.",  // AdapterNoneDetectedHint
                 L"Adapter unavailable: {0} (pick a connected adapter above)",  // SettingsAdapterErrorFmt
-                L"The window is too narrow - widen it to see the live curve.",  // DashSparkNarrowHint
                 L"Throughput",  // DashThroughput
                 L"60 s",  // DashAxisSixty
                 L"0",  // DashAxisZero

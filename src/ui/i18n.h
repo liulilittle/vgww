@@ -54,8 +54,6 @@ namespace vgww {
             CommonEmpty,
             CommonLoading,
             CommonError,
-            LangZh,
-            LangEn,
             TrayShow,
             TrayHide,
             TrayAutostart,
@@ -67,7 +65,6 @@ namespace vgww {
             DataplaneErrorNoAdapter,
             DataplaneErrorGeneric,
             // T8 (S4.3): dashboard + leases pages.
-            StatusOk,
             BridgeFailed,
             // batch34x: the bridge banner used to stop at "bridge failed";
             // these say WHICH failure (the machine reason went to stderr).
@@ -76,8 +73,6 @@ namespace vgww {
             BridgeErrorGeneric,
             DashRx,
             DashTx,
-            DashUp,
-            DashDown,
             DashClients,
             /// batch331: the dashboard's own "no clients" sentence. It used to
             /// borrow LeasesEmptyHint, which talks about DHCP addresses and the
@@ -86,8 +81,6 @@ namespace vgww {
             // Batch22 A2: client-table filter + sort controls.
             DashFilterAll,
             DashFilterLan,
-            DashFilterWan,
-            DashSortBy,
             DashSortRate,
             DashSortUp,
             DashSortDown,
@@ -122,7 +115,6 @@ namespace vgww {
             ColLastSeen,
             ColLan,
             ColHostname,
-            ColExpiry,
             ColType,
             ColDuid,
             /// P276: DHCPv6 leases are keyed by (DUID, IAID), so one client
@@ -306,25 +298,14 @@ namespace vgww {
             // Batch20 P2: the Settings Web-group enable switch.
             FormWebEnabled,
             // Batch24 P1-4: save -> restart confirm dialog (title/body/buttons).
-            SettingsRestartTitle,
-            SettingsRestartPrompt,
-            SettingsRestartNow,
-            SettingsRestartLater,
             // Batch24 P2-9: Settings adapter diagnostic success line.
-            SettingsAdapterBoundFmt,
             // Batch24 P2-9b: link/IP diagnostic + adapter picker + warning
             // banner (append-only tail; keep `_Count` last).
             SettingsAdapterStatusFmt,
             SettingsAdapterLinkUp,
             SettingsAdapterLinkDown,
             SettingsAdapterIpNone,
-            SettingsAdapterIpsFmt,
             FormAdapterPick,
-            /// batch29: UNUSED - the adapter is a pure select now, so the
-            /// "manual input (custom name or device path)" placeholder has no
-            /// entry point. Kept (append-only table contract) and annotated so
-            /// the dead key is explicit rather than a silent inconsistency.
-            AdapterPickManual,
             DataplaneAdapterWarning,
             DataplaneAdapterDownFmt,
             DataplaneAdapterNoIpFmt,
@@ -373,7 +354,6 @@ namespace vgww {
             WizardSaveStart,
             WizardSkip,
             WizardNoAdapter,
-            WizardSaved,
             // Batch27: beginner-friendly feedback (short confirmations, busy
             // labels, one-line hints). Append-only tail; keep `_Count` last.
             CommonSaved,
@@ -429,8 +409,6 @@ namespace vgww {
             SettingsHintBridgeTable,
             SettingsHintTheme,
             SettingsHintUiScale,
-            /// batch28: instrument hover text (sparkline current/peak).
-            SparkCurrentPeakFmt,
             DashSampleTimeFmt,
             /// batch29: sparkline tooltip gains the mean and the range, the
             /// leases column becomes "time left" with human units, the about
@@ -438,9 +416,6 @@ namespace vgww {
             SparkCurrentPeakAvgFmt,
             SparkRangeFmt,
             ColTimeLeft,
-            LeaseMinutesFmt,
-            LeaseHoursFmt,
-            LeaseDaysFmt,
             AboutMemoryManaged,
             AboutDevicePathFmt,
             TrayOpenDashboard,
@@ -457,9 +432,6 @@ namespace vgww {
             /// --adapter= hint). One localized short sentence in the body; the
             /// technical detail lives in the tooltip only.
             SettingsAdapterErrorFmt,
-            /// batch30: the status word's tooltip when the live curve had to be
-            /// hidden because the window is narrower than 760 px.
-            DashSparkNarrowHint,
             /// batch33 B: the Win11 Task Manager performance card (title, axis,
             /// the two big send/receive numbers and the adapter line).
             DashThroughput,

@@ -301,12 +301,12 @@ const CASES = [
       const cppPath = 'src/ui/i18n.cpp';
       const cpp = readIn(dir, cppPath);
       // A translation that swaps two indexed placeholders: same count, so a
-      // count-only check cannot see it, and the UI then renders the peak as
-      // the current value. SparkCurrentPeakFmt is zh-CN's
-      // "当前 {0} · 峰值 {1}" (batch310: the old fixture used the retired
-      // TimeMinutesSecondsFmt string).
-      const swapped = cpp.replace('L"当前 {0} · 峰值 {1}"',
-                                  'L"当前 {1} · 峰值 {0}"');
+      // count-only check cannot see it, and the tooltip then renders the peak
+      // where the current value belongs. Uses SparkCurrentPeakAvgFmt - the old
+      // fixture's SparkCurrentPeakFmt key was removed by P320 (nothing read it
+      // after the mean/range tooltip replaced it).
+      const swapped = cpp.replace('L"当前 {0} · 峰值 {1} · 平均 {2}"',
+                                  'L"当前 {1} · 峰值 {0} · 平均 {2}"');
       if (swapped === cpp) throw new Error('native-i18n: the zh placeholder fixture moved - update this case');
       writeIn(dir, cppPath, swapped);
     },
@@ -819,12 +819,12 @@ const CASES = [
         mutate(dir) {
           const p = 'src/ui/i18n.h';
           const text = readIn(dir, p);
-          const from = 'WizardSaved,';
+          const from = 'CommonSaved,';
           if (!text.includes(from)) {
-            throw new Error('dead-i18n-keys: the WizardSaved anchor moved - ' +
+            throw new Error('dead-i18n-keys: the CommonSaved anchor moved - ' +
                             'update this case');
           }
-          writeIn(dir, p, text.replace(from, 'WizardSaved,\n    P320ProbeDeadKey,'));
+          writeIn(dir, p, text.replace(from, 'CommonSaved,\n    P320ProbeDeadKey,'));
         },
         needle: /P320ProbeDeadKey/,
       },
