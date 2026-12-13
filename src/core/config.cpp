@@ -2808,7 +2808,26 @@ namespace vgww {
             if (!disk) {
                 return false;
             }
+            // P329: byte-compare the document BEFORE and AFTER the callback, so
+            // a no-op mutation does not publish. Several callers use UpdateFile
+            // to express "make this state true" - deleting an absent binding,
+            // upserting a row that already holds the requested values - and all
+            // of them used to reach the durable write: temp file, fsync,
+            // replace, for a document identical to the one on disk. A repeated
+            // click, or a UI retry against a slow snapshot, burned one full
+            // durable write per attempt.
+            //
+            // Comparing the SERIALISED form (not a field-by-field Config
+            // compare) keeps this local to UpdateFile: it is exactly what would
+            // be written, so "same bytes" is the precise condition for "no
+            // write needed".
+            const std::string before_json = disk->ToJsonString();
             mutate(*disk);
+            const std::string after_json = disk->ToJsonString();
+            if (after_json == before_json) {
+                error.clear();
+                return true;
+            }
             // batch109: never publish a document the loader refuses - one
             // such write would make every later start reject the config
             // wholesale ("brick"). Same validator the HTTP replace path uses.
@@ -2816,8 +2835,7 @@ namespace vgww {
                 return Config::LoadFromFile(temp, error).has_value();
             };
             return AtomicWriteOutcome::kOk ==
-                   WriteFileAtomicDurable(path, disk->ToJsonString(), error,
-                                          validator);
+                   WriteFileAtomicDurable(path, after_json, error, validator);
         }
 
         bool UpsertDhcpBinding(const std::string& path, const MacAddress& mac,

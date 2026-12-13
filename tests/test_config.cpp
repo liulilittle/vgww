@@ -1785,6 +1785,49 @@ void TestConfigSaveAtomic() {
         std::remove(path.c_str());
     }
 
+    /// P329: an update that changes nothing must not rewrite the document.
+    ///
+    /// `DeleteDhcpBinding` of a key that is not present returns TRUE (that is
+    /// deliberate - the caller asked for "this key must not be there" and it is
+    /// not). But it reaches that answer through `UpdateFile`, which loads the
+    /// document, runs the callback, and then ALWAYS publishes: atomic temp
+    /// file, fsync, replace. A repeated delete of an already-absent key
+    /// therefore rewrites the whole config document every time, for no change.
+    ///
+    /// The dashboard polls this: `RemoveDhcpBindingCmd` is dispatched even when
+    /// the row is already gone, so an operator clicking delete twice, or a UI
+    /// retry after a slow snapshot, burns a full durable write per click.
+    ///
+    /// Observable form: the file's last-write time must not move.
+    void TestP329NoOpUpdateDoesNotRewriteTheFile() {
+        const std::string path = ScratchFile("test_cfg_p329_noop.json");
+        std::remove(path.c_str());
+        const Config seed = MakeFullConfig();
+        std::string error;
+        CHECK(seed.SaveToFile(path, error));
+
+        std::error_code ec;
+        const auto before =
+            std::filesystem::last_write_time(std::filesystem::u8path(path), ec);
+        CHECK(!ec);
+
+        // A MAC that is definitely not in the document.
+        vgww::core::MacAddress absent{};
+        CHECK(vgww::core::ParseMac("02:00:00:AB:CD:EF", absent));
+        const bool ok =
+            vgww::core::DeleteDhcpBinding(path, absent, error);
+        CHECK(ok);
+        CHECK(error.empty());  // deleting an absent key is success, silently
+
+        std::error_code ec2;
+        const auto after =
+            std::filesystem::last_write_time(std::filesystem::u8path(path), ec2);
+        CHECK(!ec2);
+        CHECK(after == before);  // nothing changed, so nothing may be written
+
+        std::remove(path.c_str());
+    }
+
     /// batch97: the shared binding-persistence helpers used by the HTTP
     /// routes AND the native UI commands. Upsert matches on the identity key
     /// (no duplicates), delete of an absent key still succeeds, and an empty
@@ -3495,6 +3538,7 @@ int main() {
     TestB94ConfigUpdateSerialized();
     TestB95ConfigFileLockExcludesOtherOwners();
     TestB96SettingsSavePreservesNewerBindings();
+    TestP329NoOpUpdateDoesNotRewriteTheFile();
     TestB97SharedBindingPersistence();
     TestB107LockTimeoutRefusesTheWrite();
     TestB108SetAsideRespectsCrossProcessLock();
