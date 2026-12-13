@@ -107,6 +107,22 @@ namespace vgww {
                 last_state_.clear();
                 half_close_ids_.clear();
             }
+            // P328: the failed-port state describes what THIS run is currently
+            // trying to open. Stop() dropped every acceptor, so reporting a
+            // port here would name a rule the manager is not even attempting -
+            // `FailedPorts()` feeds the port-map page, which then lists dead
+            // ports as "in use".
+            //
+            // Only the reported list is cleared. `failed_port_retry_` is
+            // deliberately left to the next pass: Start() clears
+            // have_applied_rules_, so that pass counts as a rule change and
+            // wipes the schedule itself (apply_rules, the `rules_changed`
+            // branch). Clearing it here too would be dead code - a mutation
+            // that removes this line changes nothing observable.
+            {
+                std::lock_guard<std::mutex> lock(failed_ports_mutex_);
+                failed_ports_.clear();
+            }
             // H4: io_context::stop() latches a terminated state; without
             // restart() every poll()/run_for() after the next Start returns
             // immediately and no completion is ever dispatched.

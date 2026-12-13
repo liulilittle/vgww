@@ -153,6 +153,77 @@ namespace {
                          manager.GetStats().accept_errors.load()));
     }
 
+    /// P328: Stop() must clear the failed-port state it is reporting.
+    ///
+    /// `FailedPorts()` feeds PortmapStats -> the native port-map page, which
+    /// names the ports that could not bind. Stop() already drops the acceptors,
+    /// the relays and both queues, but it left `failed_ports_` (and the retry
+    /// schedule) behind - so after a stop the page still lists ports that the
+    /// manager is no longer even trying to open, and a later Start() inherits a
+    /// stale backoff for a port it has not attempted yet.
+    void TestP328StopClearsFailedPorts() {
+        xtcp::buf::InitPools();
+
+        NullBackend backend;
+        xtcp::XtcpStack stack(&backend);
+        stack.SetMaxConnections(16);
+
+        vgww::core::Config config;
+        config.gateway.ipv4 = kGatewayIp;
+        config.gateway.mask = (0u) | (0u << 8) | (255u << 16) | (255u << 24);
+        config.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xA9};
+
+        // Hold a port so the manager's bind must fail and record it.
+        asio::io_context io;
+        asio::ip::tcp::acceptor holder(io);
+        std::error_code ec;
+        holder.open(asio::ip::tcp::v4(), ec);
+        CHECK(!ec);
+        holder.bind(asio::ip::tcp::endpoint(asio::ip::address_v4::any(), 0), ec);
+        CHECK(!ec);
+        holder.listen(1, ec);
+        CHECK(!ec);
+        const uint16_t held_port = holder.local_endpoint().port();
+        CHECK(0 != held_port);
+
+        auto& store = vgww::web::RuleStore::Instance();
+        store.AttachFile("");
+        store.Clear();
+        store.AddPortMap({"tcp", held_port, "127.0.0.1", 45678});
+
+        auto& manager = vgww::relay::PortMapManager::Instance();
+        manager.Stop();
+        const auto send_to_lan = [](uint64_t, const uint8_t*, uint32_t) {
+            return true;
+        };
+        const auto teardown = [](uint64_t, bool) {};
+
+        manager.Start(&stack, config, send_to_lan, teardown);
+        CHECK(WaitFor([&] {
+            const auto ports = manager.FailedPorts();
+            return !ports.empty() && ports.front() == held_port;
+        }, 3000));
+
+        // Precondition: the failed port really is being reported while running.
+        {
+            const auto ports = manager.FailedPorts();
+            CHECK(!ports.empty());
+            CHECK(ports.front() == held_port);
+        }
+
+        manager.Stop();
+        holder.close(ec);
+
+        // After the stop nothing is being attempted, so nothing may be reported.
+        // `FailedPorts()` feeds PortmapStats -> the port-map page, which names
+        // the ports it could not bind; without this the page keeps listing dead
+        // ports as "in use" after the service was stopped.
+        const auto after_stop = manager.FailedPorts();
+        CHECK(after_stop.empty());
+
+        store.Clear();
+    }
+
     /// A throwing accept completion must cost that one connection, not the
     /// manager thread (which is a std::thread body: an escape terminates the
     /// process) and not the accept chain (the handler is the only place that
@@ -2440,6 +2511,7 @@ void TestB312ApplyRulesIsChangeDriven() {
 int main() {
     TestOnStackDataBoundary();
     TestRestartAndLoopLifetime();
+    TestP328StopClearsFailedPorts();
     TestSingleOutstandingWanWrite();
     TestPendingQueueIsBounded();
     TestPendingBytesDecrementOnDrain();
