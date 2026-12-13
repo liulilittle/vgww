@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (175 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '175/175 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (176 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '176/176 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (175 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '175/175 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (176 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '176/176 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -5803,7 +5803,7 @@ cases.push(['the card writer never prints undefined', async () => {
 // The two Enter wirings (ENTER_SUBMITS and the settings form) both skip the key
 // while `e.isComposing || e.keyCode === 229`, because during Chinese/Japanese
 // composition Enter/Escape belong to the candidate window, not to the page.
-// The Escape cancel path - the third keyboard handler, added in batch175 - never
+// The Escape cancel path - the third keyboard handler, added in batch176 - never
 // got that guard. So a half-typed MAC whose candidates are still open is thrown
 // away by an Escape that was meant to close the candidate list.
 cases.push(['Escape leaves a composing IME alone', async () => {
@@ -6447,7 +6447,7 @@ cases.push(['a successful add clears the form for the next entry', async () => {
      'the downlink must be cleared after a successful limit');
 }]);
 
-// batch175: hitting [Edit] filled the three fields and set editingMac, but
+// batch176: hitting [Edit] filled the three fields and set editingMac, but
 // nothing on screen changed - the button still said "Limit" and nothing marked
 // the row or the form as being in an edit. An operator who changed their mind
 // had no way out: there was no cancel, and the only exits were to reload the
@@ -6495,7 +6495,7 @@ cases.push(['entering the rate-limit edit state is visible and cancellable', asy
 }]);
 
 // batch176: batch147 deliberately drops editingMac on every re-render so a stale
-// edit context cannot modify a rule the operator stopped looking at. batch175
+// edit context cannot modify a rule the operator stopped looking at. batch176
 // then gave the edit state a visible half (the button switches to "Save"). The
 // two halves disagree: after a re-render editingMac is null but the button still
 // says Save and the fields still hold the old values - so pressing it does a
@@ -8268,6 +8268,53 @@ cases.push(['the leases page carries the neutral runtime-binding note the native
   await sandbox.loadLeases();
 }]);
 
+cases.push(['a v6-only pool exhaustion is never reported as a v4 one', async () => {
+  // P337: P324/P335 established that this page shows BOTH lease tables, so a
+  // single hint line must say WHICH family it is about - the persist warning
+  // names it. The two pool-exhaustion branches did not: they printed the bare
+  // "DHCP pool exhausted - no free address to hand out.", which on a page with
+  // a v4 table and a v6 table says nothing about which pool ran dry. The
+  // operator tunes pools per family, so the missing name is the whole answer.
+  statusPayload.dhcp = {
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0, stop_persist_failed: false,
+  };
+  statusPayload.dhcp6 = {
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 7, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  };
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  {
+    const text = nodeFor('#le-hint').textContent;
+    const v4 = vm.runInContext('t("le.v4")', context);
+    const v6 = vm.runInContext('t("le.v6")', context);
+    ok(text.indexOf(v6) >= 0 || text.indexOf('DHCPv6') >= 0,
+       'a v6 pool exhaustion must NAME the v6 family, got: ' + JSON.stringify(text));
+    ok(text.indexOf(v4) < 0 && text.indexOf('DHCPv4') < 0,
+       'a v6-only exhaustion must not name the v4 family, got: ' + JSON.stringify(text));
+  }
+
+  // And the v4 half must name v4 when IT is the exhausted one.
+  statusPayload.dhcp.pool_exhausted = 3;
+  statusPayload.dhcp6.pool_exhausted = 0;
+  vm.runInContext('renderTicket.clear();', context);
+  await sandbox.loadLeases();
+  {
+    const text = nodeFor('#le-hint').textContent;
+    const v4 = vm.runInContext('t("le.v4")', context);
+    ok(text.indexOf(v4) >= 0 || text.indexOf('DHCPv4') >= 0,
+       'a v4 pool exhaustion must NAME the v4 family, got: ' + JSON.stringify(text));
+  }
+
+  statusPayload.dhcp = null;
+  statusPayload.dhcp6 = null;
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 cases.push(['the DHCPv6 lease table carries the static marker the native table carries', async () => {
   // P232: the native leases page builds FIVE columns for BOTH families -
   // mac|ip|hostname|expiry|type (leases.cpp:90-101), and fills the same five
@@ -9477,7 +9524,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 175;
+const MIN_CASES = 176;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

@@ -6890,8 +6890,14 @@ async function loadLeases() {
           if (f6) return t("le.v6");
           return "";
         })();
+        // P337: the pool-exhaustion line must name the family. This page
+        // renders both lease tables at once and the two pools are tuned
+        // independently, so "the pool is exhausted" alone does not say which
+        // one to widen - the same reason the persist warning above carries an
+        // owner. The v4 branch is reached first, so it is safe to test it
+        // before the shared precedence chain.
         if (num(d4, "pool_exhausted") > 0) {
-          text = t("le.pool_exhausted");
+          text = t("le.pool_exhausted") + " (" + t("le.v4") + ")";
         } else if (persistOwner !== "") {
           text = t("le.persist_failed") + " (" + persistOwner + ")";
         } else if (num(d4, "leases_dropped") > 0) {
@@ -6901,7 +6907,7 @@ async function loadLeases() {
         } else if (num(d4, "parse_rejected") > 0) {
           text = t("le.parse_rejected");
         } else if (num(d6, "pool_exhausted") > 0) {
-          text = t("le.pool_exhausted");
+          text = t("le.pool_exhausted") + " (" + t("le.v6") + ")";
         } else if (d6.persistence_paused || num(d6, "persist_failures") > 0 ||
                    st.stop_persist_failed6) {
           // P325: the v6 half must read the v6 verdict. It used the COMBINED
