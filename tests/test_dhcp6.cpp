@@ -2836,6 +2836,62 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     // binding's DUID was TWO commands (remove, then add); either half could be
     // refused alone, deleting the client's binding and storing nothing.
     // ReplaceBinding commits the drop and the insert under one lock.
+    // P340 (v6 sibling of P339): renaming a CONFIG-managed binding must work
+    // and must leave exactly one binding behind.
+    //
+    // The native leases page renders StaticBindings(), which merges the config
+    // entries with the runtime overrides, so its Edit action can target a row
+    // that lives in the config document. Two things were broken, exactly as in
+    // the v4 sibling:
+    //   1. the config address-collision scan did not skip old_duid, so a re-key
+    //      that keeps the address collided with the very config row it was
+    //      replacing and returned false;
+    //   2. the commit step erased runtime_bindings_ and leases_ only, so the
+    //      config row survived and the operator got TWO bindings - the old
+    //      DUID still listed, still served, its address still reserved.
+    void TestP340Rekey6DropsTheConfigBindingToo() {
+        Config config = MakeConfig();
+        const std::vector<uint8_t> old_duid{0x00, 0x03, 0x00, 0x01,
+                                            0xAA, 0x00, 0x00, 0x11};
+        const std::vector<uint8_t> new_duid{0x00, 0x03, 0x00, 0x01,
+                                            0xAA, 0x00, 0x00, 0x22};
+        std::array<uint8_t, 16> bound_ip{};
+        bound_ip[0] = 0xFD; bound_ip[1] = 0x00; bound_ip[2] = 0x11;
+        bound_ip[3] = 0x22; bound_ip[4] = 0x33; bound_ip[5] = 0x44;
+        bound_ip[6] = 0x55; bound_ip[7] = 0x66; bound_ip[15] = 0x11;
+
+        Dhcp6StaticBinding cfg_binding;
+        cfg_binding.duid = old_duid;
+        cfg_binding.ip = bound_ip;
+        cfg_binding.hostname = "nas";
+        config.ipv6.dhcpv6.static_bindings.push_back(cfg_binding);
+
+        Dhcp6Server server(config);
+        const auto now = std::chrono::steady_clock::now();
+        CHECK(server.StaticBindings().size() == 1);
+        CHECK(server.Acquire(old_duid, 1, now, Dhcp6Server::OfferStage::kAck,
+                             std::string(), nullptr) == bound_ip);
+
+        // Rename the binding, exactly as the native Edit action does.
+        CHECK(server.ReplaceBinding(old_duid, new_duid, bound_ip, "nas2"));
+
+        // Exactly ONE binding must remain and it must be the new DUID.
+        const auto views = server.StaticBindings();
+        CHECK(views.size() == 1);
+        if (views.size() == 1) {
+            CHECK(views[0].duid == new_duid);
+            CHECK(views[0].hostname == "nas2");
+        }
+        // The OLD client must no longer be served its old static address.
+        const auto old_got =
+            server.Acquire(old_duid, 1, now, Dhcp6Server::OfferStage::kAck,
+                           std::string(), nullptr);
+        CHECK(old_got != bound_ip);
+        // ...and the new client must be.
+        CHECK(server.Acquire(new_duid, 1, now, Dhcp6Server::OfferStage::kAck,
+                             std::string(), nullptr) == bound_ip);
+    }
+
     void TestB137ReplaceBinding6IsAtomic() {
         Config config = MakeConfig();
         const std::vector<uint8_t> old_duid{0x00, 0x03, 0x00, 0x01,
@@ -4128,6 +4184,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestStaticBindingCountIsO1AndConsistent();
     TestRemoveConfigBinding6();
     TestUpsertBindingRejectsDuplicate();
+    TestP340Rekey6DropsTheConfigBindingToo();
     TestB137ReplaceBinding6IsAtomic();
     TestStaticBindings6MergeIsNotQuadratic();
     TestStaticBindingCount6IsNotQuadratic();

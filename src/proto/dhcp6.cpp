@@ -1682,7 +1682,13 @@ namespace vgww {
             // duplicate leaves the previous binding/lease intact. Re-upserting
             // the same DUID's own address stays legal.
             for (const auto& cfg : config_.ipv6.dhcpv6.static_bindings) {
-                if (cfg.ip == ip && cfg.duid != duid) {
+                // P340 (v4 sibling of P339): a re-key hands the binding over,
+                // so the config entry named by old_duid is dropped by this same
+                // call and cannot collide with the new owner. Without this
+                // exclusion every attempt to rename a config-managed binding
+                // was refused as a duplicate - the runtime scan below already
+                // had this escape.
+                if (cfg.ip == ip && cfg.duid != duid && cfg.duid != old_duid) {
                     return false;
                 }
             }
@@ -1792,6 +1798,13 @@ namespace vgww {
             }
             // batch137: the re-key commits here - the old binding and its
             // leases go, the new one lands, all under this one lock.
+            // P340 (v4 sibling of P339): the old key may live in the CONFIG
+            // document too. The native leases page lists the MERGED view
+            // (StaticBindings), so its Edit action can target a config row;
+            // only runtime_bindings_ was erased before, so the config row
+            // survived the rename and the operator ended up with two bindings -
+            // the old one still listed and still served, its address still
+            // reserved against the pool.
             if (old_duid != duid) {
                 runtime_bindings_.erase(old_duid);
                 for (auto it = leases_.begin(); it != leases_.end();) {
@@ -1801,6 +1814,13 @@ namespace vgww {
                         ++it;
                     }
                 }
+                auto& cfg_list = config_.ipv6.dhcpv6.static_bindings;
+                cfg_list.erase(
+                    std::remove_if(cfg_list.begin(), cfg_list.end(),
+                                   [&old_duid](const core::Dhcp6StaticBinding& b) {
+                                       return b.duid == old_duid;
+                                   }),
+                    cfg_list.end());
             }
             runtime_bindings_[duid] = std::move(binding);
             // Force the next Acquire for this client to use the new address.
