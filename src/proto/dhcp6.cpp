@@ -793,7 +793,12 @@ namespace vgww {
             const auto existing = leases_.find(key);
             if (existing != leases_.end() && !existing->second.is_static &&
                 existing->second.expires > now) {
-                existing->second.expires = now + term;
+                // P332 (v4 sibling): `term` is stage-dependent, so a SOLICIT
+                // carries only the kOfferHold and the unconditional assignment
+                // truncated an ACKed full-term lease down to 60 s. Keep the
+                // LATER expiry: an offer may extend a lease, never shorten it.
+                existing->second.expires =
+                    std::max(existing->second.expires, now + term);
                 if (!hostname.empty()) {
                     existing->second.hostname = reported_name;
                 }

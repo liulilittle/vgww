@@ -1556,7 +1556,8 @@ void TestP331LoadedConfigIsAlwaysSerialisable() {
     }
 }
 
-void TestConfigSaveAtomic() {    const vgww::core::Config original = MakeFullConfig();
+void TestConfigSaveAtomic() {
+    const vgww::core::Config original = MakeFullConfig();
     const std::string path = ScratchFile("test_cfg_save_atomic.json");
     std::remove(path.c_str());
     std::string error = "seed";

@@ -376,6 +376,50 @@ void TestStaticBindingReservesPoolAddress() {
         CHECK(server.Acquire(bound_mac, now) == reserved);
     }
 
+    // P332: a DISCOVER from a client that already holds an ACKed lease must
+    // not SHORTEN that lease. `term` is the stage-dependent hold (offer=60 s),
+    // and the in-place renewal at dhcp.cpp:414-423 used it unconditionally, so
+    // any stray DISCOVER - retransmit, a second interface, or a spoofed frame
+    // carrying the victim's MAC - reset a full-term lease down to the 60 s
+    // offer hold. The client then had to renew within a minute or lose the
+    // address. The renewal must keep the LONGER of the two terms: an offer
+    // may extend a lease, never truncate it.
+    void TestP332OfferStageDoesNotShortenAnAckedLease() {
+        vgww::core::Config config;
+        config.gateway.ipv4 = kGatewayIp;
+        config.dhcp.pool_start = kPoolStart;
+        config.dhcp.pool_end = kPoolEnd;
+        config.dhcp.lease_seconds = 3600;
+
+        DhcpServer server(config);
+        const auto t0 = std::chrono::steady_clock::now();
+        const WireMac mac{0x44, 1, 1, 1, 1, 1};
+
+        const uint32_t ip = server.Acquire(mac, t0, DhcpServer::OfferStage::kAck);
+        CHECK(0 != ip);
+        auto leases = server.Leases(t0 + std::chrono::seconds(10));
+        CHECK(1 == leases.size());
+        CHECK(3590 == leases[0].expires_in_s);  // full 3600 s term, 10 s spent
+
+        // A DISCOVER at t0+10 must NOT reset the term to the 60 s offer hold.
+        CHECK(ip == server.Acquire(mac, t0 + std::chrono::seconds(10),
+                                   DhcpServer::OfferStage::kOffer));
+        leases = server.Leases(t0 + std::chrono::seconds(10));
+        CHECK(1 == leases.size());
+        CHECK(3590 == leases[0].expires_in_s);
+        // Specifically: the offer hold must not have been applied at all.
+        CHECK(leases[0].expires_in_s > 60);
+
+        // The converse must still hold: an ACK RENEWS the term, so the lease
+        // must be extended from the ACK instant, not left where it was. Without
+        // this the "keep the later expiry" shape would silently stop renewing.
+        CHECK(ip == server.Acquire(mac, t0 + std::chrono::seconds(100),
+                                   DhcpServer::OfferStage::kAck));
+        leases = server.Leases(t0 + std::chrono::seconds(100));
+        CHECK(1 == leases.size());
+        CHECK(3600 == leases[0].expires_in_s);
+    }
+
     void TestExhaustionAndRelease() {
         vgww::core::Config config;
         config.gateway.ipv4 = kGatewayIp;
@@ -3636,6 +3680,7 @@ int main() {
     TestStaticBindingPriority();
     TestStaticBindingReservesPoolAddress();
     TestExhaustionAndRelease();
+    TestP332OfferStageDoesNotShortenAnAckedLease();
     TestRuntimeBindings();
     TestRemoveConfigBinding();
     TestRuntimeBindingWithoutPool();

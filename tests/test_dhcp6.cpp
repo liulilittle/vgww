@@ -668,6 +668,48 @@ namespace {
     }
 
     // --- 5. REQUEST -> REPLY ----------------------------------------------
+    // P332 (v6 sibling of the v4 case): a SOLICIT must not SHORTEN a lease a
+    // client already holds. Acquire's in-place renewal at dhcp6.cpp:793-801
+    // used the stage-dependent `term`, so any SOLICIT (retransmit, a second
+    // interface, or a spoofed frame carrying the victim's DUID) reset an
+    // ACKed lease down to the 60 s offer hold.
+    void TestP332SolicitDoesNotShortenAnAckedLease() {
+        Dhcp6Server server(MakeConfig());
+        const auto t0 = std::chrono::steady_clock::now();
+
+        auto sol = BuildRequest(kDhcp6MsgSolicit, 0x100003, kClientDuid, true,
+                                3, false, nullptr, false);
+        Dhcp6View sol_view;
+        CHECK(ParseDhcp6Frame(sol.data(), sol.size(), sol_view));
+        std::vector<uint8_t> adv;
+        CHECK(server.HandleFrame(sol_view, kClientMac, kClientLl, t0, adv));
+        ParsedReply adv_parsed;
+        CHECK(ParseReply(adv, adv_parsed));
+        CHECK(adv_parsed.has_addr);
+
+        // The client REQUESTs it: the lease is granted for the full term.
+        auto req = BuildRequest(kDhcp6MsgRequest, 0x100004, kClientDuid, true,
+                                3, true, &adv_parsed.addr, false,
+                                server.ServerDuid());
+        Dhcp6View req_view;
+        CHECK(ParseDhcp6Frame(req.data(), req.size(), req_view));
+        std::vector<uint8_t> reply;
+        CHECK(server.HandleFrame(req_view, kClientMac, kClientLl, t0, reply));
+
+        const auto at = t0 + std::chrono::seconds(10);
+        auto leases = server.Leases(at);
+        CHECK(1 == leases.size());
+        CHECK(3590 == leases[0].expires_in_s);  // full 3600 s term, 10 s spent
+
+        // A repeated SOLICIT must keep the full term, not the 60 s hold.
+        std::vector<uint8_t> again;
+        CHECK(server.HandleFrame(sol_view, kClientMac, kClientLl, at, again));
+        leases = server.Leases(at);
+        CHECK(1 == leases.size());
+        CHECK(3590 == leases[0].expires_in_s);
+        CHECK(leases[0].expires_in_s > 60);
+    }
+
     void TestRequestReply() {
         Dhcp6Server server(MakeConfig());
         const auto now = std::chrono::steady_clock::now();
@@ -4022,6 +4064,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestParseDhcp6Malformed();
     TestBuildReplyLayout();
     TestSolicitAdvertise();
+    TestP332SolicitDoesNotShortenAnAckedLease();
     TestSolicitWithoutIaNaDoesNotLease();
     TestAcquireWalkSanitizesHostname();
     TestP155O1Acquire6CapsSanitizedHostname();

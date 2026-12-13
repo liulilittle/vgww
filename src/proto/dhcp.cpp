@@ -415,7 +415,14 @@ namespace vgww {
             const auto existing = leases_.find(client_mac);
             if (existing != leases_.end() && !existing->second.is_static &&
                 existing->second.expires > now) {
-                existing->second.expires = now + term;
+                // P332: `term` is the STAGE-dependent hold, so the OFFER stage
+                // carries only kOfferHold. Applying it unconditionally let any
+                // DISCOVER - a retransmit, a second interface, or a spoofed
+                // frame carrying the victim's MAC - truncate an ACKed full-term
+                // lease down to 60 s. Keep the LATER of the two expiries: an
+                // offer may extend a lease, never shorten it.
+                existing->second.expires =
+                    std::max(existing->second.expires, now + term);
                 if (!hostname.empty()) {
                     existing->second.hostname = reported_name;
                 }
