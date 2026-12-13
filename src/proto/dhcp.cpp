@@ -1561,7 +1561,20 @@ namespace vgww {
                 lease.ip = net_ip;
                 lease.is_static = false;
                 lease.expires = now + std::chrono::seconds(expires_in_s);
+                // P334: the loader is the THIRD hostname entry point and the
+                // only one that had no bound. Acquire truncates the sanitized
+                // wire value to kMaxHostnameBytes (batch123/P155-O1) and
+                // ReplaceBinding refuses anything above it (batch111), so an
+                // unbounded value here made the store's ceiling depend on which
+                // path produced the record. The file is capped at
+                // kMaxLeasesBytes, so one hand-edited hostname can be ~2 MiB,
+                // and it is then re-served to the Web UI on every poll.
                 lease.hostname = item.value("hostname", "");
+                if (lease.hostname.size() >
+                    ::vgww::core::limits::kMaxHostnameBytes) {
+                    ++dropped;
+                    continue;  // not representable on the wire: refuse the row
+                }
                 // P145-V2: the loader is the ONLY path that can inject records
                 // that no pool bounds (a persisted lease deliberately survives
                 // a pool re-range), so it is the only path with a load ceiling.

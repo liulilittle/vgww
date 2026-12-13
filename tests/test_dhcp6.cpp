@@ -3163,6 +3163,53 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
         CHECK(ratio <= 50.0);
     }
 
+    // P334 (v6 sibling of the v4 case): the lease LOADER enforced no hostname
+    // ceiling. Acquire caps the sanitized wire value
+    // (kMaxHostnameBytes, dhcp6.cpp:739-741) and ReplaceBinding refuses an
+    // oversized operator value (dhcp6.cpp:1658), so the loader was the only
+    // entry point where the store's ceiling depended on which path produced the
+    // record. The file cap is kMaxLeases6Bytes, so one row can carry ~2 MiB,
+    // and that value is then re-served to the Web UI on every poll.
+    void TestP334Loader6BoundsHostnameLength() {
+        Config config = MakeConfig();
+
+        const std::string path = ScratchFile("p334_leases6_long_hostname.json");
+        std::error_code rm_a;
+        std::filesystem::remove(path, rm_a);
+        std::error_code rm_b;
+        std::filesystem::remove(path + ".corrupt", rm_b);
+        {
+            std::ofstream out(path, std::ios::binary);
+            out << "{\"version\":1,\"leases\":["
+                   "{\"duid\":\"00:03:00:01:AA:BB:CC:DD:EE:01\","
+                   "\"iaid\":1,\"ip\":\"FD00:1122:3344:5566:0000:0000:0000:1000\","
+                   "\"expires_in_s\":3600,\"hostname\":\"";
+            out << std::string(4096, 'h');
+            out << "\"}]}";
+        }
+
+        Dhcp6Server server(config);
+        const auto now = std::chrono::steady_clock::now();
+        size_t dropped = 0;
+        CHECK(Dhcp6Server::LoadOutcome::kRestored ==
+              server.LoadLeases(path, now, &dropped));
+
+        // The row must have been REFUSED (not silently stored and then
+        // ignored by an empty loop, which would make the size CHECK vacuous).
+        CHECK(1 == dropped);
+        auto leases = server.Leases(now);
+        CHECK(leases.empty());
+        for (const auto& lease : leases) {
+            CHECK(lease.hostname.size() <=
+                  ::vgww::core::limits::kMaxHostnameBytes);
+        }
+
+        std::error_code rm_c;
+        std::filesystem::remove(path, rm_c);
+        std::error_code rm_d;
+        std::filesystem::remove(path + ".corrupt", rm_d);
+    }
+
     // P145-A (v6): same defect class as the v4 loader - an entry that is not
     // an object, or a field whose JSON type is wrong, used to escape as an
     // nlohmann type_error before corrupt() ran, so the bad document was kept
@@ -4095,6 +4142,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestB122ParseRejects6AreCounted();
     TestLeases6LoadSkipsIllegal();
     TestLegacyLeaseMissingExpiresRestored6();
+    TestP334Loader6BoundsHostnameLength();
     TestP145Leases6EntryTypeErrorsAreContained();
     TestP145Leases6ExpiresIsClampedToLeaseSeconds();
     TestP145V3Lease6ServesBeyondLegacyCap();

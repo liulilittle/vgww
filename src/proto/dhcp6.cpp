@@ -1511,7 +1511,16 @@ namespace vgww {
                 lease.ip = ip;
                 lease.is_static = false;
                 lease.expires = now + std::chrono::seconds(expires_in_s);
+                // P334 (v4 sibling): the loader had no hostname bound, while
+                // Acquire caps the sanitized wire value and ReplaceBinding
+                // refuses an oversized operator value. The file cap is
+                // kMaxLeases6Bytes, so one row could carry ~2 MiB.
                 lease.hostname = item.value("hostname", "");
+                if (lease.hostname.size() >
+                    ::vgww::core::limits::kMaxHostnameBytes) {
+                    ++dropped;
+                    continue;  // not representable on the wire: refuse the row
+                }
                 // P145-V2 (v6 sibling of the v4 gate): the loader is the only
                 // path that can inject records no pool bounds.
                 if (leases_.size() >= ::vgww::core::limits::kMaxLoadedLeases) {

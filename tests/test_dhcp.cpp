@@ -3094,6 +3094,74 @@ void TestLeaseHostnameLearnt() {
         std::filesystem::remove(path, rm_ec_28);
     }
 
+    // P334: the lease LOADER is the one store entry point that does not
+    // enforce the 253-byte hostname ceiling.
+    //
+    // kMaxHostnameBytes (core/limits.h:43) is the documented bound on a stored
+    // hostname, and BOTH other entry points enforce it: Acquire truncates the
+    // sanitized wire value to it (dhcp.cpp:363-365) and ReplaceBinding refuses
+    // an operator-supplied value above it (dhcp.cpp:802). LoadLeases copied
+    // `item.value("hostname", "")` with no bound at all (dhcp.cpp:1564).
+    //
+    // The reachable size is not academic: the file itself is capped at
+    // kMaxLeasesBytes (2 MiB), so a single hand-edited hostname can be ~2 MiB
+    // while the wire path can never exceed 253. That value is then served to
+    // the Web UI (/api/dhcp/leases) and the native table on every poll, so one
+    // file pins megabytes per frame, and the two stores disagree about what a
+    // legal hostname is - the exact contract batch111/batch123 established.
+    void TestP334LoaderBoundsHostnameLength() {
+        vgww::core::Config config;
+        bool ok = false;
+        config.gateway.ipv4 = vgww::core::ParseIpv4("192.168.0.40", ok);
+        CHECK(ok);
+        config.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+        CHECK(ok);
+        config.dhcp.pool_start = vgww::core::ParseIpv4("192.168.0.100", ok);
+        CHECK(ok);
+        config.dhcp.pool_end = vgww::core::ParseIpv4("192.168.0.110", ok);
+        CHECK(ok);
+        config.dhcp.lease_seconds = 3600;
+
+        const std::string path = ScratchFile("p334_leases_long_hostname.json");
+        std::error_code rm_a;
+        std::filesystem::remove(path, rm_a);
+        std::error_code rm_b;
+        std::filesystem::remove(path + ".corrupt", rm_b);
+        // 4096 printable bytes: legal UTF-8, legal JSON, far above the ceiling.
+        {
+            std::ofstream out(path, std::ios::binary);
+            out << "{\"version\":1,\"leases\":["
+                   "{\"mac\":\"AA:BB:CC:DD:EE:01\","
+                   "\"ip\":\"192.168.0.100\",\"expires_in_s\":3600,"
+                   "\"hostname\":\"";
+            out << std::string(4096, 'h');
+            out << "\"}]}";
+        }
+
+        DhcpServer server(config);
+        const auto now = std::chrono::steady_clock::now();
+        size_t dropped = 0;
+        CHECK(DhcpServer::LoadOutcome::kRestored ==
+              server.LoadLeases(path, now, &dropped));
+
+        // Whatever the loader accepted must satisfy the same ceiling every
+        // other entry point enforces. Before the fix this was 4096.
+        // The row must have been REFUSED (not silently stored and then
+        // ignored by an empty loop, which would make the size CHECK vacuous).
+        CHECK(1 == dropped);
+        auto leases = server.Leases(now);
+        CHECK(leases.empty());
+        for (const auto& lease : leases) {
+            CHECK(lease.hostname.size() <=
+                  ::vgww::core::limits::kMaxHostnameBytes);
+        }
+
+        std::error_code rm_c;
+        std::filesystem::remove(path, rm_c);
+        std::error_code rm_d;
+        std::filesystem::remove(path + ".corrupt", rm_d);
+    }
+
     // P155 O1: SanitizeUtf8 replaces EACH ill-formed byte with U+FFFD
     // (3 bytes), so a 255-byte option-12 value made entirely of 0xFF
     // expands to 765 bytes. `Acquire` sanitizes but never truncates, so the
@@ -3693,6 +3761,7 @@ int main() {
     TestB110ConfigBindingsCountTowardTheRuntimeCap();
     TestB111RuntimeBindingRejectsOversizedHostname();
     TestB123AcquireSanitizesIllFormedUtf8Hostname();
+    TestP334LoaderBoundsHostnameLength();
     TestB123UpsertBindingRejectsIllFormedUtf8Hostname();
     TestP155O1AcquireCapsSanitizedHostname();
     TestB112RuntimeBindingRejectsAddressHeldByLiveLease();
