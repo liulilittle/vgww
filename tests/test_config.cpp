@@ -1480,8 +1480,38 @@ void TestToJsonStringRejectsNonWholeHourLease() {
     }
 }
 
-void TestConfigSaveAtomic() {
-    const vgww::core::Config original = MakeFullConfig();
+/// P330: `Config::UpdateFile` decides "nothing changed" by comparing two
+/// `ToJsonString()` results (see the P329 guard). That only works while
+/// serialization is DETERMINISTIC - if the same Config serialized to different
+/// bytes on two consecutive calls, the guard would treat a real edit as a no-op
+/// and silently drop it.
+///
+/// The risk is not hypothetical: the document is built by handing keys to
+/// nlohmann::json, and a container that iterated in hash order would reorder
+/// the output between calls within one process. This pins the property the
+/// guard relies on, using the config with the most fields populated.
+void TestP330ToJsonStringIsDeterministic() {
+    const vgww::core::Config full = MakeFullConfig();
+    const std::string a = full.ToJsonString();
+    const std::string b = full.ToJsonString();
+    CHECK(a == b);
+
+    // Also stable across a save/load round-trip: the guard compares the file's
+    // serialization against the mutated one, so a round-trip that changes the
+    // bytes would make every unrelated UpdateFile look like a change.
+    const std::string path = ScratchFile("test_cfg_p330_determinism.json");
+    std::remove(path.c_str());
+    std::string error;
+    CHECK(full.SaveToFile(path, error));
+    const auto reloaded = vgww::core::Config::LoadFromFile(path, error);
+    CHECK(reloaded.has_value());
+    if (reloaded) {
+        CHECK(reloaded->ToJsonString() == a);
+    }
+    std::remove(path.c_str());
+}
+
+void TestConfigSaveAtomic() {    const vgww::core::Config original = MakeFullConfig();
     const std::string path = ScratchFile("test_cfg_save_atomic.json");
     std::remove(path.c_str());
     std::string error = "seed";
@@ -3534,6 +3564,7 @@ int main() {
     TestExampleConfigRoundTrip();
     TestConfigJsonRoundTrip();
     TestToJsonStringRejectsNonWholeHourLease();
+    TestP330ToJsonStringIsDeterministic();
     TestConfigSaveAtomic();
     TestB94ConfigUpdateSerialized();
     TestB95ConfigFileLockExcludesOtherOwners();
