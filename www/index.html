@@ -6901,11 +6901,11 @@ async function loadLeases() {
         } else if (persistOwner !== "") {
           text = t("le.persist_failed") + " (" + persistOwner + ")";
         } else if (num(d4, "leases_dropped") > 0) {
-          text = t("le.dropped");
+          text = t("le.dropped") + " (" + t("le.v4") + ")";
         } else if (d4.leases_corrupt) {
-          text = t("le.corrupt");
+          text = t("le.corrupt") + " (" + t("le.v4") + ")";
         } else if (num(d4, "parse_rejected") > 0) {
-          text = t("le.parse_rejected");
+          text = t("le.parse_rejected") + " (" + t("le.v4") + ")";
         } else if (num(d6, "pool_exhausted") > 0) {
           text = t("le.pool_exhausted") + " (" + t("le.v6") + ")";
         } else if (d6.persistence_paused || num(d6, "persist_failures") > 0 ||
@@ -6917,11 +6917,11 @@ async function loadLeases() {
           // v6 branch claim a v6 loss that may have been v4's.
           text = t("le.persist_failed") + " (" + t("le.v6") + ")";
         } else if (num(d6, "leases_dropped") > 0) {
-          text = t("le.dropped");
+          text = t("le.dropped") + " (" + t("le.v6") + ")";
         } else if (d6.leases_corrupt) {
-          text = t("le.corrupt");
+          text = t("le.corrupt") + " (" + t("le.v6") + ")";
         } else if (num(d6, "parse_rejected") > 0) {
-          text = t("le.parse_rejected");
+          text = t("le.parse_rejected") + " (" + t("le.v6") + ")";
         } else if (num(d4, "rate_limit_resets") + num(d6, "rate_limit_resets") >
                    0) {
           // P226: the wholesale window reset is a cross-family safety event,

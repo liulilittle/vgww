@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (176 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '176/176 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (177 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '177/177 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (176 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '176/176 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (177 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '177/177 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8315,6 +8315,63 @@ cases.push(['a v6-only pool exhaustion is never reported as a v4 one', async () 
   vm.runInContext('renderTicket.clear();', context);
 }]);
 
+cases.push(['the lease-loss lines name the family they belong to', async () => {
+  // P338: P337 gave the pool-exhaustion line a family name because this page
+  // renders BOTH lease tables and the two pools are tuned independently. The
+  // three DATA-LOSS lines below it have the same shape and did not: "Some
+  // persisted lease entries were dropped at load", "The lease file is corrupt",
+  // "Some DHCP messages were refused" each describe ONE family's document, but
+  // on a page showing both tables they read as if they described both. An
+  // operator who has to decide whether to re-pair the v6 table or the v4 one
+  // gets no answer.
+  const clean = () => ({
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0, stop_persist_failed: false,
+  });
+  const clean6 = () => ({
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  });
+  const v4 = vm.runInContext('t("le.v4")', context);
+  const v6 = vm.runInContext('t("le.v6")', context);
+  const namesV4 = (s) => s.indexOf(v4) >= 0 || s.indexOf('DHCPv4') >= 0;
+  const namesV6 = (s) => s.indexOf(v6) >= 0 || s.indexOf('DHCPv6') >= 0;
+
+  // (family, key, truthy) triples: each is a v6-only fault that must name v6
+  // and must not claim v4.
+  const cases6 = [
+    ['dropped', (o) => { o.leases_dropped = 5; }],
+    ['corrupt', (o) => { o.leases_corrupt = true; }],
+    ['parse_rejected', (o) => { o.parse_rejected = 9; }],
+  ];
+  for (const [name, apply] of cases6) {
+    statusPayload.dhcp = clean();
+    statusPayload.dhcp6 = clean6();
+    apply(statusPayload.dhcp6);
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadLeases();
+    const text = nodeFor('#le-hint').textContent;
+    ok(namesV6(text), 'v6 ' + name + ' must name the v6 family, got: ' + JSON.stringify(text));
+    ok(!namesV4(text), 'v6-only ' + name + ' must not name v4, got: ' + JSON.stringify(text));
+
+    statusPayload.dhcp = clean();
+    statusPayload.dhcp6 = clean6();
+    apply(statusPayload.dhcp);
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadLeases();
+    const text4 = nodeFor('#le-hint').textContent;
+    ok(namesV4(text4), 'v4 ' + name + ' must name the v4 family, got: ' + JSON.stringify(text4));
+    ok(!namesV6(text4), 'v4-only ' + name + ' must not name v6, got: ' + JSON.stringify(text4));
+  }
+
+  statusPayload.dhcp = null;
+  statusPayload.dhcp6 = null;
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 cases.push(['the DHCPv6 lease table carries the static marker the native table carries', async () => {
   // P232: the native leases page builds FIVE columns for BOTH families -
   // mac|ip|hostname|expiry|type (leases.cpp:90-101), and fills the same five
@@ -9524,7 +9581,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 176;
+const MIN_CASES = 177;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
