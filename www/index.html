@@ -172,7 +172,13 @@ input:required{border-left:2px solid var(--accent)}
    the markup (check-web-logic, P297) instead of trusting it to be maintained. */
 button:focus-visible,nav a:focus-visible,input:focus-visible,select:focus-visible,.cl-out:focus-visible,.tablewrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:active{transform:translateY(1px)}
-button:disabled{opacity:.55;cursor:not-allowed;filter:none}
+/* P326: a disabled button used to be the whole control at opacity:.55, which
+   composited its LABEL to as little as 2.06:1 against the panel - below the 3:1
+   the project already requires of non-text UI, let alone the 4.5:1 it demands of
+   .empty-state's opacity blend. WCAG exempts disabled controls, but the label
+   still has to be readable to explain what is unavailable. Flatten the SURFACE
+   instead of the text: it reads inactive by colour, and every pair is >= 4.66:1. */
+button:disabled{background:var(--panel2);color:var(--muted);opacity:1;cursor:not-allowed;filter:none;border:1px solid var(--line)}
 button.busy{cursor:progress}
 button,nav a,input,select{transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease),filter .15s var(--ease)}
 @keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}

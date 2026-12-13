@@ -462,8 +462,53 @@ for (const [theme, block] of [['dark', DARK_BLOCK], ['light', LIGHT_BLOCK]]) {
   }
 }
 
+// ------------------------------------------- disabled controls must not fade
+// P326: `button:disabled` was `opacity:.55`, which composited the LABEL down to
+// 2.06:1. WCAG 1.4.3 exempts disabled controls, so no ratio check above catches
+// it - and the "filled token surface" sweep passes either way, because it only
+// inspects rules that declare a fill. The defect is the TRANSPARENCY ITSELF: a
+// disabled control must read as inactive through its SURFACE COLOUR, never by
+// fading its text below the floor the rest of the stylesheet already holds
+// (non-text UI is held to 3:1 here, and .empty-state's blend to 4.5:1).
+//
+// Two assertions: (1) no `:disabled` rule may use a bare opacity below 1, and
+// (2) it must set its own colour, or it inherits an accent pair that was only
+// legible against the enabled surface.
+const disabledProblems = [];
+{
+  const rules = [...html.matchAll(/([^{}]*:disabled[^{}]*)\{([^}]*)\}/g)];
+  if (rules.length === 0) {
+    disabledProblems.push(
+      'no ":disabled" rule found - this check would be vacuous',
+    );
+  }
+  for (const [, selector, body] of rules) {
+    const sel = selector.trim().replace(/\s+/g, ' ');
+    const op = body.match(/(?:^|;)\s*opacity\s*:\s*([\d.]+)/);
+    if (op && parseFloat(op[1]) < 1) {
+      disabledProblems.push(
+        `"${sel}" fades the whole control with opacity:${op[1]}; a disabled ` +
+          'label measured as low as 2.06:1 that way. Flatten the surface ' +
+          'colour instead of the text.',
+      );
+    }
+    if (!/(?:^|;)\s*color\s*:/.test(body)) {
+      disabledProblems.push(
+        `"${sel}" does not set its own colour, so a disabled control keeps the ` +
+          'enabled pair - which was only legible against the enabled surface.',
+      );
+    }
+  }
+}
+
 // ---------------------------------------------------------------- report
 const failing = checks.filter((c) => !c.ok);
+if (disabledProblems.length) {
+  console.error(`FAIL ${NAME}: ${disabledProblems.length} disabled-control ` +
+                'contrast problem(s):');
+  for (const line of disabledProblems) console.error(`  ${line}`);
+  process.exit(1);
+}
 if (failing.length) {
   console.error(`FAIL web-contrast: ${failing.length} check(s) below the WCAG minimum:`);
   for (const c of failing) {
