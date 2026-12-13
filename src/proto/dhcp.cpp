@@ -845,7 +845,13 @@ namespace vgww {
             // rejected duplicate leaves the previous binding/lease intact.
             // Re-upserting the same MAC's own address stays legal.
             for (const auto& cfg : config_.dhcp.static_bindings) {
-                if (cfg.ip == ip && cfg.mac != client_mac) {
+                // P339: a re-key hands the binding over, so the config entry
+                // named by old_mac is dropped by this same call and cannot
+                // collide with the new owner. Without this exclusion every
+                // attempt to rename a config-managed binding was refused as a
+                // duplicate - the runtime scan below already had this escape.
+                if (cfg.ip == ip && cfg.mac != client_mac &&
+                    cfg.mac != old_mac) {
                     return false;
                 }
             }
@@ -961,9 +967,22 @@ namespace vgww {
             }
             // batch137: the re-key commits here - the old binding and its
             // lease go, the new one lands, all under this one lock.
+            // P339: the old key may live in the CONFIG document too. The native
+            // leases page lists the MERGED view (StaticBindings), so its Edit
+            // action can target a config row; only runtime_bindings_ was
+            // erased before, so the config row survived the rename and the
+            // operator ended up with two bindings - the old one still listed
+            // and still served, its address still reserved against the pool.
             if (old_mac != client_mac) {
                 runtime_bindings_.erase(old_mac);
                 leases_.erase(old_mac);
+                auto& cfg_list = config_.dhcp.static_bindings;
+                cfg_list.erase(
+                    std::remove_if(cfg_list.begin(), cfg_list.end(),
+                                   [&old_mac](const core::StaticBinding& b) {
+                                       return b.mac == old_mac;
+                                   }),
+                    cfg_list.end());
             }
             runtime_bindings_[client_mac] = std::move(binding);
             // Force the next Acquire for this client to use the new address.

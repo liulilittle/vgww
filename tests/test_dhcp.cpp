@@ -529,6 +529,57 @@ void TestStaticBindingReservesPoolAddress() {
         CHECK(!server.RemoveBinding(bound));
     }
 
+    // P339: a re-key of a CONFIG-owned binding must drop the config row.
+    //
+    // The native leases page renders StaticBindings(), which merges config
+    // entries and runtime overrides, so its Edit action can target a row that
+    // lives in the CONFIG document. ReplaceBinding's commit step erased the old
+    // key from runtime_bindings_ and from leases_ only. A config-managed row
+    // therefore survived the "edit": the operator renamed a binding and ended
+    // up with two - the old MAC still listed and still served by Acquire, and
+    // its address still reserved against the pool.
+    void TestP339RekeyDropsTheConfigBindingToo() {
+        vgww::core::Config config;
+        config.gateway.ipv4 = kGatewayIp;
+        config.dhcp.pool_start = kPoolStart;
+        config.dhcp.pool_end = kPoolEnd;
+        config.dhcp.lease_seconds = 3600;
+
+        const WireMac old_mac{0xAA, 0x12, 0x00, 0x00, 0x00, 0x01};
+        const WireMac new_mac{0xAA, 0x12, 0x00, 0x00, 0x00, 0x02};
+        bool config_ok = false;
+        const uint32_t bound_ip = vgww::core::ParseIpv4("192.168.0.75", config_ok);
+        CHECK(config_ok);
+
+        StaticBinding binding;
+        binding.mac = old_mac;
+        binding.ip = bound_ip;
+        binding.hostname = "nas";
+        config.dhcp.static_bindings.push_back(binding);
+
+        DhcpServer server(config);
+        const auto now = std::chrono::steady_clock::now();
+        CHECK(server.StaticBindings().size() == 1);
+        CHECK(server.Acquire(old_mac, now) == bound_ip);
+
+        // Rename the binding, exactly as the native Edit action does.
+        CHECK(server.ReplaceBinding(old_mac, new_mac, bound_ip, "nas2"));
+
+        // Exactly ONE binding must remain, and it must be the new key. Before
+        // the fix the config row survived, so this was 2.
+        const auto views = server.StaticBindings();
+        CHECK(views.size() == 1);
+        if (views.size() == 1) {
+            CHECK(views[0].mac == new_mac);
+            CHECK(views[0].hostname == "nas2");
+        }
+        // The OLD client must no longer be served its old static address.
+        const uint32_t old_got = server.Acquire(old_mac, now);
+        CHECK(old_got != bound_ip);
+        // ...and the new client must be.
+        CHECK(server.Acquire(new_mac, now) == bound_ip);
+    }
+
     void TestRuntimeBindingWithoutPool() {
         // A static-only server (dynamic pool disabled) must still accept
         // manual DHCP bindings: the pool-set validation `(!in_pool &&
@@ -3753,6 +3804,7 @@ int main() {
     TestRemoveConfigBinding();
     TestRuntimeBindingWithoutPool();
     TestUpsertBindingRejectsGatewayAndDuplicate();
+    TestP339RekeyDropsTheConfigBindingToo();
     TestB137ReplaceBindingIsAtomic();
     TestStaticBindingsMergeIsNotQuadratic();
     TestB109RuntimeBindingObeysPlacementRules();
