@@ -817,6 +817,12 @@ namespace vgww {
             /// P279: written on the Stop thread and read from Web/UI threads -
             /// a plain bool has no cross-thread visibility (data race).
             std::atomic<bool> stop_persist_failed_{false};
+            /// P322: the same verdict per family. `stop_persist_failed_` stays
+            /// the OR of the two for callers that only want "something was
+            /// lost", but the leases page shows one family per tab and must
+            /// not warn about the other one's loss.
+            std::atomic<bool> stop_persist_failed4_{false};
+            std::atomic<bool> stop_persist_failed6_{false};
 
             /// H2: sticky flag - a stop timed out and a thread may still run
             /// inside driver/stack code. Start() must refuse afterwards
@@ -1694,7 +1700,13 @@ namespace vgww {
                 // here) can, so the dump and the reset both run under the
                 // exclusive lifecycle lock: a reader never sees the pointer
                 // vanish halfway through a persist.
-                bool lease_persist_failed = false;
+                // P322: track the two families SEPARATELY. The leases page
+                // renders one tab per family, and it used to read this single
+                // combined verdict on BOTH - so a DHCPv6 dump failure made the
+                // v4 tab (the default view) claim its own table was unsavable,
+                // pointing the operator at a problem that did not exist.
+                bool lease4_persist_failed = false;
+                bool lease6_persist_failed = false;
                 // P147 P2-1: only an ACTUAL persist attempt may update the
                 // sticky verdict. A second Stop() has dhcp_/dhcp6_ already
                 // null (reset by the first stop), so it attempts nothing and
@@ -1708,7 +1720,7 @@ namespace vgww {
                         had_persist_attempt = true;
                         if (!dhcp_->DumpLeases(
                                 lease_file, std::chrono::steady_clock::now())) {
-                            lease_persist_failed = true;
+                            lease4_persist_failed = true;
                             lease_persist_error +=
                                 "dhcp: lease dump failed on stop: " + lease_file;
                             std::fprintf(stderr,
@@ -1726,10 +1738,10 @@ namespace vgww {
                         if (!dhcp6_->DumpLeases(LeaseFile6(),
                                                 std::chrono::steady_clock::
                                                     now())) {
-                            if (lease_persist_failed) {
+                            if (lease4_persist_failed) {
                                 lease_persist_error += "; ";
                             }
-                            lease_persist_failed = true;
+                            lease6_persist_failed = true;
                             lease_persist_error +=
                                 "dhcp6: lease dump failed on stop: " +
                                 LeaseFile6();
@@ -1750,7 +1762,10 @@ namespace vgww {
                 // P147 P2-1: update only when this stop actually attempted a
                 // persist, so a later no-op stop cannot clear the verdict.
                 if (had_persist_attempt) {
-                    stop_persist_failed_.store(lease_persist_failed);
+                    stop_persist_failed4_.store(lease4_persist_failed);
+                    stop_persist_failed6_.store(lease6_persist_failed);
+                    stop_persist_failed_.store(lease4_persist_failed ||
+                                               lease6_persist_failed);
                 }
 
                 if (nullptr != adapter && nullptr != client) {
@@ -1792,7 +1807,7 @@ namespace vgww {
                 // reported through the error text (Stop still returns true:
                 // the plane did stop). StopPersistFailed() keeps the verdict
                 // readable after the servers are gone.
-                if (lease_persist_failed) {
+                if (lease4_persist_failed || lease6_persist_failed) {
                     error = lease_persist_error;
                 }
                 // batch31 P1-4: release the 1 ms timer resolution exactly once,
@@ -5458,6 +5473,16 @@ namespace vgww {
         bool Dataplane::StopPersistFailed() const noexcept {
             return impl_ &&
                    impl_->stop_persist_failed_.load(std::memory_order_relaxed);
+        }
+
+        bool Dataplane::StopPersistFailed4() const noexcept {
+            return impl_ &&
+                   impl_->stop_persist_failed4_.load(std::memory_order_relaxed);
+        }
+
+        bool Dataplane::StopPersistFailed6() const noexcept {
+            return impl_ &&
+                   impl_->stop_persist_failed6_.load(std::memory_order_relaxed);
         }
 
         size_t Dataplane::Dhcp6BindingCount() const noexcept {

@@ -1073,7 +1073,13 @@ namespace vgww {
                 dataplane_.DhcpPersistFailureCount();
             // batch103: v6 snapshot failures and a dirty LAST stop have no
             // live counter to read (the server is torn down), so carry the
-            // combined verdict for the leases page.
+            // combined verdict for the leases page. P322: also carry the
+            // per-family split - the page shows one family per tab and must
+            // not warn about the other one's loss.
+            snapshot->lease4_persist_failed = dataplane_.StopPersistFailed4();
+            snapshot->lease6_persist_failed =
+                dataplane_.StopPersistFailed6() ||
+                dataplane_.Dhcp6PersistFailureCount() > 0;
             snapshot->lease_persist_failed =
                 dataplane_.StopPersistFailed() ||
                 dataplane_.Dhcp6PersistFailureCount() > 0;

@@ -1082,6 +1082,10 @@ namespace {
         std::string stop_error;
         CHECK(dataplane.Stop(stop_error));
         CHECK(dataplane.StopPersistFailed());
+        // P322: the v4 dump is the one that failed here, so the per-family
+        // verdict must name v4 - and must NOT claim the v6 document is dirty.
+        CHECK(dataplane.StopPersistFailed4());
+        CHECK(!dataplane.StopPersistFailed6());
         ::CloseHandle(held);
 
         // The apply path stops then starts: the verdict must survive so the
@@ -1364,6 +1368,62 @@ namespace {
         CHECK(dataplane.Stop(stop_error));
         CHECK(!dataplane.Dhcp6Active());
         std::remove(lease_path.c_str());
+    }
+
+    /// P322: the two lease documents get SEPARATE final-stop verdicts. The
+    /// leases page renders one family per tab; the combined flag used to warn
+    /// about a v6-only loss on the v4 tab too. Here the v6 document cannot be
+    /// replaced while the v4 one can, so only the v6 verdict may turn dirty.
+    void TestP322V6OnlyStopPersistFailureIsAttributedToV6() {
+        const vgww::core::Config config = MakeDhcp6MainConfig();
+        const std::string lease_path = ScratchFile("p322-v6-stop-leases.json");
+        const std::string lease6_path = lease_path + ".leases6";
+        std::remove(lease_path.c_str());
+        std::remove(lease6_path.c_str());
+
+        vgww::runtime::Dataplane dataplane(config, lease_path);
+        auto fake = std::make_unique<FakeDriverClient>();
+        FakeDriverClient* raw = fake.get();
+        dataplane.SetDriverClient(std::move(fake));
+
+        std::string error;
+        CHECK(dataplane.Start(error));
+        CHECK(dataplane.Dhcp6Active());
+
+        // A v6 lease must exist, otherwise the v6 dump has nothing to write and
+        // the failure below could not happen.
+        raw->InjectFrame(
+            MakeDhcp6Solicit({0x02, 0x00, 0x00, 0x00, 0x00, 0x71}, 0x445566));
+        const auto deadline =
+            std::chrono::steady_clock::now() + std::chrono::seconds(4);
+        while (std::chrono::steady_clock::now() < deadline &&
+               !HasDhcp6Advertise(raw->SentFrames())) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        CHECK(HasDhcp6Advertise(raw->SentFrames()));
+        CHECK(1 == dataplane.Dhcp6LeaseCount());
+
+        // Hold the v6 document without FILE_SHARE_DELETE: the atomic replace in
+        // its dump must fail. The v4 document is not held, so its dump succeeds.
+        {
+            std::ofstream out(lease6_path);
+            out << "{\"version\":1,\"leases\":[]}";
+        }
+        const HANDLE held6 = ::CreateFileA(
+            lease6_path.c_str(), GENERIC_READ,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL, nullptr);
+        CHECK(INVALID_HANDLE_VALUE != held6);
+
+        std::string stop_error;
+        CHECK(dataplane.Stop(stop_error));
+        ::CloseHandle(held6);
+
+        CHECK(dataplane.StopPersistFailed());
+        CHECK(!dataplane.StopPersistFailed4());
+        CHECK(dataplane.StopPersistFailed6());
+        std::remove(lease_path.c_str());
+        std::remove(lease6_path.c_str());
     }
 
     /// Main + ipv6 on: a SOLICIT through the dataplane yields an ADVERTISE
@@ -2077,6 +2137,7 @@ int main() {
     TestP147P21StickyPersistSurvivesSecondStop();
     TestDhcpDisabledAndCorruptLease();
     TestV6DisabledWhenIpv6Off();
+    TestP322V6OnlyStopPersistFailureIsAttributedToV6();
     TestDhcp6SolicitViaDataplane();
     TestRsNoRaWhenIpv6Disabled();
     TestBypassSendsNoRa();

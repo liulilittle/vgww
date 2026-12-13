@@ -545,6 +545,12 @@ namespace vgww {
             /// true - the plane did stop - but the mappings it owned are lost,
             /// and this flag survives the server teardown for the operator.
             bool StopPersistFailed() const noexcept;
+            /// P322: the same verdict split per family. The leases page renders
+            /// one family per tab; before this split both tabs read the combined
+            /// flag, so a DHCPv6 dump failure made the v4 tab warn about a
+            /// problem only the v6 document had.
+            bool StopPersistFailed4() const noexcept;
+            bool StopPersistFailed6() const noexcept;
             /// batch100: v6 sibling of DhcpPersistFailureCount (status surface).
             uint64_t Dhcp6PersistFailureCount() const noexcept;
             /// batch104: v6 sibling of DhcpPoolExhaustedCount - a Solicit

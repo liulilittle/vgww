@@ -518,9 +518,9 @@ namespace vgww {
                                 : snapshot.dhcp_pool_exhausted;
                     const uint64_t persist_hits =
                         v6_view
-                            ? (snapshot.lease_persist_failed ? 1u : 0u)
+                            ? (snapshot.lease6_persist_failed ? 1u : 0u)
                             : (snapshot.dhcp_persist_failures > 0 ||
-                                       snapshot.lease_persist_failed
+                                       snapshot.lease4_persist_failed
                                    ? 1u
                                    : 0u);
                     // P275: a PAUSED writer never attempts a write, so the two

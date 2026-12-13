@@ -5369,6 +5369,50 @@ static void TestP275PausedPersistenceIsNotSilent() {
     controller.Stop();
 }
 
+// P322: `lease_persist_failed` is a COMBINED verdict - it is true when the
+// last stop could not persist OR the DHCPv6 counter is non-zero. The v4 branch
+// of the leases hint reads it, so a v6-only failure made the v4 tab claim its
+// OWN table was unsavable. The operator then looks for a v4 problem that does
+// not exist (and misses the real one, because the v4 tab is the default view).
+static void TestP322V6PersistFailureDoesNotBleedIntoV4() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::En);
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string err;
+    CHECK(controller.Start(err));
+
+    UiSnapshot snap = MakeRulesSnapshot(1);
+    // A v6 lease write failed; the v4 counters are clean and no stop ever
+    // reported a persist failure. This is exactly what controller.cpp
+    // publishes when Dhcp6PersistFailureCount() > 0.
+    snap.dhcp_persist_failures = 0;
+    snap.dhcp6_persist_paused = false;
+    snap.dhcp_persist_paused = false;
+    snap.lease6_persist_failed = true;
+    snap.lease_persist_failed = true;
+
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("leases");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    auto* hint =
+        dynamic_cast<Text*>(FindById(app.root(), "leases.runtime_hint"));
+    CHECK(hint != nullptr);
+    if (hint != nullptr) {
+        // On the v4 tab (the default view) the pickup line must stay calm: the
+        // v4 table can be written, only the v6 family is affected.
+        CHECK(hint->color() == ColorToken::TextDim);
+    }
+    controller.Stop();
+}
+
 // P275 (firewall): the rule document is the other paused-writer surface. The
 // Web console tests `persist_failures > 0 || persist_blocked`; the native page
 // tested only the counter, so a paused document rendered as saved.
@@ -35705,6 +35749,7 @@ static void TestB103LeasePersistVerdictSurface() {
         CHECK(snap != nullptr);
         if (snap) {
             CHECK(snap->lease_persist_failed);
+        CHECK(snap->lease4_persist_failed);
         }
         std::remove(lease_path.c_str());
     }
@@ -35736,6 +35781,7 @@ static void TestB103LeasePersistVerdictSurface() {
 
     UiSnapshot dirty = snap;
     dirty.seq = snap.seq + 1;
+    dirty.lease4_persist_failed = true;
     dirty.lease_persist_failed = true;
     app.Update(dirty);
     app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
@@ -41016,6 +41062,7 @@ int main() {
     TestA7DashboardCards();
     TestP272FaultsBreakdownNamesEveryCounter();
     TestP275PausedPersistenceIsNotSilent();
+    TestP322V6PersistFailureDoesNotBleedIntoV4();
     TestP275RulesPausedIsNotSilent();
     TestP276LeaseIaidDistinguishesRows();
     TestA8TokenEdit();

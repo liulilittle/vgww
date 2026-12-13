@@ -1794,12 +1794,11 @@ void SettingsPage::RefreshDirty() {
                 // in Save() is now confirmed - drop it.
                 //
                 // Gated on `result.save_config`: that flag is set by the
-                // executor for a NATIVE settings save (Save() is the only place
-                // that submits one with native_feedback=true, and
-                // `save_guard_armed_` keeps at most one such save in flight), so
-                // an unrelated success or a Web/first-run SaveConfigCmd (whose
-                // native_feedback is false, and which never armed the flag)
-                // leaves it untouched.
+                // executor for a save submitted with native_feedback=true.
+                // Save() is not the only such submitter - the first-run wizard
+                // posts one too (P319) - but `save_guard_armed_` keeps at most
+                // one Save() in flight and only Save() arms `save_pending_`,
+                // so a Web/first-run save leaves this untouched.
                 if (save_pending_ && result.save_config) {
                     save_pending_ = false;
                 }

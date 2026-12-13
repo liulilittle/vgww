@@ -185,6 +185,12 @@ namespace vgww {
             /// so the counters no longer exist). True when either is the
             /// case; the leases page raises the same warning.
             bool lease_persist_failed = false;
+            /// P322: the same final-stop verdict per family. The leases page
+            /// shows one family per tab; reading the combined flag on both made
+            /// a DHCPv6 dump failure warn on the v4 tab as well. `lease_persist_failed`
+            /// stays the OR of the two for callers that want "something was lost".
+            bool lease4_persist_failed = false;
+            bool lease6_persist_failed = false;
             /// batch104: v6 pool exhaustion counter (the v4 sibling above is
             /// `dhcp_pool_exhausted`); the leases page picks by active tab.
             uint64_t dhcp6_pool_exhausted = 0;
