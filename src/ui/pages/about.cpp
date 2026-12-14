@@ -69,6 +69,12 @@ namespace vgww {
                 /// OS setter refused the change.
                 void OnCommandFailed() override;
 
+            public:
+                /// P347: the tray menu toggled autostart. The page caches the
+                /// value it read in Build(), and Update() deliberately leaves it
+                /// alone, so an external writer must push the new state in.
+                void OnAutostartChangedElsewhere(bool enabled) override;
+
                 PageContext* ctx_ = nullptr;
                 InfoRow version_;
                 InfoRow memory_;
@@ -320,11 +326,6 @@ namespace vgww {
                 }
             }
 
-            // Batch19 R2: the Web UI row is a pure projection of the snapshot's
-            // web_enabled/web_bind/web_port; the auth token is never part of the
-            // snapshot and is never displayed. web.port is validated to
-            // [1024, 65535] on load, so port==0 only happens when the server is
-            // off - both gate the row to the disabled state.
             void AboutPage::OnCommandFailed() {
                 // batch164 P1-2: roll back the autostart checkbox so it matches
                 // the real autostart state when the OS setter refused the
@@ -334,6 +335,22 @@ namespace vgww {
                     autostart_->SetChecked(real);
                     autostart_awaiting_ = false;
                 }
+            }
+
+            void AboutPage::OnAutostartChangedElsewhere(bool enabled) {
+                // P347: the tray menu writes the same HKCU value this checkbox
+                // edits, without going through the page. Build() read it once
+                // and Update() deliberately does not re-read it (that would
+                // fight the user's own in-flight toggle), so a tray change left
+                // the checkbox showing the opposite of the registry.
+                if (autostart_ == nullptr) {
+                    return;
+                }
+                autostart_->SetChecked(enabled);
+                // Any pending page-initiated toggle is now obsolete: the
+                // registry moved under it, and OnCommandFailed's rollback would
+                // restore a value that is already stale.
+                autostart_awaiting_ = false;
             }
 
             void AboutPage::RefreshWebRow(const ConfigView& config, I18n& i18n) {

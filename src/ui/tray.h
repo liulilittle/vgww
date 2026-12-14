@@ -47,6 +47,12 @@ namespace vgww {
                 /// uses (Command{StartServiceCmd/StopServiceCmd}), never a
                 /// second execution path.
                 std::function<void(bool /*start*/)> on_toggle_service;
+                /// P347: the tray menu toggles autostart by writing HKCU
+                /// directly, behind the About page's back. The page caches the
+                /// value it read at Build(), so without this notification it
+                /// keeps showing the opposite of what the registry now says -
+                /// two writers of one setting, one of them invisible.
+                std::function<void(bool /*enabled*/)> on_autostart_changed;
                 std::function<void()> on_exit;
             };
 
@@ -62,6 +68,11 @@ namespace vgww {
             int ServiceMenuCommand() noexcept;
             /// batch29: menu id of the "Open dashboard" item (test seam).
             int OpenDashboardMenuCommand() noexcept;
+            /// P347: menu id of the "Start with Windows" item. The tray is a
+            /// SECOND writer of the same HKCU Run value the About page edits;
+            /// a test seam lets that write run through the real dispatch path
+            /// (the popup itself is modal and cannot run headless).
+            int AutostartMenuCommand() noexcept;
             /// batch28: runs the menu command `command` exactly like the popup
             /// did (the popup itself is modal and cannot run headless).
             void DispatchMenuCommand(UINT command) noexcept;
@@ -112,6 +123,12 @@ namespace vgww {
             /// batch164 P1-2 test seam: force SetAutostart to return ok/fail
             /// regardless of the registry (nullptr restores the real setter).
             void SetAutostartHookForTest(std::function<bool(bool, std::string&)> hook) noexcept;
+            /// P347 test seam: replace the registry READ with a caller-supplied
+            /// answer (nullptr restores the real HKCU query). Needed because the
+            /// tray toggles autostart without going through the About page, and
+            /// a test that exercises that path must not write the developer's
+            /// own Run key.
+            void SetAutostartQueryForTest(std::function<bool()> query) noexcept;
 
             /// Programmatic icon: rounded dark square + cyan "V"; falls back
             /// to IDI_APPLICATION when GDI creation fails. Parameter names

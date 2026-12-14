@@ -53,6 +53,10 @@ namespace vgww {
                 /// batch164 P1-2 test seam: injectable autostart setter (nullptr
                 /// restores the real registry writer).
                 std::function<bool(bool, std::string&)> g_autostart_hook;
+                /// P347 test seam: replaces the HKCU read (nullptr restores
+                /// the real query), so the tray-driven autostart path can be
+                /// exercised without touching the developer's Run key.
+                std::function<bool()> g_autostart_query;
                 // U4: written by the command worker (SetAutostart/UpdateMenu
                 // via TrayAutostartHook) and read by the UI thread (ShowMenu);
                 // a plain bool would be a data race. Atomic keeps the
@@ -330,6 +334,10 @@ namespace vgww {
                 return static_cast<int>(kMenuDashboard);
             }
 
+            int AutostartMenuCommand() noexcept {
+                return static_cast<int>(kMenuAutostart);
+            }
+
             void DispatchMenuCommand(UINT command) noexcept {
                 switch (command) {
                     case kMenuShow:
@@ -366,6 +374,13 @@ namespace vgww {
                         const bool enabled = !IsAutostartEnabled();
                         if (SetAutostart(enabled, error)) {
                             UpdateMenu(enabled);
+                            // P347: the About page caches this value from
+                            // Build(), so a tray toggle left it showing the
+                            // opposite of the registry. Notify it here - the
+                            // tray is the only writer that bypasses the page.
+                            if (g_callbacks.on_autostart_changed) {
+                                g_callbacks.on_autostart_changed(enabled);
+                            }
                         } else {
                             std::fprintf(stderr,
                                          "[tray] SetAutostart failed: %s\n",
@@ -509,10 +524,17 @@ namespace vgww {
             }
 
             bool IsAutostartEnabled() {
+                if (g_autostart_query) {
+                    return g_autostart_query();
+                }
                 const LSTATUS status = ::RegGetValueW(
                     HKEY_CURRENT_USER, kRunKey, kRunValue, RRF_RT_REG_SZ,
                     nullptr, nullptr, nullptr);
                 return ERROR_SUCCESS == status;
+            }
+
+            void SetAutostartQueryForTest(std::function<bool()> query) noexcept {
+                g_autostart_query = std::move(query);
             }
 
             void MakeAppIcon(HICON* small_icon, HICON* big_icon) {

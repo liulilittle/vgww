@@ -4298,6 +4298,131 @@ static void TestW11CommandFailureBroadcastsToEveryBuiltPage() {
     controller.Stop();
 }
 
+/// P347: the tray menu toggles "start with Windows" by writing HKCU directly.
+/// The About page read that value ONCE in Build() and Update() deliberately
+/// leaves the checkbox alone (an in-flight page-initiated toggle must not be
+/// stomped by the next snapshot). So a tray toggle left the checkbox showing
+/// the opposite of the registry - two writers of one setting, and the second
+/// one invisible to the page.
+///
+/// This drives the real path end to end: the tray's own menu-command dispatch
+/// (the popup is modal and cannot run headless), through VgwwWindow's callback,
+/// into the shell's broadcast, into the About page. Nothing here calls the page
+/// directly - that would only prove the page can be told, not that anybody
+/// tells it.
+static void TestP347TrayAutostartReachesTheAboutPage() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+
+    // Both the write and the read are injected: this test must not touch the
+    // developer's own HKCU Run key, and it needs a deterministic starting state.
+    bool registry = false;
+    tray::SetAutostartHookForTest(
+        [&registry](bool enabled, std::string& err) -> bool {
+            registry = enabled;
+            err.clear();
+            return true;
+        });
+    tray::SetAutostartQueryForTest([&registry] { return registry; });
+
+    // P347: counts the autostart commands this test drives.
+    class P347Executor final : public vgww::ui::CommandExecutor {
+    public:
+        vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
+            if (const auto* a = std::get_if<vgww::ui::SetAutostartCmd>(&cmd)) {
+                autostarts.fetch_add(1, std::memory_order_release);
+                std::string err;
+                const bool ok = tray::SetAutostart(a->enabled, err);
+                return vgww::ui::CommandResult{ok, L"", false};
+            }
+            return vgww::ui::CommandResult{true, L"ok", false};
+        }
+        std::atomic<int> autostarts{0};
+    };
+    P347Executor executor;
+    ShellFakeSource source;
+    UiController controller(source, executor);
+    std::string error;
+    CHECK(controller.Start(error));
+
+    UiSnapshot snap = MakeRulesSnapshot(1);
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    // Build the About page so its checkbox exists, then leave it: the tray must
+    // reach the page even when it is not the one on screen.
+    app.router().Navigate("about");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    auto* autostart =
+        dynamic_cast<Checkbox*>(FindById(app.root(), "about.autostart"));
+    CHECK(autostart != nullptr);
+    if (autostart == nullptr) {
+        tray::SetAutostartHookForTest(nullptr);
+        tray::SetAutostartQueryForTest(nullptr);
+        controller.Stop();
+        return;
+    }
+    // Precondition: the page shows the registry's initial value.
+    CHECK(autostart->checked == false);
+    app.router().Navigate("dashboard");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    // The tray toggles it. This is the PRODUCTION dispatch entry the popup uses.
+    // The callback VgwwWindow installs is what turns that into the shell
+    // broadcast; installing the identical lambda here means the assertion below
+    // covers the whole chain, not just the shell half. (The window itself needs
+    // a real taskbar, so its own Create cannot run headless.)
+    tray::SetCallbacks(vgww::ui::tray::Callbacks{
+        nullptr, nullptr, nullptr, nullptr,
+        [&app](bool enabled) { app.AutostartChangedFromTrayForTest(enabled); },
+        nullptr});
+    tray::UpdateMenu(registry);
+    tray::DispatchMenuCommand(
+        static_cast<UINT>(tray::AutostartMenuCommand()));
+    CHECK(registry == true);
+
+    // Turn it off again through the same path: both directions must cross.
+    CHECK(autostart->checked == true);
+    tray::DispatchMenuCommand(
+        static_cast<UINT>(tray::AutostartMenuCommand()));
+    CHECK(registry == false);
+    CHECK(autostart->checked == false);
+
+    // ---- The page-initiated path also works (positive control). ----
+    // Everything above drove the tray. This drives the page's own checkbox so
+    // the test would notice if the two writers ever diverged: the resulting
+    // registry state must be the one the operator asked for.
+    registry = false;
+    tray::UpdateMenu(registry);
+    autostart->checked = true;
+    autostart->on_changed(true);
+    // The registry write happens on the command worker; wait for both the
+    // write and the result to land before reading.
+    {
+        const auto deadline =
+            std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        while (std::chrono::steady_clock::now() < deadline) {
+            app.DrainCommandResultsForTest();
+            if (executor.autostarts.load(std::memory_order_acquire) >= 1 &&
+                registry == true) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }
+    CHECK(registry == true);
+    CHECK(autostart->checked == true);
+
+    tray::SetAutostartHookForTest(nullptr);
+    tray::SetAutostartQueryForTest(nullptr);
+    tray::UpdateMenu(false);
+    controller.Stop();
+}
+
 static void TestPortmapPage() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -41435,6 +41560,7 @@ int main() {
     TestSettingsPage(); TestSettingsDhcpv6LeaseSeconds();
     TestB282FirewallRowMenuCopiesItsOwnRow();
     TestB281DashboardBusyClearsOnCommandFailure();
+    TestP347TrayAutostartReachesTheAboutPage();
     TestB280LeaseExpiryRefreshesEverySecond();
     TestB279CollectEverRunningTransition();
     TestB278ConfigSnapshotFieldMap();

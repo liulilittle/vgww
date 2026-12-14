@@ -150,6 +150,12 @@ namespace vgww {
             /// installs (window visibility is the window's job; this is the
             /// page switch), so a headless test can assert the page changed.
             void OpenDashboardFromTrayForTest() { OpenDashboardFromTray(); }
+            /// P347: runs the exact broadcast the window's tray callback
+            /// installs, so a headless test can assert the About page follows a
+            /// tray-driven autostart change (the popup needs a real taskbar).
+            void AutostartChangedFromTrayForTest(bool enabled) {
+                AutostartChangedFromTray(enabled);
+            }
             /// Current page id (headless seam for the tray test).
             std::string CurrentPageForTest() const {
                 return router_ != nullptr && router_->current() != nullptr
@@ -211,6 +217,8 @@ namespace vgww {
             void ToggleServiceFromTray(bool start);
             /// batch29: tray "Open dashboard" page switch.
             void OpenDashboardFromTray();
+            /// P347: the tray toggled autostart behind the About page's back.
+            void AutostartChangedFromTray(bool enabled);
 
             /// State shared with the elevated-repair worker thread (the
             /// worker holds its own shared_ptr, so a closing app cannot be

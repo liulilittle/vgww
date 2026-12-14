@@ -701,6 +701,13 @@ namespace vgww {
                         on_toggle_service(start);
                     }
                 },
+                [this](bool enabled) {
+                    // P347: the about page cached this from Build(); a tray
+                    // toggle is a second writer of the same setting.
+                    if (on_autostart_changed) {
+                        on_autostart_changed(enabled);
+                    }
+                },
                 [this] { RequestExit(); }});
             tray_active_ = tray::Add(
                 hwnd_, big_icon_ ? big_icon_ : small_icon_,

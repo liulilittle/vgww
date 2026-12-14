@@ -712,6 +712,10 @@ namespace vgww {
             /// batch29: tray "Open dashboard" (the window shows itself first,
             /// then calls this so the app can switch pages).
             std::function<void()> on_open_dashboard;
+            /// P347: the tray menu toggled autostart itself (it writes HKCU
+            /// directly). The About page caches the value from Build(), so it
+            /// must be told; `bool` is the new registry state.
+            std::function<void(bool)> on_autostart_changed;
             /// Optional observation hook: called after each animation frame is
             /// advanced (default empty).
             std::function<void()> on_animation_frame;

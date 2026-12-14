@@ -106,6 +106,16 @@ namespace vgww {
             virtual void OnCommandSucceeded(const CommandResult& result) {
                 (void)result;
             }
+            /// P347: the tray menu writes the HKCU Run value directly, behind
+            /// every page's back. A page that shows that setting (About's
+            /// "start with Windows") cached it when it built, so the shell
+            /// pushes the registry's new value in here. Broadcast to every
+            /// built page, exactly like OnCommandFailed - the page that armed
+            /// the display need not be the one on screen.
+            /// Default: nothing.
+            virtual void OnAutostartChangedElsewhere(bool enabled) {
+                (void)enabled;
+            }
         };
 
         /// The app installs its router as the navigation target;

@@ -779,6 +779,19 @@ namespace vgww {
             NavigateTo("dashboard");
         }
 
+        void UiApp::AutostartChangedFromTray(bool enabled) {
+            // P347: broadcast, not `current()` - the About page is where this
+            // value is displayed, and the tray menu can be used while another
+            // page is showing (or while the window is hidden to the tray).
+            // Unarmed pages no-op, the same contract OnCommandFailed uses.
+            if (router_ == nullptr) {
+                return;
+            }
+            router_->ForEachBuiltPage([enabled](Page& page) {
+                page.OnAutostartChangedElsewhere(enabled);
+            });
+        }
+
         void UiApp::NavigateInitialPage() {
             if (router_ == nullptr || router_->current() != nullptr) {
                 return;
@@ -1251,6 +1264,11 @@ namespace vgww {
             // batch29: tray "Open dashboard" - the window already showed
             // itself; switch to the dashboard page through the normal route.
             window_.on_open_dashboard = [this] { OpenDashboardFromTray(); };
+            // P347: the tray menu writes HKCU autostart itself; the About page
+            // caches the value, so the shell must push the new state in.
+            window_.on_autostart_changed = [this](bool enabled) {
+                AutostartChangedFromTray(enabled);
+            };
             // batch25b: an unusable adapter on a fresh launch opens the
             // first-run wizard (once per launch; a valid config never does).
             MaybeShowFirstRunWizard(first);
