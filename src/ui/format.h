@@ -35,11 +35,6 @@ namespace vgww {
         /// width never wobbles.
         std::wstring FormatUptime(uint64_t seconds);
 
-        /// Coarse lease expiry as "Nh Nm" ("1h 0m"); UINT32_MAX - the static
-        /// lease marker - renders as "static". UNUSED by the UI
-        /// (FormatTimeLeft renders lease expiry); kept only for the historical
-        /// format test, never call it for user-visible text.
-        std::wstring FormatExpiry(uint32_t seconds);
 
         /// batch51 (user): remaining lease time in the same fixed HH:MM:SS as
         /// uptime/last-seen. UINT32_MAX (static) is never passed here.

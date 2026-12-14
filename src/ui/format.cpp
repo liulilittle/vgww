@@ -101,13 +101,6 @@ namespace vgww {
             return FixedTimeText(seconds);
         }
 
-        std::wstring FormatExpiry(uint32_t seconds) {
-            if (seconds == 0xFFFFFFFFu) {
-                return L"static";  // UINT32_MAX marks a static lease
-            }
-            return std::to_wstring(seconds / 3600) + L"h " +
-                   std::to_wstring((seconds % 3600) / 60) + L"m";
-        }
 
         std::wstring FormatTimeLeft(uint32_t seconds) {
             // batch37l (user): the same fixed compact form as uptime/last-seen.

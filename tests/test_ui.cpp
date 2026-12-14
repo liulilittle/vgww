@@ -156,8 +156,6 @@ static void TestFormat() {
     CHECK(FormatBps(2048) == L"2.0 KiB/s");
     // batch30: FormatDuration is gone - human time lives in FormatAgo /
     // FormatUptime (TestB30TimeFormatting).
-    CHECK(FormatExpiry(3600) == L"1h 0m");
-    CHECK(FormatExpiry(0xFFFFFFFFu) == L"static");   // UINT32_MAX = static lease marker
 
     // Supplements (brief section 2): grouping/unit boundaries and the full
     // unit ladder.
@@ -171,8 +169,6 @@ static void TestFormat() {
     CHECK(FormatBytes(1024ull * 1024 * 1024 * 1024) == L"1.0 TiB");
     CHECK(FormatBytes(3ull * 1024 * 1024 * 1024 * 1024 / 2) == L"1.5 TiB");
     CHECK(FormatBps(1023) == L"1023 B/s");
-    CHECK(FormatExpiry(0) == L"0h 0m");
-    CHECK(FormatExpiry(86399) == L"23h 59m");
 }
 
 /// batch272: FormatBytes' two non-obvious rules, each of which the unit
