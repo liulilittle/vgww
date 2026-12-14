@@ -17875,6 +17875,112 @@ static void TestP358ConsoleWheelScalesWithDelta() {
     console_log::ClearForTest();
     I18n::Instance().SetLang(Lang::ZhCN);
 }
+
+// P359: the console viewport re-anchors a detached scroll position by SOURCE
+// LINE TEXT, because console_log exposes no line identity. Real logs are full
+// of repeated lines - a retry loop, a heartbeat, a per-second "still waiting"
+// notice - so the first line with the anchor's text is usually a DIFFERENT
+// occurrence, often thousands of lines above the one the user was reading.
+// SetLines then snaps the viewport to that earlier copy: the text under the
+// reader jumps on every appended line, which is the one thing a detached
+// scroll position must never do.
+//
+// The fixture makes the two occurrences unambiguous: 60 identical lines, then
+// distinct sentinels. The viewport is parked inside the SECOND run of
+// duplicates and one appended line must leave it there.
+static void TestP359ConsoleAnchorUsesOccurrenceNotFirstTextMatch() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+    console_log::ClearForTest();
+    {
+        std::string head;
+        for (int i = 0; i < 60; ++i) {
+            head += "tick\n";  // the FIRST run of duplicates
+        }
+        console_log::AppendForTest(head);
+        std::string mid;
+        for (int i = 0; i < 30; ++i) {
+            mid += "unique " + std::to_string(i) + "\n";
+        }
+        console_log::AppendForTest(mid);
+        std::string second;
+        for (int i = 0; i < 60; ++i) {
+            second += "tick\n";  // the SECOND run
+        }
+        console_log::AppendForTest(second);
+    }
+
+    ShellFakeSource source;
+    ShellFakeExecutor executor;
+    UiController controller(source, executor);
+    UiSnapshot first;
+    first.seq = 1;
+    UiApp app;
+    app.Compose(controller, first);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("console");
+    app.Update(first);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    Element* view = FindById(app.root(), "console.view");
+    CHECK(view != nullptr);
+    if (view != nullptr) {
+        struct DS : DebugStateSink {
+            std::map<std::string, std::string> s;
+            void WriteString(const char* k, const std::string& v) override {
+                s[k] = v;
+            }
+            void WriteBool(const char* k, bool v) override {
+                s[k] = v ? "1" : "0";
+            }
+            void WriteInt(const char* k, long long v) override {
+                s[k] = std::to_string(v);
+            }
+            void WriteDouble(const char* k, double v) override {
+                s[k] = std::to_string(v);
+            }
+            void WriteDoubleArray(const char*, const std::vector<double>&)
+                override {}
+        };
+        const auto offset_of = [&view] {
+            DS ds;
+            view->debug_state(ds);
+            return std::stod(ds.s["offset"]);
+        };
+
+        // Detach from the tail, then park inside the SECOND duplicate run.
+        // Home puts us at line 0; the second run starts at row 90 of 150, so
+        // scroll far enough that the first visible row is a "tick" from it.
+        view->OnWheel(120);
+        CHECK(offset_of() > 0.0);
+        // Scroll to the very top, then walk down a whole viewport at a time
+        // until the first visible line is one of the later "tick" lines.
+        view->OnKeyDown(0x24);  // Home
+        CHECK(offset_of() < 0.01);
+        const float line_h = 16.0f;
+        // row 90 = first row of the second "tick" run.
+        for (int i = 0; i < 90; ++i) {
+            view->OnKeyDown(0x28);  // Down: one row
+        }
+        const double parked = offset_of();
+        std::printf("P359 parked=%.1f expect=%.1f\n", parked,
+                    static_cast<double>(90) * line_h);
+        CHECK(parked > 0.0);
+
+        // Append ONE line. The anchor must stay on THIS occurrence: the view
+        // re-anchors by text, and the first "tick" is 90 rows ABOVE it.
+        console_log::AppendForTest("tail sentinel\n");
+        app.Update(first);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        const double after = offset_of();
+        std::printf("P359 after=%.1f parked=%.1f\n", after, parked);
+        // A first-text-match anchor snaps to row 0 (offset 0); an occurrence
+        // anchor keeps the same viewport, so the delta must stay tiny.
+        CHECK(std::fabs(after - parked) < line_h * 0.5);
+    }
+    console_log::ClearForTest();
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
 static void TestB72TableHoverFollowsOffsetClamp() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -41895,6 +42001,7 @@ int main() {
     TestB64TableContentRefreshUnderHoverCoversBody();
     TestB73ConsolePaintDoesNotScroll();
     TestP358ConsoleWheelScalesWithDelta();
+    TestP359ConsoleAnchorUsesOccurrenceNotFirstTextMatch();
     TestB72TableHoverFollowsOffsetClamp();
     TestB71SelectMousePickRevealsSelection();
     TestB68SelectPopupWheelScrollSurvivesPaint();

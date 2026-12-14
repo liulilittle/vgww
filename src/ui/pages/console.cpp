@@ -56,7 +56,17 @@ namespace vgww {
                     // SAME source line TEXT it showed before, so expiration no
                     // longer pulls the reading position forward (an index
                     // anchor would drift by exactly the expired count).
+                    //
+                    // P359: TEXT alone is not an identity. Real logs repeat
+                    // lines (a retry loop, a heartbeat, a per-second notice),
+                    // and matching the first copy drags the viewport to an
+                    // occurrence thousands of rows above the one being read -
+                    // the text under the reader jumps on every append. The
+                    // anchor therefore carries the OCCURRENCE INDEX of that
+                    // text within the OLD ring, so the search below finds the
+                    // same duplicate, not the first one.
                     std::wstring anchor;
+                    std::size_t anchor_nth = 0;
                     float intra = 0.0f;
                     if (!follow_ && !rows_.empty()) {
                         const float first_f = std::floor(offset_ / kLineH);
@@ -65,7 +75,9 @@ namespace vgww {
                                            : 0;
                         if (first < rows_.size() &&
                             rows_[first].line < lines_.size()) {
-                            anchor = lines_[rows_[first].line];
+                            const std::size_t src = rows_[first].line;
+                            anchor = lines_[src];
+                            anchor_nth = OccurrenceIndex(lines_, src);
                             intra = offset_ - first_f * kLineH;
                         }
                     }
@@ -80,12 +92,15 @@ namespace vgww {
                     if (follow_) {
                         offset_ = MaxOffset(bounds_.h);
                     } else if (!anchor.empty()) {
-                        for (std::size_t i = 0; i < rows_.size(); ++i) {
-                            if (rows_[i].line < lines_.size() &&
-                                lines_[rows_[i].line] == anchor) {
-                                offset_ =
-                                    static_cast<float>(i) * kLineH + intra;
-                                break;
+                        const std::size_t src = FindOccurrence(lines_, anchor,
+                                                               anchor_nth);
+                        if (src < lines_.size()) {
+                            for (std::size_t i = 0; i < rows_.size(); ++i) {
+                                if (rows_[i].line == src) {
+                                    offset_ =
+                                        static_cast<float>(i) * kLineH + intra;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -492,6 +507,41 @@ namespace vgww {
 
                 static constexpr float kUnbounded = 1.0e9f;
 
+                /// P359: how many lines BEFORE `index` carry the same text, so
+                /// a re-anchor can tell the 3rd "tick" from the 1st. O(n) over
+                /// the ring but only on the append path while DETACHED, and it
+                /// touches no string beyond the anchor's own comparison.
+                static std::size_t OccurrenceIndex(
+                    const std::vector<std::wstring>& lines,
+                    std::size_t index) noexcept {
+                    std::size_t nth = 0;
+                    for (std::size_t i = 0; i < index && i < lines.size(); ++i) {
+                        if (lines[i] == lines[index]) {
+                            ++nth;
+                        }
+                    }
+                    return nth;
+                }
+
+                /// The SOURCE LINE index of the `nth` occurrence of `text`, or
+                /// `lines.size()` when fewer than `nth + 1` survive (the lines
+                /// the reader was looking at expired out of the ring). The
+                /// caller then leaves the offset alone and Clamp() decides.
+                static std::size_t FindOccurrence(
+                    const std::vector<std::wstring>& lines,
+                    const std::wstring& text, std::size_t nth) noexcept {
+                    for (std::size_t i = 0; i < lines.size(); ++i) {
+                        if (lines[i] != text) {
+                            continue;
+                        }
+                        if (0 == nth) {
+                            return i;
+                        }
+                        --nth;
+                    }
+                    return lines.size();
+                }
+
                 /// The text of painted row `r`, viewed in place inside lines_.
                 /// batch54: no copy (see Row).
                 std::wstring_view RowText(std::size_t r) const noexcept {
@@ -542,10 +592,12 @@ namespace vgww {
                         return;
                     }
                     sel_anchor_line_ = lines_[a.line];
+                    sel_anchor_nth_ = OccurrenceIndex(lines_, a.line);
                     sel_anchor_off_ =
                         a.off + static_cast<std::size_t>(
                                     std::max(sel_anchor_col_, 0));
                     sel_caret_line_ = lines_[c.line];
+                    sel_caret_nth_ = OccurrenceIndex(lines_, c.line);
                     sel_caret_off_ =
                         c.off + static_cast<std::size_t>(
                                     std::max(sel_caret_col_, 0));
@@ -553,22 +605,28 @@ namespace vgww {
                 }
 
                 /// batch70: re-derive (row, col) from the remembered identity
-                /// after `lines_`/`rows_` were rebuilt. Rows are searched by
-                /// line text (the ring has no stable ids); an endpoint whose
-                /// line expired is clamped to the nearest surviving row so the
-                /// highlight stays visible instead of pointing at nothing.
+                /// after `lines_`/`rows_` were rebuilt. The ring has no stable
+                /// ids, so an endpoint is identified by (line text, occurrence
+                /// index) - see P359; an endpoint whose line expired is dropped
+                /// so the highlight never points at unrelated content.
                 void RestoreSelectionIdentity() {
                     if (!sel_identity_valid_ || rows_.empty()) {
                         return;
                     }
+                    // P359: search by (text, occurrence) - NOT by text alone.
+                    // The ring holds repeated lines, and the first copy of the
+                    // selected text is usually a different one; matching it
+                    // moved the highlight (and Ctrl+C) to unrelated content.
                     const auto locate = [this](const std::wstring& text,
+                                               std::size_t nth,
                                                std::size_t off) -> std::pair<int, int> {
+                        const std::size_t src = FindOccurrence(lines_, text, nth);
+                        if (src >= lines_.size()) {
+                            return {-1, 0};
+                        }
                         for (std::size_t i = 0; i < rows_.size(); ++i) {
                             const Row& row = rows_[i];
-                            if (row.line >= lines_.size()) {
-                                continue;
-                            }
-                            if (lines_[row.line] != text) {
+                            if (row.line != src) {
                                 continue;
                             }
                             if (off >= row.off && off <= row.off + row.len) {
@@ -581,9 +639,9 @@ namespace vgww {
                         return {-1, 0};
                     };
                     const std::pair<int, int> a =
-                        locate(sel_anchor_line_, sel_anchor_off_);
+                        locate(sel_anchor_line_, sel_anchor_nth_, sel_anchor_off_);
                     const std::pair<int, int> c =
-                        locate(sel_caret_line_, sel_caret_off_);
+                        locate(sel_caret_line_, sel_caret_nth_, sel_caret_off_);
                     if (a.first < 0 || c.first < 0) {
                         // Line gone: drop the selection rather than highlight
                         // an unrelated row.
@@ -762,8 +820,12 @@ namespace vgww {
                 // different line and Ctrl+C copied text the user never picked.
                 bool sel_identity_valid_ = false;
                 std::wstring sel_anchor_line_;
+                /// P359: which occurrence of that text this endpoint was on, so
+                /// repeated log lines do not collapse onto the first copy.
+                std::size_t sel_anchor_nth_ = 0;
                 std::size_t sel_anchor_off_ = 0;
                 std::wstring sel_caret_line_;
+                std::size_t sel_caret_nth_ = 0;
                 std::size_t sel_caret_off_ = 0;
 
                 /// batch59: one-row prefix-width memo behind ColAtX. Keyed by
