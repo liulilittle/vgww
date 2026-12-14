@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (177 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '177/177 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (178 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '178/178 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (177 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '177/177 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (178 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '178/178 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -8268,6 +8268,89 @@ cases.push(['the leases page carries the neutral runtime-binding note the native
   await sandbox.loadLeases();
 }]);
 
+cases.push(['the leases hint names a stopped DHCP service', async () => {
+  // P344 (the Web sibling of P343): this page renders BOTH lease tables, and
+  // an empty grid plus the calm "runtime bindings last for this session" note
+  // reads as "no clients right now" when the truth is "nothing is serving".
+  // The native leases page got a dedicated line in P343; this one did not, even
+  // though /api/status has published dhcp_active / dhcp6_active since P265 and
+  // the dashboard tiles above already use them.
+  const stopped = vm.runInContext('t("le.notrunning")', context);
+  const runtimeNote = vm.runInContext('t("le.runtime")', context);
+  ok(stopped && stopped !== 'le.notrunning',
+     'the not-running key must resolve to text, got: ' + JSON.stringify(stopped));
+
+  const clean4 = () => ({
+    leases: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, rate_limit_resets: 0, stop_persist_failed: false,
+  });
+  const clean6 = () => ({
+    leases6_count: 0, persistence_paused: false, persist_failures: 0,
+    pool_exhausted: 0, leases_dropped: 0, leases_corrupt: false,
+    parse_rejected: 0, bindings6_count: 0, rate_limit_resets: 0,
+    rate_limited_frames: 0,
+  });
+  const render = async (mut) => {
+    statusPayload.dhcp = clean4();
+    statusPayload.dhcp6 = clean6();
+    statusPayload.stop_persist_failed = false;
+    statusPayload.stop_persist_failed4 = false;
+    statusPayload.stop_persist_failed6 = false;
+    mut();
+    leaseList = [];
+    lease6List = [];
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.loadLeases();
+    return nodeFor('#le-hint').textContent;
+  };
+
+  // Both families explicitly stopped: the hint must say so.
+  let text = await render(() => {
+    statusPayload.dhcp_active = false;
+    statusPayload.dhcp6_active = false;
+  });
+  eq(text, stopped, 'a fully stopped service must be named');
+  ok(text.indexOf(runtimeNote) < 0,
+     'a stopped service must NOT show the runtime-binding note, got: ' +
+       JSON.stringify(text));
+
+  // Either family serving means some table is real: the note applies again.
+  text = await render(() => {
+    statusPayload.dhcp_active = true;
+    statusPayload.dhcp6_active = false;
+  });
+  eq(text, runtimeNote, 'one serving family must restore the runtime note');
+
+  text = await render(() => {
+    statusPayload.dhcp_active = false;
+    statusPayload.dhcp6_active = true;
+  });
+  eq(text, runtimeNote, 'the v6 family alone must also restore the note');
+
+  // An OLD server omits both keys: "unknown" must not be reported as "stopped".
+  text = await render(() => {
+    delete statusPayload.dhcp_active;
+    delete statusPayload.dhcp6_active;
+  });
+  eq(text, runtimeNote, 'a payload without the flags must keep the older wording');
+
+  // A real fault still outranks it.
+  text = await render(() => {
+    statusPayload.dhcp_active = false;
+    statusPayload.dhcp6_active = false;
+    statusPayload.dhcp.pool_exhausted = 3;
+  });
+  ok(text !== stopped && text.indexOf(vm.runInContext('t("le.pool_exhausted")', context)) >= 0,
+     'pool exhaustion must outrank the not-running line, got: ' + JSON.stringify(text));
+
+  delete statusPayload.dhcp_active;
+  delete statusPayload.dhcp6_active;
+  statusPayload.dhcp = null;
+  statusPayload.dhcp6 = null;
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
 cases.push(['a v6-only pool exhaustion is never reported as a v4 one', async () => {
   // P337: P324/P335 established that this page shows BOTH lease tables, so a
   // single hint line must say WHICH family it is about - the persist warning
@@ -9581,7 +9664,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 177;
+const MIN_CASES = 178;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
