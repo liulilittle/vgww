@@ -83,6 +83,68 @@ if (webBounds.size === 0) {
   fail('found no numeric SET_FIELDS entries with min/max in index.html - the field table changed');
 }
 
+// ---- the placeholder hint is a THIRD copy of the same range ----
+// A number field carries e.g. ph: "set.ph.pmmax", and the English block defines
+// that key as "1-1048576". The operator reads THAT sentence to learn what the
+// field accepts, so a hint that disagrees with the field's own min/max tells
+// them the wrong rule - and unlike the ValidateConfig drift, this one shows up
+// before they type anything.
+//
+// Two shapes are checked:
+//   "a-b"   -> must equal the field's [min, max] exactly
+//   "a"     -> a single suggested value; only required to be inside the range
+// A hint with no digits (a sample address) is not a range statement.
+const hintRanges = new Map();
+for (const m of web.matchAll(/"(set\.ph\.[a-z0-9]+)"\s*:\s*"([^"]*)"/g)) {
+  if (!hintRanges.has(m[1])) {
+    hintRanges.set(m[1], m[2]);
+  }
+}
+const webByPh = new Map();
+for (const m of web.matchAll(
+  /\{\s*path:\s*"([^"]+)"[^}]*?kind:\s*"number"[^}]*?min:\s*(-?\d+)[^}]*?max:\s*(-?\d+)[^}]*?ph:\s*"(set\.ph\.[a-z0-9]+)"/g)) {
+  webByPh.set(m[4], { path: m[1], lo: Number(m[2]), hi: Number(m[3]) });
+}
+
+const hintProblems = [];
+let hintChecked = 0;
+for (const [phKey, field] of webByPh) {
+  const hint = hintRanges.get(phKey);
+  if (hint === undefined) {
+    continue;
+  }
+  const range = /^\s*(-?\d+)\s*-\s*(-?\d+)\s*$/.exec(hint);
+  const single = /^\s*(-?\d+)\s*$/.exec(hint);
+  if (range) {
+    hintChecked += 1;
+    const lo = Number(range[1]);
+    const hi = Number(range[2]);
+    // The established convention (check-api-contract.mjs): a hint never writes
+    // the "off" sentinel into its range - 0 is documented in set.desc.*. So a
+    // field accepting [0, N] legitimately advertises "1-N".
+    const loOk = lo === field.lo || (field.lo === 0 && lo === 1);
+    if (!loOk || hi !== field.hi) {
+      hintProblems.push(
+        `${phKey} ("${hint}") advertises [${lo}, ${hi}] but ${field.path} accepts [${field.lo}, ${field.hi}]`);
+    }
+  } else if (single) {
+    hintChecked += 1;
+    const v = Number(single[1]);
+    if (v < field.lo || v > field.hi) {
+      hintProblems.push(
+        `${phKey} suggests ${v}, outside ${field.path}'s [${field.lo}, ${field.hi}]`);
+    }
+  }
+}
+if (hintChecked === 0) {
+  fail('found no set.ph.* hint carrying a range - the placeholder keys changed');
+}
+if (hintProblems.length > 0) {
+  fail(
+    `${hintProblems.length} placeholder hint(s) disagree with their field's bounds:\n  ` +
+    hintProblems.join('\n  '));
+}
+
 // ---- compare the intersection ----
 // Some validations guard a SENTINEL value before applying the range:
 //   if (0 != config.vlan.id && (config.vlan.id < 1 || > 4094)) reject
@@ -137,5 +199,5 @@ const webOnly = [...webBounds.keys()].filter((p) => !native.has(p));
 const nativeOnly = [...native.keys()].filter((p) => !webBounds.has(p));
 console.log(
   `OK ${NAME} (${compared.length} shared path(s) agree on both ends; ` +
-  `${exempt.length} sentinel-guarded, ` +
+  `${exempt.length} sentinel-guarded, ${hintChecked} hint(s) match their field, ` +
   `${webOnly.length} form-only, ${nativeOnly.length} validation-only)`);

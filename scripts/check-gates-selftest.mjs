@@ -764,13 +764,34 @@ const CASES = [
         mutate(dir) {
           const p = 'www/index.html';
           const src = readIn(dir, p);
-          const from = 'max: 1048576, ph: "set.ph.pmmax" }';
+          // ipv6.ra_lifetime_s has NO ph key, so this mutation reaches only the
+          // bound comparison. Using a field WITH a hint would fail on the hint
+          // rule first and the selftest would report "failed but not for this
+          // rule" - which is what happened when this case used portmap.max_relays.
+          const from = 'min: 1, max: 65535 }';
           if (!src.includes(from)) {
-            throw new Error('config-bounds-parity: the portmap.max_relays field moved - update this case');
+            throw new Error('config-bounds-parity: the ipv6.ra_lifetime_s field moved - update this case');
           }
-          writeIn(dir, p, src.replace(from, 'max: 999999, ph: "set.ph.pmmax" }'));
+          writeIn(dir, p, src.replace(from, 'min: 1, max: 65534 }'));
         },
-        needle: /portmap.max_relays: max 999999 in the Web form vs 1048576/,
+        needle: /ipv6.ra_lifetime_s: max 65534 in the Web form vs 65535/,
+      },
+      {
+        // P370: the placeholder hint is a third copy of the range. Widening
+        // only the hint tells the operator a value is allowed when the field
+        // will refuse it before a request is sent.
+        script: 'check-config-bounds-parity.mjs',
+        name: 'config-bounds-parity (hint widened past the field)',
+        mutate(dir) {
+          const p = 'www/index.html';
+          const src = readIn(dir, p);
+          const from = '"set.ph.workers":"1-8"';
+          if (!src.includes(from)) {
+            throw new Error('config-bounds-parity: the set.ph.workers hint moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, '"set.ph.workers":"1-9"'));
+        },
+        needle: /set\.ph\.workers \("1-9"\) advertises \[1, 9\] but perf\.workers accepts \[1, 8\]/,
       },
       {
         // P356: the gate must fail when a localized value is written only in a
