@@ -59,6 +59,7 @@ jobs:
             "desc-copy-paste",
             "allow-header-completeness",
             "expect-continue",
+            "host-header-required",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

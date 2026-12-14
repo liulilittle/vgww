@@ -887,6 +887,25 @@ namespace vgww {
                 error = "body too large";
                 return false;
             }
+            // RFC 9112 3.2: a server MUST answer 400 to any HTTP/1.1 request
+            // that lacks a Host header field, and to any request carrying more
+            // than one Host field line or a Host with an invalid value. The
+            // "more than one" half is already covered above - the parser
+            // rejects ANY duplicate field name ("duplicate header field"), so
+            // the two-Host case never reaches this point with a good status.
+            // What was missing is the absent/empty case: a request no
+            // conformant client sends was served normally. Host is what a
+            // cache or proxy keys the target resource on; a server that never
+            // looks at it answers for names it does not own.
+            //
+            // HTTP/1.0 has no Host requirement, so the rule is scoped to 1.1.
+            if ("HTTP/1.1" == http_version) {
+                const auto host_it = out.headers.find("host");
+                if (out.headers.end() == host_it || host_it->second.empty()) {
+                    error = "missing host header";
+                    return false;
+                }
+            }
             // RFC 9110 10.1.1: an HTTP/1.1 request whose method, target URI and
             // complete header section carry a 100-continue expectation and a
             // body indication MUST get either an immediate final status code

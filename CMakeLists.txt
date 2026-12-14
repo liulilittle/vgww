@@ -627,6 +627,9 @@ if(VGWW_BUILD_TESTS)
 # waits for the body - a client that withholds its body until it sees 100
 # otherwise deadlocks against the body-read loop until the request deadline.
     add_test(NAME expect_continue COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-expect-continue.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P375: RFC 9112 3.2 requires a 400 for any HTTP/1.1 request with no Host (or an
+# empty one); HTTP/1.0 has no such requirement.
+    add_test(NAME host_header_required COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-host-header-required.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.

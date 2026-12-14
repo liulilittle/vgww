@@ -6467,6 +6467,52 @@ static void TestP374ExpectContinueGetsImmediateResponse() {
     srv.Stop();
 }
 
+// RFC 9112 3.2: a server MUST respond with 400 to any HTTP/1.1 request that
+// lacks a Host header field, and to any request that carries more than one
+// Host field line. The parser validated the request-line, the field syntax and
+// Content-Length but never looked for Host at all, so a request that no
+// conformant client would send was served normally. That matters beyond
+// pedantry: Host is what a cache or proxy keys the target resource on, and a
+// server that ignores it will happily answer for a name it does not own.
+static void TestP375HostHeaderIsRequired() {
+    using namespace vgww::web;
+    HttpServer srv;
+    srv.Route("GET", "/api/p375/ok", [](const Request&) {
+        return Response::Json("{\"ok\":true}");
+    });
+    std::string err;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, err));
+
+    struct Case {
+        const char* name;
+        const char* request;
+        int expect;
+    };
+    const Case cases[] = {
+        {"no Host at all",
+         "GET /api/p375/ok HTTP/1.1\r\nConnection: close\r\n\r\n", 400},
+        {"empty Host value",
+         "GET /api/p375/ok HTTP/1.1\r\nHost: \r\nConnection: close\r\n\r\n", 400},
+        {"two Host field lines",
+         "GET /api/p375/ok HTTP/1.1\r\nHost: a\r\nHost: b\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"a normal Host still works",
+         "GET /api/p375/ok HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+         "Connection: close\r\n\r\n", 200},
+        {"HTTP/1.0 needs no Host",
+         "GET /api/p375/ok HTTP/1.0\r\nConnection: close\r\n\r\n", 200},
+    };
+    for (const Case& c : cases) {
+        std::string text;
+        const int status = HttpRawFull(kPort, c.request, text);
+        std::printf("p375 host(%s): status=%d expected=%d\n", c.name, status,
+                    c.expect);
+        CHECK(c.expect == status);
+    }
+    srv.Stop();
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13000,6 +13046,7 @@ int main(int argc, char** argv) {
     TestB34oPersistFailureIsCountedAndNotDurable();
     TestB34rWrongMethodIs405Not404();
     TestP374ExpectContinueGetsImmediateResponse();
+    TestP375HostHeaderIsRequired();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

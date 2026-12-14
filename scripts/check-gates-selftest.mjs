@@ -830,6 +830,23 @@ const CASES = [
         needle: /the 100 \(Continue\) write is not reachable/,
       },
       {
+        // P375: RFC 9112 3.2 requires 400 for an HTTP/1.1 request with no Host.
+        // Dropping the empty-value half leaves "Host: " (a present field
+        // naming no authority) served as if it were valid.
+        script: 'check-host-header-required.mjs',
+        name: 'host-header-required (empty Host accepted)',
+        mutate(dir) {
+          const p = 'src/web/http_server.cpp';
+          const src = readIn(dir, p);
+          const from = 'if (out.headers.end() == host_it || host_it->second.empty()) {';
+          if (!src.includes(from)) {
+            throw new Error('host-header-required: the Host guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'if (out.headers.end() == host_it) {'));
+        },
+        needle: /the Host check does not cover an EMPTY value/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.
