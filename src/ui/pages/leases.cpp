@@ -910,6 +910,12 @@ namespace vgww {
                 if (ctx_ == nullptr || ctx_->controller == nullptr) {
                     return;
                 }
+                // Only the two BINDING views have row actions (the Build loop
+                // installs SetRowActions/on_row_action inside its `bindings`
+                // branch), so a V4/V6 dynamic lease never reaches this
+                // function and the `else` below can only mean Bind4. Removing
+                // a dynamic lease is not a supported operation - the DHCP
+                // server owns that state.
                 if (tab == LeaseTab::Bind6) {
                     SubmitCommand(*ctx_, Command{RemoveDhcp6BindingCmd{key}});
                 } else {
