@@ -55,6 +55,7 @@ jobs:
             "unit-ladder-parity",
             "localized-value-refresh",
             "reduced-motion-coverage",
+            "config-bounds-parity",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

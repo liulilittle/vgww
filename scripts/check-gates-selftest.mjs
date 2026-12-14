@@ -755,6 +755,24 @@ const CASES = [
         needle: /clock hour cap differs: native 99 vs Web 98/,
       },
       {
+        // P369: a numeric setting is bounded twice - ValidateConfig decides,
+        // and the Web form's min/max gives the field-level error. Lowering the
+        // form's max below the native one is the drift that makes a legal
+        // value unenterable.
+        script: 'check-config-bounds-parity.mjs',
+        name: 'config-bounds-parity (form max below ValidateConfig)',
+        mutate(dir) {
+          const p = 'www/index.html';
+          const src = readIn(dir, p);
+          const from = 'max: 1048576, ph: "set.ph.pmmax" }';
+          if (!src.includes(from)) {
+            throw new Error('config-bounds-parity: the portmap.max_relays field moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'max: 999999, ph: "set.ph.pmmax" }'));
+        },
+        needle: /portmap.max_relays: max 999999 in the Web form vs 1048576/,
+      },
+      {
         // P356: the gate must fail when a localized value is written only in a
         // Build() body. Delete the refresh-path line and expect the About page's
         // memory row to be named.

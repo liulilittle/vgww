@@ -611,6 +611,10 @@ if(VGWW_BUILD_TESTS)
     # animator collapses to its settled value at the start path; this gate
     # fails when one forgets to consult the preference.
     add_test(NAME reduced_motion_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-reduced-motion-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P369: every numeric setting is bounded twice - ValidateConfig decides,
+    # the Web form's min/max gives the field-level error. Drift makes a legal
+    # value unenterable (or accepted-then-rejected as a generic save failure).
+    add_test(NAME config_bounds_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-config-bounds-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.
