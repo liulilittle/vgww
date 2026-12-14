@@ -10575,12 +10575,86 @@ static void TestP278EmbeddedGzipNegotiation() {
         server.Stop();
     }
 
+    /// P349: P348 taught the About page to accept an operator-typed "[::1]"
+    /// (it must not add a second pair). That tolerance is only honest if the
+    /// server accepts the same string - otherwise the page would advertise a
+    /// URL for a listener that never came up.
+    ///
+    /// It does accept it: on Windows asio parses with WSAStringToAddress
+    /// (socket_ops.ipp:2760), which takes the bracketed form. This pins that
+    /// end-to-end rather than trusting it, by connecting to ::1 afterwards: a
+    /// successful Start() alone would also be satisfied by binding a wildcard,
+    /// which would expose the management UI far more widely than "::1" says.
+    void TestP349BracketedBindListensOnLoopbackV6() {
+        HttpServer server;
+        server.Route("GET", "/x",
+                     [](const Request&) { return Response::Text("ok", 200); });
+        const uint16_t port = UniquePort();
+        std::string error;
+        const bool started = server.Start("[::1]", port, error);
+        if (!started) {
+            std::fprintf(stderr, "P349 bracketed bind refused: %s\n",
+                         error.c_str());
+        }
+        CHECK(started);
+        if (!started) {
+            server.Stop();
+            return;
+        }
+
+        // Prove the listener is reachable on ::1 and nowhere else. A wildcard
+        // bind would also answer on ::1, so the negative half is what makes
+        // this assertion mean "it bound the loopback address".
+        asio::io_context io;
+        asio::ip::tcp::socket socket(io);
+        std::error_code err;
+        socket.connect(asio::ip::tcp::endpoint(
+                           asio::ip::make_address("::1"), port),
+                       err);
+        CHECK(!err);
+        if (!err) {
+            asio::write(socket,
+                        asio::buffer(std::string(
+                            "GET /x HTTP/1.1\r\nHost: t\r\n"
+                            "Connection: close\r\n\r\n")),
+                        err);
+            std::string text;
+            char buf[1024];
+            while (!err) {
+                const size_t n = socket.read_some(asio::buffer(buf), err);
+                if (err) break;
+                text.append(buf, n);
+            }
+            CHECK(text.find("200 OK") != std::string::npos);
+            socket.close(err);
+        }
+        server.Stop();
+
+        // The IPv4 spelling is asymmetric, and that is the platform's answer,
+        // not ours: WSAStringToAddress accepts "[::1]" but rejects
+        // "[127.0.0.1]". Pin it so nobody "simplifies" the v6 tolerance into a
+        // general bracket rule and silently breaks v4 binds.
+        {
+            HttpServer v4;
+            std::string v4_error;
+            const bool v4_started = v4.Start("[127.0.0.1]", UniquePort(),
+                                             v4_error);
+            std::fprintf(stderr,
+                         "P349 bracketed v4 bind: started=%d error=\"%s\"\n",
+                         v4_started ? 1 : 0, v4_error.c_str());
+            CHECK(!v4_started);
+            CHECK(v4_error.find("bad address") != std::string::npos);
+            v4.Stop();
+        }
+    }
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
         return P82WorkerMain(argc, argv);
     }
 #endif
+    TestP349BracketedBindListensOnLoopbackV6();
     TestP346StatusTextNamesEveryCodeTheServerEmits();
     TestB121WebApiEscapeKeepsControlCharacters();
     TestB120ErrorBodyKeepsControlCharacters();

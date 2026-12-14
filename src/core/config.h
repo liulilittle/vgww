@@ -483,10 +483,54 @@ namespace vgww {
                 lower.push_back(static_cast<char>(
                     (c >= 'A' && c <= 'Z') ? (c - 'A' + 'a') : c));
             }
-            if ("localhost" == lower || "::1" == lower) {
+            // P349: a bracketed IPv6 literal is a legal bind spelling - asio's
+            // Windows parser (WSAStringToAddress) takes it, so "[::1]" really
+            // does listen on loopback. Comparing against "::1" alone classified
+            // that listener as LAN-reachable and forced a token onto a
+            // loopback-only admin surface. Strip the brackets first, then the
+            // same rule applies to both spellings.
+            std::string host = lower;
+            if (host.size() >= 2 && host.front() == '[' && host.back() == ']') {
+                host = host.substr(1, host.size() - 2);
+            }
+            if ("localhost" == host || "::1" == host) {
                 return true;
             }
-            return 0 == lower.rfind("127.", 0);
+            if (0 == host.rfind("127.", 0)) {
+                return true;
+            }
+            // The v4-mapped forms of 127.0.0.0/8 are loopback too - the OS
+            // treats them that way, so the token policy must agree. Two
+            // spellings reach here: "::ffff:127.x.x.x" and the hex-group form
+            // "::ffff:7fXX:YYYY". A prefix test on "::ffff:7f" would also
+            // accept 7ff0..7fff (not 127.x), so the hex form is checked by
+            // parsing its first group and requiring 0x7f00..0x7fff.
+            static constexpr const char kMappedDotted[] = "::ffff:127.";
+            if (0 == host.rfind(kMappedDotted, 0)) {
+                return true;
+            }
+            static constexpr const char kMappedHex[] = "::ffff:";
+            if (0 == host.rfind(kMappedHex, 0)) {
+                const std::string rest = host.substr(sizeof(kMappedHex) - 1);
+                const size_t colon = rest.find(':');
+                const std::string first =
+                    (std::string::npos == colon) ? rest : rest.substr(0, colon);
+                if (first.size() >= 3 && first.size() <= 4) {
+                    unsigned value = 0;
+                    bool digits = true;
+                    for (const char c : first) {
+                        int nibble = -1;
+                        if (c >= '0' && c <= '9') nibble = c - '0';
+                        else if (c >= 'a' && c <= 'f') nibble = c - 'a' + 10;
+                        if (nibble < 0) { digits = false; break; }
+                        value = value * 16u + static_cast<unsigned>(nibble);
+                    }
+                    if (digits && value >= 0x7f00u && value <= 0x7fffu) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /// The management UI accepts unauthenticated writes only when it is

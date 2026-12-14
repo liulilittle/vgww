@@ -3503,6 +3503,25 @@ void TestB20WebEnabledDefault() {
     CHECK(WebBindRequiresToken("0.0.0.0"));
     CHECK(WebBindRequiresToken("192.168.0.240"));
 
+    // P349: P348 made the About page accept a bracketed bind, so an operator
+    // can now configure "[::1]" - and asio's Windows parser accepts it, so the
+    // server really does come up on loopback. WebBindIsLoopback compared the
+    // string to "::1" and therefore called it LAN-reachable: a loopback-only
+    // listener was forced to demand a token. Harmless-looking (the check errs
+    // strict), but it means the same endpoint is classified two different ways
+    // depending on spelling - and it is the classification the whole token
+    // policy hangs off.
+    CHECK(WebBindIsLoopback("[::1]"));
+    CHECK(WebBindIsLoopback("[::ffff:127.0.0.1]"));
+    CHECK(WebBindIsLoopback("[::ffff:7f00:1]"));
+    // Not loopback. 7ff0 IS inside 127.0.0.0/8, so pick a group that is not.
+    CHECK(!WebBindIsLoopback("[fd00::1]"));
+    CHECK(!WebBindIsLoopback("[::]"));
+    CHECK(!WebBindIsLoopback("[::ffff:7e00:1]"));  // 126.x, not loopback
+    CHECK(!WebBindIsLoopback("[::ffff:8000:1]"));  // 128.x: above the /8
+    CHECK(WebBindIsLoopback("[::ffff:7ff0:1]"));   // 127.240.x, still /8
+    CHECK(!WebBindRequiresToken("[::1]"));
+
     // P348: the one place that builds a URL from a bind. Three call sites used
     // to concatenate verbatim, which produced "http://::1:8080/" - not a URL.
     CHECK(vgww::core::WebUrl("127.0.0.1", 8080) == "http://127.0.0.1:8080/");
