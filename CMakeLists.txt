@@ -551,6 +551,7 @@ if(VGWW_BUILD_TESTS)
     # cue) both shipped as dead names: the markup promised a style nobody wrote,
     # so the console had no scroll box and the traffic highlight never showed.
     add_test(NAME web_css COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-css.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+  add_test(NAME web_animation_composited COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-animation-composited.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # batch160: every visible form control needs an accessible name from an
     # explicit source, and no two may share one. The page shipped with fourteen
     # unnamed controls and three selects all named "Devices" (filter / sort key

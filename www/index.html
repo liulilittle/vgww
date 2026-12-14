@@ -130,8 +130,18 @@ input::placeholder{color:var(--muted)}
    traffic is flowing, and no rule existed - the cue was a no-op class name. */
 .card.spd{border-left-color:var(--accent2)}
 .card.spd .v{color:var(--accent2)}
-@keyframes spd-pulse{0%,100%{box-shadow:var(--card-shadow)}50%{box-shadow:0 0 0 1px var(--accent2),var(--card-shadow-hover)}}
-.card.spd{animation:spd-pulse 2.4s var(--ease) infinite}
+/* P345: the traffic pulse animated box-shadow, which browsers repaint on
+   every frame (it is not a compositor property) - while the gateway has
+   traffic the two throughput cards therefore forced a full repaint of
+   their area at 60 fps for as long as the dashboard was open. The ring is
+   now a pseudo-element whose OPACITY animates, which the compositor can
+   run without touching layout or paint. */
+.card{position:relative}
+.card.spd::after{content:"";position:absolute;inset:0;border-radius:inherit;
+  box-shadow:0 0 0 1px var(--accent2);pointer-events:none;opacity:0;
+  animation:spd-ring 2.4s var(--ease) infinite}
+@keyframes spd-ring{0%,100%{opacity:0}50%{opacity:1}}
+.card.spd{animation:none}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* P279: the skip link is off-screen until it takes focus, then it must be
    plainly visible and on top of the layout (it is the first tab stop).

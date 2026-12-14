@@ -253,6 +253,31 @@ const CASES = [
     needle: /perf\.rx_batch/,
   },
   {
+    // P345: the gate must fail when an INFINITE animation drives a property the
+    // compositor cannot handle. Restore the historical box-shadow pulse on the
+    // traffic cards (exactly the shape that forced a 60 fps repaint) and expect
+    // that specific finding.
+    script: 'check-web-animation-composited.mjs',
+    name: 'web-animation-composited (repainting pulse)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      let html = readIn(dir, p);
+      const from =
+        '.card.spd::after{content:"";position:absolute;inset:0;border-radius:inherit;\n' +
+        '  box-shadow:0 0 0 1px var(--accent2);pointer-events:none;opacity:0;\n' +
+        '  animation:spd-ring 2.4s var(--ease) infinite}\n' +
+        '@keyframes spd-ring{0%,100%{opacity:0}50%{opacity:1}}\n';
+      const to =
+        '@keyframes spd-pulse{0%,100%{box-shadow:var(--card-shadow)}50%{box-shadow:0 0 0 1px var(--accent2),var(--card-shadow-hover)}}\n' +
+        '.card.spd{animation:spd-pulse 2.4s var(--ease) infinite}\n';
+      if (!html.includes(from)) {
+        throw new Error('web-animation-composited: the composited pulse moved - update this case');
+      }
+      writeIn(dir, p, html.replace(from, to));
+    },
+    needle: /non-composited property change/,
+  },
+  {
     script: 'check-web-css.mjs', name: 'web-css (empty rule)',
     mutate(dir) {
       const html = readIn(dir, 'www/index.html');

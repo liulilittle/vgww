@@ -63,7 +63,8 @@ jobs:
             "dead-i18n-keys",
             "adapter-phrase-parity",
             "stop-persist-split-parity",
-            "web-logic-runner-guards"
+            "web-logic-runner-guards",
+            "web-animation-composited"
           )
           $failed = @()
           foreach ($gate in $gates) {
