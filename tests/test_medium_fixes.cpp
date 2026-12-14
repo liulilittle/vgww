@@ -808,6 +808,73 @@ namespace {
     }
 
     // ------------------------------------------------------------------
+    // P350: the rate-limit uplink check exempts the frames a client needs to
+    // KEEP its network configuration (ARP / DHCPv4 / ICMPv4 / ICMPv6) so a
+    // data cap can never cost a client its address. DHCPv6 was missing from
+    // that list even though its sibling is there - and the classifier already
+    // separates kDhcpV6 (UDP 546/547), so the asymmetry was never a parsing
+    // limitation. On an IPv6 LAN a capped client was refused the very exchange
+    // that hands out its address.
+    // ------------------------------------------------------------------
+    void TestP350RateLimitExemptsDhcpv6Too() {
+        auto& store = vgww::web::RuleStore::Instance();
+        store.AttachFile("");
+        store.Clear();
+
+        vgww::core::Config cfg = MakeConfig();
+        auto drv = std::make_unique<MediumDriver>();
+        MediumDriver* raw = drv.get();
+        vgww::runtime::Dataplane dp(cfg);
+        dp.SetDriverClient(std::move(drv));
+        std::string error;
+        CHECK(dp.Start(error));
+        CHECK(WaitFor([&] { return dp.RuleSnapshotRefreshCount() >= 1; },
+                      3000));
+
+        // Exhaust this client's bucket first so any non-exempt frame is sure
+        // to be refused. 8 kbps with the 1500-byte floor: three 1442-byte UDP
+        // frames spend more than the capacity.
+        CHECK(store.SetRateLimitChecked(
+            vgww::web::RateLimitRule{"aa:bb:cc:dd:ee:01", 8, 0}));
+        CHECK(WaitFor([&] { return dp.RateLimiterActiveForTest(); }, 3000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
+        const std::array<uint8_t, 4> kUnroutable{192, 0, 2, 1};
+        const std::string kBigPayload(1400, 'B');
+        for (int i = 0; i < 3; ++i) {
+            raw->InjectNow(BuildUdpRequest(static_cast<uint16_t>(51020 + i), 9,
+                                           kUnroutable, kBigPayload));
+        }
+        const uint64_t limited_before = dp.GetStats().rate_limited.load();
+        CHECK(WaitFor(
+            [&] { return dp.GetStats().rate_limited.load() > limited_before; },
+            5000));
+
+        // A control frame that must NOT be dropped. The v6 all-DHCP-relays
+        // address is not routed here, so nothing is expected to come back -
+        // the assertion is that the counter does not move.
+        const std::array<uint8_t, 16> kAllRelays = {
+            0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01, 0x00, 0x02};
+        const uint64_t control_before = dp.GetStats().rate_limited.load();
+        for (int i = 0; i < 3; ++i) {
+            raw->InjectNow(BuildUdp6Request(546, 547, kAllRelays, kBigPayload));
+        }
+        for (int i = 0; i < 3; ++i) {
+            raw->InjectNow(BuildUdpRequest(
+                static_cast<uint16_t>(68), static_cast<uint16_t>(67),
+                kUnroutable, kBigPayload));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        // Neither family may have been refused by the rate limiter.
+        CHECK(dp.GetStats().rate_limited.load() == control_before);
+
+        store.AttachFile("");
+        store.Clear();
+        std::string stop_error;
+        dp.Stop(stop_error);
+    }
+
+    // ------------------------------------------------------------------
     // M4b: per-frame heap traffic must NOT scale with the ban count. The
     // differential (4096 bans vs 64 bans, same burst) cancels the constant
     // control-loop noise. Pre-fix: ~2 allocations per ban per frame =>
@@ -1785,6 +1852,7 @@ int main() {
     TestBanMatching();
     TestB146RuleRefreshIsChangeDriven();
     TestPerf1BanGateTracksEnforcement();
+    TestP350RateLimitExemptsDhcpv6Too();
     TestPerf2RateGateTracksEnforcement();
     TestBanZeroAllocPerFrame();
     TestB295UdpForwardInstallsHandlerOnce();

@@ -2935,12 +2935,21 @@ namespace vgww {
                 }
 
                 // Uplink rate limit: cap how many bytes each client may push
-                // toward the gateway. Control frames (ARP/DHCP/ICMP) are exempt
-                // so clients never lose their network configuration while a
-                // data cap is active.
+                // toward the gateway. Control frames (ARP/DHCP/ICMP/NDP) are
+                // exempt so clients never lose their network configuration
+                // while a data cap is active.
+                //
+                // P350: kDhcpV6 was missing while kDhcpV4 was present, so on an
+                // IPv6 LAN a capped client was refused the exchange that hands
+                // out its address - and the classifier already separates the
+                // two (kDhcpV6 = UDP 546/547), so this was never a parsing
+                // limitation. The exemption rule is "a control frame a client
+                // needs to KEEP its configuration", which DHCPv6 satisfies for
+                // exactly the reason DHCPv4 does.
                 if (rate_limiter_.Active() &&
                     FrameClass::kArp != view.cls &&
                     FrameClass::kDhcpV4 != view.cls &&
+                    FrameClass::kDhcpV6 != view.cls &&
                     FrameClass::kIcmpV4 != view.cls &&
                     FrameClass::kIcmpV6 != view.cls &&
                     !rate_limiter_.AllowUplink(view.eth.src, len,
