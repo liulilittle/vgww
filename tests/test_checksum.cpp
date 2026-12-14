@@ -2,13 +2,16 @@
 // test_checksum.cpp - RFC 1071 Internet checksum + pseudo-header accumulators.
 //
 // net/checksum.h is the checksum foundation under ICMP, DHCP, NDP and the
-// dataplane's own frame builders. It had no dedicated test: the pseudo-header
-// helpers were only exercised indirectly through protocol tests, and
-// PseudoHeaderSum6 is not called from production at all (ndp.cpp hand-rolls an
-// equivalent), so nothing pinned its contract.
+// dataplane's own frame builders. Before this file the pseudo-header helpers
+// were only exercised indirectly through protocol tests, so a malformed
+// accumulator could hide behind a self-consistent pair (build with the bug,
+// verify with the same bug). PseudoHeaderSum6 also had no direct assertion of
+// its 32-bit length field.
 //
-// This file pins the contract directly, including the RFC 2460 32-bit length
-// field that PseudoHeaderSum6 must accept.
+// This file pins both contracts directly: the IPv4 layout (protocol in the low
+// byte of its word, zero in the high byte) and the RFC 2460 32-bit length that
+// PseudoHeaderSum6 folds as two 16-bit words. It is also the call-site record
+// for PseudoHeaderSum6, which proto/ndp.cpp uses through IcmpV6Checksum().
 // ============================================================================
 #define CHECK(cond)                                                        \
     do {                                                                   \
