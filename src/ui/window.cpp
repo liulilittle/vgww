@@ -2233,6 +2233,19 @@ namespace vgww {
             focused_ = element;
             if (focused_) {
                 focused_->OnFocus(true);
+                // P362: a Tab stop may sit outside its viewport (a form taller
+                // than its ScrollView). Without this the focus ring is painted
+                // into a clipped region, so a keyboard-only user presses Tab
+                // and nothing appears to happen. Walk up to the nearest
+                // scrolling ancestor and reveal by the minimum amount; the
+                // layout pass below runs before the ring is painted.
+                for (Element* e = focused_->parent(); e != nullptr;
+                     e = e->parent()) {
+                    if (e->IsScrollContainer() &&
+                        e->RevealDescendant(focused_)) {
+                        break;
+                    }
+                }
             }
             // T2 local invalidation: only the old and new focus rings need a
             // repaint (no whole-window Invalidate).

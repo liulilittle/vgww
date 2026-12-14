@@ -551,6 +551,11 @@ namespace vgww {
             /// the viewport, clamped to [0, content_h - view_h]. Used by the
             /// dashboard's "open the details" intent.
             void ScrollIntoView(const Element* target);
+            /// P362: reveal a focused descendant WITHOUT yanking it to the top:
+            /// scroll only when it lies outside the viewport, and then by the
+            /// minimum amount. A Tab stop is revealed at the nearest edge, the
+            /// same behaviour native list views have.
+            bool RevealDescendant(const Element* target) override;
             /// Scroll content is clipped to the viewport: points outside the
             /// ScrollView box never hit (U3 keeps the base-class outside-probe
             /// from reaching clipped-off content).

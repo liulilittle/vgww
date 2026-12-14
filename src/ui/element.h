@@ -364,6 +364,17 @@ namespace vgww {
             /// LanguagePicker scroll their POPUP list but own no viewport, so
             /// they leave this false.
             virtual bool IsScrollContainer() const noexcept { return false; }
+            /// P362: bring `target` (a descendant) inside this viewport. The
+            /// window calls this walking up from a newly focused element so a
+            /// Tab stop that was scrolled out of view becomes visible; without
+            /// it the focus ring painted outside a clip and a keyboard-only
+            /// user saw nothing change when pressing Tab.
+            ///
+            /// Default: no viewport, nothing to reveal (returns false).
+            virtual bool RevealDescendant(const Element* target) {
+                (void)target;
+                return false;
+            }
             virtual void OnFocus(bool) {}
             /// Periodic visual-phase tick driven by the window's caret blink
             /// timer (S5.19). Returns true when the element's appearance

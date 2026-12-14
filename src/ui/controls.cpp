@@ -1879,6 +1879,41 @@ namespace vgww {
             SetOffset(target_top);
         }
 
+        bool ScrollView::RevealDescendant(const Element* target) {
+            if (target == nullptr || Content() == nullptr) {
+                return false;
+            }
+            // Only a real descendant of this viewport's content is ours to
+            // reveal; a sibling subtree must not move this scroller.
+            bool descendant = false;
+            for (const Element* e = target; e != nullptr; e = e->parent()) {
+                if (e == Content()) {
+                    descendant = true;
+                    break;
+                }
+                if (e == this) {
+                    break;
+                }
+            }
+            if (!descendant) {
+                return false;
+            }
+            const float before = offset_;
+            const Rect tb = target->bounds();
+            const float above = tb.y - bounds_.y;
+            const float below = tb.y + tb.h - (bounds_.y + bounds_.h);
+            if (above < 0.0f) {
+                // Above the viewport: bring its top to the viewport top.
+                SetOffset(offset_ + above);
+            } else if (below > 0.0f) {
+                // Below the viewport: bring its bottom to the viewport bottom.
+                SetOffset(offset_ + below);
+            } else {
+                return false;  // already fully visible
+            }
+            return offset_ != before;
+        }
+
         Size ScrollView::MeasureCore(Size available) {
             Element* content = Content();
             if (content == nullptr) {

@@ -18098,6 +18098,59 @@ static void TestP360ReducedMotionSkipsEveryAnimation() {
     SetAnimationsEnabled(true);
 }
 
+// P362: Tab could focus a control that is scrolled OUT of its viewport.
+//
+// FocusChain walks visible+enabled elements and knows nothing about clipping,
+// so a form taller than its ScrollView hands focus to a button hundreds of
+// pixels below the visible band. The focus ring is then painted outside the
+// clip - i.e. not painted at all - and a keyboard-only user presses Tab, sees
+// nothing change, and cannot tell where they are. ScrollView::ScrollIntoView
+// already existed for the dashboard's "open the details" intent; the focus
+// path simply never called it.
+//
+// Assertion shape: the target must be INSIDE the viewport after Tab. Before
+// the fix its bounds start well below the viewport bottom.
+static void TestP362TabScrollsFocusedControlIntoView() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto content = std::make_unique<StackPanel>(Orientation::Vertical, 0.0f);
+    Button* first =
+        static_cast<Button*>(content->Add(std::make_unique<Button>(L"first")));
+    // 900 px of filler pushes the second button far below the 200 px viewport.
+    content->Add(std::make_unique<FixedBox>(100.0f, 900.0f));
+    Button* deep =
+        static_cast<Button*>(content->Add(std::make_unique<Button>(L"deep")));
+    auto view = std::make_unique<ScrollView>(std::move(content));
+    ScrollView* viewport = view.get();
+    view->Arrange(Rect{0.0f, 0.0f, 400.0f, 200.0f});
+
+    VgwwWindow window;
+    window.SetRoot(view.get());
+    window.ResizeForTest(400.0f, 200.0f);
+
+    CHECK(viewport->content_height() > viewport->view_height());
+    CHECK(viewport->offset() == 0.0f);
+
+    // Focus the first control so the chain position is known, then Tab: the
+    // next stop is the deep button, which is outside the viewport at offset 0.
+    window.SetFocusForTest(first);
+    CHECK(window.RouteKeyForTest(WM_KEYDOWN, 0x09u));  // VK_TAB
+    CHECK(window.FocusedForTest() == deep);
+
+    const Rect vb = viewport->bounds();
+    const Rect db = deep->bounds();
+    std::printf("P362 viewport=[%.1f,%.1f] deep=[%.1f,%.1f] offset=%.1f\n",
+                static_cast<double>(vb.y), static_cast<double>(vb.y + vb.h),
+                static_cast<double>(db.y), static_cast<double>(db.y + db.h),
+                static_cast<double>(viewport->offset()));
+    // Visible means: the control's top is at/after the viewport top and its
+    // bottom is at/before the viewport bottom (a 32 px button fits).
+    CHECK(db.y >= vb.y - 0.5f);
+    CHECK(db.y + db.h <= vb.y + vb.h + 0.5f);
+    window.SetRoot(nullptr);
+}
+
 static void TestB72TableHoverFollowsOffsetClamp() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42120,6 +42173,7 @@ int main() {
     TestP358ConsoleWheelScalesWithDelta();
     TestP359ConsoleAnchorUsesOccurrenceNotFirstTextMatch();
     TestP360ReducedMotionSkipsEveryAnimation();
+    TestP362TabScrollsFocusedControlIntoView();
     TestB72TableHoverFollowsOffsetClamp();
     TestB71SelectMousePickRevealsSelection();
     TestB68SelectPopupWheelScrollSurvivesPaint();
