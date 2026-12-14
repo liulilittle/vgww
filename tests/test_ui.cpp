@@ -17794,6 +17794,87 @@ static void TestB73ConsolePaintDoesNotScroll() {
     console_log::ClearForTest();
     I18n::Instance().SetLang(Lang::ZhCN);
 }
+
+// P358: the console viewport claimed to follow "the same step semantics as
+// ScrollView" but hard-coded 48 px per wheel EVENT instead of scaling with
+// |delta|/120. A high-resolution touchpad emits a stream of 15-30 px deltas
+// (one notch of intent spread over many events), so a FIXED step multiplies
+// the requested travel by an order of magnitude; a fast wheel (delta 240+)
+// under-scrolls. ScrollView and TableElement both go through
+// WheelStepForDelta for exactly this reason.
+static void TestP358ConsoleWheelScalesWithDelta() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+    console_log::ClearForTest();
+    std::string bulk;
+    for (int i = 0; i < 400; ++i) {
+        bulk += "line " + std::to_string(i) + "\n";
+    }
+    console_log::AppendForTest(bulk);
+
+    ShellFakeSource source;
+    ShellFakeExecutor executor;
+    UiController controller(source, executor);
+    UiSnapshot first;
+    first.seq = 1;
+    UiApp app;
+    app.Compose(controller, first);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("console");
+    app.Update(first);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    Element* view = FindById(app.root(), "console.view");
+    CHECK(view != nullptr);
+    if (view != nullptr) {
+        struct DS : DebugStateSink {
+            std::map<std::string, std::string> s;
+            void WriteString(const char* k, const std::string& v) override {
+                s[k] = v;
+            }
+            void WriteBool(const char* k, bool v) override {
+                s[k] = v ? "1" : "0";
+            }
+            void WriteInt(const char* k, long long v) override {
+                s[k] = std::to_string(v);
+            }
+            void WriteDouble(const char* k, double v) override {
+                s[k] = std::to_string(v);
+            }
+            void WriteDoubleArray(const char*, const std::vector<double>&)
+                override {}
+        };
+        const auto offset_of = [&view] {
+            DS ds;
+            view->debug_state(ds);
+            return std::stod(ds.s["offset"]);
+        };
+
+        // Detach from the tail first so the scroll offset is a free variable.
+        view->OnWheel(120);
+        CHECK(offset_of() < 1.0e9);
+
+        const auto travel = [&view, &offset_of](int delta) {
+            const double before = offset_of();
+            view->OnWheel(delta);
+            return before - offset_of();
+        };
+
+        // One notch = 48 px, the shared kWheelStep of ScrollView/TableElement.
+        const double one = travel(120);
+        CHECK(one > 0.0);
+
+        // Half a notch is half the travel; a double notch is twice it. A fixed
+        // 48 px per event makes all three identical.
+        const double half = travel(60);
+        const double dbl = travel(240);
+        std::printf("P358 one=%.2f half=%.2f dbl=%.2f\n", one, half, dbl);
+        CHECK(std::fabs(half - one * 0.5) < 0.01);
+        CHECK(std::fabs(dbl - one * 2.0) < 0.01);
+    }
+    console_log::ClearForTest();
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
 static void TestB72TableHoverFollowsOffsetClamp() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -41813,6 +41894,7 @@ int main() {
     TestB58SetRowsRefreshKeepsEllipsis();
     TestB64TableContentRefreshUnderHoverCoversBody();
     TestB73ConsolePaintDoesNotScroll();
+    TestP358ConsoleWheelScalesWithDelta();
     TestB72TableHoverFollowsOffsetClamp();
     TestB71SelectMousePickRevealsSelection();
     TestB68SelectPopupWheelScrollSurvivesPaint();

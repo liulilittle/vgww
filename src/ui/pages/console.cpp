@@ -241,7 +241,13 @@ namespace vgww {
                     }
                     ++wheel_events_;
                     const float before = offset_;
-                    offset_ += (delta > 0 ? -kWheelStep : kWheelStep);
+                    // P358: scale with |delta|/120 like ScrollView and
+                    // TableElement (WheelStepForDelta). A fixed step per EVENT
+                    // multiplies a high-resolution touchpad's stream of small
+                    // deltas into an order-of-magnitude jump, and under-scrolls
+                    // a fast wheel.
+                    offset_ += (delta > 0 ? -1.0f : 1.0f) * kWheelStep *
+                               (std::fabs(static_cast<float>(delta)) / 120.0f);
                     Clamp(bounds_.h);
                     // Re-attach only when the user reaches the bottom again.
                     follow_ = offset_ >= MaxOffset(bounds_.h) - 0.5f;
