@@ -118,4 +118,27 @@ if (problems.length) {
   fail(`${problems.length} unit-ladder problem(s): the two consoles would label the same magnitude differently`);
 }
 
-console.log(`OK ${NAME} (${nativeUnits.length} unit(s) on both sides: ${nativeUnits.join(' / ')}; ${blocksPerUnit} language block(s) each)`);
+// P367: the clock formatter is a second cross-console rule. The native
+// FixedTimeText caps the HOUR FIELD at 99 (P141 B-7) so a one-year DHCPv6
+// lease reads 99:00:00 and the column never widens past eight characters; the
+// Web fmtFixedTime copied the HH:MM:SS shape but not the cap, so the same lease
+// read 8760:00:00 there. Both sides must declare the same cap.
+const nativeHourCap = (() => {
+  const m = /min\)\(\s*seconds\s*\/\s*3600\s*,\s*static_cast<uint64_t>\((\d+)\)\)/.exec(nativeSrc);
+  if (!m) {
+    fail('cannot find the hour cap in format.cpp FixedTimeText - update check-unit-ladder-parity');
+  }
+  return Number(m[1]);
+})();
+const webHourCap = (() => {
+  const m = /const\s+h\s*=\s*Math\.min\((\d+)\s*,\s*Math\.floor\(s\s*\/\s*3600\)\)/.exec(webSrc);
+  if (!m) {
+    fail('cannot find the hour cap in the Web fmtFixedTime - update check-unit-ladder-parity');
+  }
+  return Number(m[1]);
+})();
+if (nativeHourCap !== webHourCap) {
+  fail(`clock hour cap differs: native ${nativeHourCap} vs Web ${webHourCap} - the same lease would read differently on the two consoles`);
+}
+
+console.log(`OK ${NAME} (${nativeUnits.length} unit(s) on both sides: ${nativeUnits.join(' / ')}; ${blocksPerUnit} language block(s) each; clock hour cap ${nativeHourCap} on both sides)`);

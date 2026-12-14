@@ -739,6 +739,22 @@ const CASES = [
         needle: /the Web console has "GiB" but the native ladder does not/,
       },
       {
+        // P367: the clock hour cap must match on both consoles. Changing only
+        // the Web side is exactly the drift that produced 8760:00:00 there.
+        script: 'check-unit-ladder-parity.mjs',
+        name: 'unit-ladder-parity (clock hour cap drift)',
+        mutate(dir) {
+          const p = 'www/index.html';
+          const src = readIn(dir, p);
+          const from = 'const h = Math.min(99, Math.floor(s / 3600));';
+          if (!src.includes(from)) {
+            throw new Error('unit-ladder-parity: the Web clock cap moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'const h = Math.min(98, Math.floor(s / 3600));'));
+        },
+        needle: /clock hour cap differs: native 99 vs Web 98/,
+      },
+      {
         // P356: the gate must fail when a localized value is written only in a
         // Build() body. Delete the refresh-path line and expect the About page's
         // memory row to be named.
