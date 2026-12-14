@@ -6369,6 +6369,28 @@ static void TestB34rWrongMethodIs405Not404() {
         const int status = HttpRawFull(kPort, c.request, text);
         std::printf("b34r method(%s): status=%d\n", c.name, status);
         CHECK(405 == status);
+        // RFC 9110 15.5.6: a 405 MUST generate an Allow header listing the
+        // methods the target resource supports. HEAD is supported wherever GET
+        // is (9.3.2), so the list cannot be the raw route table - it has to
+        // include HEAD for a GET route (the earlier shape advertised
+        // "Allow: GET" for a resource that answers HEAD with 200).
+        const size_t allow_at = text.find("\r\nAllow: ");
+        CHECK(std::string::npos != allow_at);
+        std::string allow;
+        if (std::string::npos != allow_at) {
+            const size_t end = text.find("\r\n", allow_at + 2);
+            allow = text.substr(allow_at + 9,
+                                std::string::npos == end
+                                    ? std::string::npos
+                                    : end - (allow_at + 9));
+        }
+        std::printf("b34r method(%s): allow=[%s]\n", c.name, allow.c_str());
+        const bool get_route = std::string::npos !=
+                               std::string(c.request).find("/api/b34r/read ");
+        if (get_route) {
+            CHECK(std::string::npos != allow.find("GET"));
+            CHECK(std::string::npos != allow.find("HEAD"));
+        }
     }
     // A path nobody registered must still be 404: 405 must not swallow the
     // "genuinely absent" case, or every typo would look like a method error.

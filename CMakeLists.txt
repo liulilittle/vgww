@@ -619,6 +619,10 @@ if(VGWW_BUILD_TESTS)
     # the autostart hint once carried the theme hint verbatim and told the
     # operator the checkbox was "appearance only".
     add_test(NAME desc_copy_paste COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-desc-copy-paste.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P373: RFC 9110 15.5.6 wants every supported method in a 405's Allow header,
+# and 9.3.2 makes HEAD implicit wherever GET is served - the list cannot be the
+# raw route table.
+    add_test(NAME allow_header_completeness COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-allow-header-completeness.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.

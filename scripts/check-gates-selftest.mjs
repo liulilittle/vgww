@@ -795,6 +795,24 @@ const CASES = [
         needle: /set\.desc\.theme == set\.desc\.autostart carry the SAME help text/,
       },
       {
+        // P373: RFC 9110 15.5.6 wants every supported method in a 405's Allow
+        // header, and 9.3.2 makes HEAD implicit wherever GET is served. A raw
+        // route-table join omits it, so a client that trusts the header skips
+        // a method the server actually answers.
+        script: 'check-allow-header-completeness.mjs',
+        name: 'allow-header-completeness (HEAD dropped from Allow)',
+        mutate(dir) {
+          const p = 'src/web/http_server.cpp';
+          const src = readIn(dir, p);
+          const from = 'if (0 != allow_set.count("GET")) {';
+          if (!src.includes(from)) {
+            throw new Error('allow-header-completeness: the GET guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'if (false) {'));
+        },
+        needle: /the 405 builder never tests for a GET route/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

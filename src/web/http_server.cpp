@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 
 namespace vgww {
@@ -979,17 +980,30 @@ namespace vgww {
             // through to the embedded/static asset path below), so the scan
             // never sits on the hot read path.
             if ("GET" != request.method && "HEAD" != request.method) {
-                std::string allow;
+                std::set<std::string> allow_set;
                 for (const auto& entry : routes_) {
                     if (entry.first.second != request.path) {
                         continue;
                     }
-                    if (!allow.empty()) {
-                        allow += ", ";
-                    }
-                    allow += entry.first.first;
+                    allow_set.insert(entry.first.first);
                 }
-                if (!allow.empty()) {
+                // RFC 9110 9.3.2: HEAD is supported wherever GET is, so a 405
+                // for a GET route must advertise it too (15.5.6 requires the
+                // Allow list to name every supported method). Advertising
+                // "Allow: GET" alone under-reports the resource: a client that
+                // trusts it concludes HEAD is unavailable on a path that
+                // answers HEAD with 200.
+                if (0 != allow_set.count("GET")) {
+                    allow_set.insert("HEAD");
+                }
+                if (!allow_set.empty()) {
+                    std::string allow;
+                    for (const std::string& method : allow_set) {
+                        if (!allow.empty()) {
+                            allow += ", ";
+                        }
+                        allow += method;
+                    }
                     Response not_allowed =
                         Response::Error(405, "method not allowed");
                     not_allowed.extra_headers.emplace_back("Allow", allow);

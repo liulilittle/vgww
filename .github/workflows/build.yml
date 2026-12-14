@@ -57,6 +57,7 @@ jobs:
             "reduced-motion-coverage",
             "config-bounds-parity",
             "desc-copy-paste",
+            "allow-header-completeness",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",
