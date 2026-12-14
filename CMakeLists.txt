@@ -552,6 +552,13 @@ if(VGWW_BUILD_TESTS)
     # so the console had no scroll box and the traffic highlight never showed.
     add_test(NAME web_css COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-css.mjs ${CMAKE_CURRENT_SOURCE_DIR})
   add_test(NAME web_animation_composited COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-animation-composited.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P346: the status line carries a code AND a reason phrase. The API layer
+    # chooses the code; one switch in http_server.cpp supplies the phrase, and
+    # it stopped at 500 while the API already emitted 409 (busy) and 503
+    # (unavailable). The wire therefore said "409 Unknown". Nothing failed,
+    # because clients key on the number - the phrase is what a human reads in a
+    # proxy log or `curl -v`, and RFC 9110 defines both.
+    add_test(NAME web_status_text COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-status-text.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # batch160: every visible form control needs an accessible name from an
     # explicit source, and no two may share one. The page shipped with fourteen
     # unnamed controls and three selects all named "Devices" (filter / sort key

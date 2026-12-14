@@ -64,7 +64,8 @@ jobs:
             "adapter-phrase-parity",
             "stop-persist-split-parity",
             "web-logic-runner-guards",
-            "web-animation-composited"
+            "web-animation-composited",
+            "web-status-text"
           )
           $failed = @()
           foreach ($gate in $gates) {

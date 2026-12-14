@@ -278,6 +278,23 @@ const CASES = [
     needle: /non-composited property change/,
   },
   {
+    // P346: the gate must fail when the status-line switch stops covering a
+    // code the API layer actually emits. Removal is the exact regression shape:
+    // the phrase silently became "Unknown" and only a human reading a log saw it.
+    script: 'check-web-status-text.mjs',
+    name: 'web-status-text (unphrased conflict)',
+    mutate(dir) {
+      const p = 'src/web/http_server.cpp';
+      const src = readIn(dir, p);
+      const trimmed = src.replace('                    case 409: return "Conflict";\n', '');
+      if (trimmed === src) {
+        throw new Error('web-status-text: the 409 case moved - update this case');
+      }
+      writeIn(dir, p, trimmed);
+    },
+    needle: /goes out as "409 Unknown"/,
+  },
+  {
     script: 'check-web-css.mjs', name: 'web-css (empty rule)',
     mutate(dir) {
       const html = readIn(dir, 'www/index.html');

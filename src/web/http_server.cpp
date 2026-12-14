@@ -162,6 +162,15 @@ namespace vgww {
                     case 403: return "Forbidden";
                     case 404: return "Not Found";
                     case 405: return "Method Not Allowed";
+                    // P346: the API layer answers 409 for a request already in
+                    // flight and 503 for a capability this build does not have.
+                    // Both fell through to "Unknown", so the wire carried
+                    // "409 Unknown" / "503 Unknown". Clients key on the number,
+                    // which is why nothing failed; the phrase is what a human
+                    // reads in a proxy log or `curl -v`, and RFC 9110 15.5.10
+                    // and 15.6.4 define both.
+                    case 409: return "Conflict";
+                    case 503: return "Service Unavailable";
                     case 500: return "Internal Server Error";
                     default:  return "Unknown";
                 }

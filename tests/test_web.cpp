@@ -10527,12 +10527,61 @@ static void TestP278EmbeddedGzipNegotiation() {
         std::remove((path + ".tmp").c_str());
     }
 
+    /// P346: the reason phrase is part of the status line, and this server
+    /// emits 409 (busy) and 503 (unavailable) from the API layer. StatusText
+    /// stopped at 500, so both codes went out as "409 Unknown" / "503 Unknown".
+    /// Clients key on the number, which is why nothing failed: the phrase is
+    /// what a human reads in a proxy log, a `curl -v` transcript or a packet
+    /// capture, and RFC 9110 15.5.10 / 15.6.4 both DEFINE these phrases.
+    ///
+    /// Asserted against the bytes the socket actually receives, not against
+    /// StatusText() itself: the mapping being right and the writer using it are
+    /// two different facts, and only the wire proves both.
+    void TestP346StatusTextNamesEveryCodeTheServerEmits() {
+        HttpServer server;
+        server.Route("GET", "/conflict", [](const Request&) {
+            return Response::Error(409, "busy");
+        });
+        server.Route("GET", "/unavailable", [](const Request&) {
+            return Response::Error(503, "unavailable");
+        });
+        const uint16_t port = UniquePort();
+        std::string error;
+        CHECK(server.Start("127.0.0.1", port, error));
+
+        struct StatusCase final {
+            const char* path;
+            const char* line;
+        };
+        const StatusCase cases[] = {
+            {"/conflict", "HTTP/1.1 409 Conflict"},
+            {"/unavailable", "HTTP/1.1 503 Service Unavailable"},
+        };
+        for (const StatusCase& c : cases) {
+            const RawHttpResponse r = HttpRawWithin(
+                port,
+                "GET " + std::string(c.path) +
+                    " HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n",
+                5000);
+            const size_t eol = r.head.find("\r\n");
+            const std::string first_line =
+                std::string::npos == eol ? r.head : r.head.substr(0, eol);
+            if (first_line != c.line) {
+                std::fprintf(stderr, "P346 %s: got \"%s\", want \"%s\"\n",
+                             c.path, first_line.c_str(), c.line);
+            }
+            CHECK(first_line == c.line);
+        }
+        server.Stop();
+    }
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && std::string("--vgww-rules-worker") == argv[1]) {
         return P82WorkerMain(argc, argv);
     }
 #endif
+    TestP346StatusTextNamesEveryCodeTheServerEmits();
     TestB121WebApiEscapeKeepsControlCharacters();
     TestB120ErrorBodyKeepsControlCharacters();
     TestB85InvalidContentLengthRejected();
