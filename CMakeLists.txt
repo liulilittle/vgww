@@ -598,6 +598,11 @@ if(VGWW_BUILD_TESTS)
     # what a tile counts (P219/P224/P241). Both expressions are now compared
     # key-for-key.
     add_test(NAME dashboard_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dashboard-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P354: dashboard_parity compares which COUNTER each tile reads; it cannot
+    # see that the two formatters label the same magnitude differently. The Web
+    # rate ladder stopped at MiB while the native one ran to TiB, so a 10GbE
+    # link read "1024.0 MiB/s" on one console and "1.0 GiB/s" on the other.
+    add_test(NAME unit_ladder_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-unit-ladder-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.

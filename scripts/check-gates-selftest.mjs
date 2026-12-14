@@ -722,6 +722,23 @@ const CASES = [
         needle: /vlan_rx_/
       },
       {
+        // P354: the gate must fail when ONE side's ladder is shorter. Drop the
+        // GiB/TiB entries from the native kUnits[] - exactly the shape that let
+        // "1024.0 MiB/s" coexist with "1.0 GiB/s".
+        script: 'check-unit-ladder-parity.mjs',
+        name: 'unit-ladder-parity (native ladder truncated)',
+        mutate(dir) {
+          const p = 'src/ui/format.cpp';
+          const src = readIn(dir, p);
+          const from = 'L"B", L"KiB", L"MiB", L"GiB", L"TiB"}';
+          if (!src.includes(from)) {
+            throw new Error('unit-ladder-parity: the kUnits[] initialiser moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'L"B", L"KiB", L"MiB"}'));
+        },
+        needle: /the Web console has "GiB" but the native ladder does not/,
+      },
+      {
         // P270: the native portmap status line lost its standalone fault
         // branch, so a relay that swallowed failures WITHOUT failing a bind
         // said "forwarding is live" on the desktop page. The gate compares the

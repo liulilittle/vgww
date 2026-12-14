@@ -52,6 +52,7 @@ jobs:
             "gates-selftest", "web-contrast", "ci-gate-coverage", "snapshot-consumption",
             "stats-surface-coverage",
             "dashboard-parity",
+            "unit-ladder-parity",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",
