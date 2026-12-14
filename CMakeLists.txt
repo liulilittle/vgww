@@ -615,6 +615,10 @@ if(VGWW_BUILD_TESTS)
     # the Web form's min/max gives the field-level error. Drift makes a legal
     # value unenterable (or accepted-then-rejected as a generic save failure).
     add_test(NAME config_bounds_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-config-bounds-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P371: two different settings fields must not ship the same help sentence -
+    # the autostart hint once carried the theme hint verbatim and told the
+    # operator the checkbox was "appearance only".
+    add_test(NAME desc_copy_paste COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-desc-copy-paste.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.

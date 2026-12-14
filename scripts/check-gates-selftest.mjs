@@ -777,6 +777,24 @@ const CASES = [
         needle: /ipv6.ra_lifetime_s: max 65534 in the Web form vs 65535/,
       },
       {
+        // P371: set.desc.autostart once carried set.desc.theme's sentence
+        // verbatim ("Appearance only; the service is unaffected") - a
+        // functional switch described as a cosmetic one.
+        script: 'check-desc-copy-paste.mjs',
+        name: 'desc-copy-paste (autostart reuses the theme hint)',
+        mutate(dir) {
+          const p = 'www/index.html';
+          const src = readIn(dir, p);
+          const from = '"set.desc.autostart":"Start this app in the background when you sign in to Windows."';
+          if (!src.includes(from)) {
+            throw new Error('desc-copy-paste: the en autostart hint moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from,
+            '"set.desc.autostart":"Switches the light/dark look. Appearance only; the service is unaffected."'));
+        },
+        needle: /set\.desc\.theme == set\.desc\.autostart carry the SAME help text/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

@@ -56,6 +56,7 @@ jobs:
             "localized-value-refresh",
             "reduced-motion-coverage",
             "config-bounds-parity",
+            "desc-copy-paste",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",
