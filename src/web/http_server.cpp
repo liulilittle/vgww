@@ -887,6 +887,58 @@ namespace vgww {
                 error = "body too large";
                 return false;
             }
+            // RFC 9110 10.1.1: an HTTP/1.1 request whose method, target URI and
+            // complete header section carry a 100-continue expectation and a
+            // body indication MUST get either an immediate final status code
+            // or an immediate 100 (Continue); the server MUST NOT wait for the
+            // content before answering. Waiting in the body loop below (the
+            // pre-P374 shape) blocks a conformant client indefinitely: it is
+            // entitled to withhold the body until it sees 100, so neither side
+            // ever moves and the request dies at the deadline.
+            //
+            // The interim answer is written here, before the body is read.
+            // A request that carries no body, or an HTTP/1.0 request, must
+            // ignore the expectation - the RFC says so for 1.0, and with no
+            // content there is nothing for the client to wait on.
+            const auto expect_it = out.headers.find("expect");
+            if (out.headers.end() != expect_it &&
+                0 != content_length &&
+                "HTTP/1.1" == http_version) {
+                // The field is a case-insensitive comma list. The only
+                // expectation this server defines is 100-continue; scanning
+                // for it (rather than comparing the whole field) keeps a list
+                // that names both it and some extension working. An
+                // expectation this server cannot meet simply gets no interim
+                // response, which 10.1.1 permits.
+                std::string lowered = expect_it->second;
+                for (char& c : lowered) {
+                    c = static_cast<char>(std::tolower(
+                        static_cast<unsigned char>(c)));
+                }
+                std::istringstream members(lowered);
+                std::string member;
+                bool wants_continue = false;
+                while (std::getline(members, member, ',')) {
+                    const size_t b = member.find_first_not_of(" \t");
+                    const size_t e = member.find_last_not_of(" \t");
+                    if (std::string::npos != b &&
+                        "100-continue" == member.substr(b, e - b + 1)) {
+                        wants_continue = true;
+                    }
+                }
+                if (wants_continue) {
+                    static const char kContinue[] =
+                        "HTTP/1.1 100 Continue\r\n\r\n";
+                    SetIoTimeout(socket, RemainingMs(deadline));
+                    std::error_code write_err;
+                    asio::write(socket,
+                                asio::buffer(kContinue, sizeof(kContinue) - 1),
+                                write_err);
+                    // A dead peer is not a framing error: the client may have
+                    // given up after a 100 it never read. Fall through and let
+                    // the body read below report it.
+                }
+            }
             out.body = raw.substr(header_end + 4);
             while (out.body.size() < content_length) {
                 if (std::chrono::steady_clock::now() >= deadline) {

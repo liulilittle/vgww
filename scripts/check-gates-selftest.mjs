@@ -813,6 +813,23 @@ const CASES = [
         needle: /the 405 builder never tests for a GET route/,
       },
       {
+        // P374: a client that withholds its body until it sees 100 (Continue)
+        // deadlocks against a server that goes straight into the body read.
+        // The write must stay reachable, not merely present in the source.
+        script: 'check-expect-continue.mjs',
+        name: 'expect-continue (interim response gated off)',
+        mutate(dir) {
+          const p = 'src/web/http_server.cpp';
+          const src = readIn(dir, p);
+          const from = 'if (wants_continue) {';
+          if (!src.includes(from)) {
+            throw new Error('expect-continue: the wants_continue guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'if (false) {'));
+        },
+        needle: /the 100 \(Continue\) write is not reachable/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

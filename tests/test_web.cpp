@@ -6407,6 +6407,66 @@ static void TestB34rWrongMethodIs405Not404() {
     srv.Stop();
 }
 
+// RFC 9110 10.1.1 (server requirements): an HTTP/1.1 request whose method,
+// target URI and complete header section carry a 100-continue expectation and
+// a body indication MUST get either an immediate final status code (derivable
+// from method/target/headers alone) or an immediate 100 (Continue). The server
+// MUST NOT wait for the content before answering. The old shape parsed the
+// header block and then blocked in the body-read loop until the request
+// deadline, so a client that correctly withheld its body until it saw 100 was
+// given nothing and then a 400 "short body".
+static void TestP374ExpectContinueGetsImmediateResponse() {
+    using namespace vgww::web;
+    HttpServer srv;
+    srv.Route("POST", "/api/p374/echo", [](const Request&) {
+        return Response::Json("{\"ok\":true}");
+    });
+    std::string err;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, err));
+    // Announce 16 bytes of content and send NONE of it: the socket stays open,
+    // exactly as a client waiting for 100 would leave it. Only an answer to the
+    // header block can satisfy the expectation.
+    asio::io_context io;
+    asio::ip::tcp::socket socket(io);
+    std::error_code ec;
+    socket.connect(asio::ip::tcp::endpoint(
+                       asio::ip::make_address("127.0.0.1"), kPort),
+                   ec);
+    CHECK(!ec);
+    const std::string head =
+        "POST /api/p374/echo HTTP/1.1\r\nHost: t\r\n"
+        "Content-Length: 16\r\nExpect: 100-continue\r\n"
+        "Connection: close\r\n\r\n";
+    asio::write(socket, asio::buffer(head), ec);
+    CHECK(!ec);
+    socket.non_blocking(true, ec);
+    CHECK(!ec);
+    std::string text;
+    char buf[4096];
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(800);
+    while (std::chrono::steady_clock::now() < deadline) {
+        const size_t n = socket.read_some(asio::buffer(buf), ec);
+        if (!ec) {
+            text.append(buf, n);
+            if (std::string::npos != text.find("\r\n\r\n")) break;
+            continue;
+        }
+        if (asio::error::eof == ec) break;
+        if (ec != asio::error::would_block && ec != asio::error::try_again) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    const size_t nl = text.find("\r\n");
+    std::printf("p374 expect: bytes=%zu first=[%s]\n", text.size(),
+                std::string::npos == nl ? "<none>" : text.substr(0, nl).c_str());
+    socket.close(ec);
+    CHECK(std::string::npos != text.find("HTTP/1.1 100 Continue"));
+    srv.Stop();
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -12939,6 +12999,7 @@ int main(int argc, char** argv) {
     TestB34oRuleRemovalIsByIdentity();
     TestB34oPersistFailureIsCountedAndNotDurable();
     TestB34rWrongMethodIs405Not404();
+    TestP374ExpectContinueGetsImmediateResponse();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

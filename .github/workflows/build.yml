@@ -58,6 +58,7 @@ jobs:
             "config-bounds-parity",
             "desc-copy-paste",
             "allow-header-completeness",
+            "expect-continue",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

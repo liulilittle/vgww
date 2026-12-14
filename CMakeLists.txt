@@ -623,6 +623,10 @@ if(VGWW_BUILD_TESTS)
 # and 9.3.2 makes HEAD implicit wherever GET is served - the list cannot be the
 # raw route table.
     add_test(NAME allow_header_completeness COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-allow-header-completeness.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P374: RFC 9110 10.1.1 requires the interim 100 (Continue) BEFORE the server
+# waits for the body - a client that withholds its body until it sees 100
+# otherwise deadlocks against the body-read loop until the request deadline.
+    add_test(NAME expect_continue COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-expect-continue.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.
