@@ -1,6 +1,21 @@
 #!/usr/bin/env node
 // Run real behavioral mutations against www/index.html copies in an isolated
 // temp root. Product files in the repository are never edited.
+//
+// P353: this harness is a MANUAL tool, deliberately not wired into ctest or
+// CI. Each of its mutations re-runs the whole logic suite (178 cases, ~60 s),
+// so a full pass costs ~9 minutes - and the selftest would pay that twice
+// (clean + mutated). That is longer than every other gate combined, on every
+// build, for coverage `gates-selftest` already provides by injecting one
+// known defect per gate. Run it by hand when changing the logic suite itself:
+//
+//     node scripts/check-web-logic-mutations.mjs .
+//
+// It was never registered, and by the time anyone ran it again it CRASHED
+// instead of testing (one mutation dropped the loop decrements and the runner
+// died of heap exhaustion; another anchored on CRLF while the page is pure LF).
+// A harness nobody runs decays silently - which is why the two fixes below
+// carry the real value, not a green line in CI.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -39,8 +54,15 @@ const mutations = [
   {
     name: 'string plus number concatenation',
     expected: 'P278 counts a quoted unsafe uint64',
+    // P353: this mutation used to replace the whole digit expression with
+    // `Number(left) + Number(right)`, which also removed the `i--` / `j--`
+    // decrements - so `while (i >= 0 || j >= 0 || carry)` never terminated and
+    // the runner grew `sum` until the process died with "JavaScript heap out
+    // of memory". The gate lives outside CI (see the registration note at the
+    // bottom), so nothing ever noticed it was crashing instead of testing.
+    // Keep the decrements, break only the arithmetic.
     before: 'const digit = (i >= 0 ? left.charCodeAt(i--) - 48 : 0) +\n      (j >= 0 ? right.charCodeAt(j--) - 48 : 0) + carry;',
-    after: 'const digit = Number(left) + Number(right);',
+    after: 'const digit = (i >= 0 ? i-- : 0) + (j >= 0 ? j-- : 0) + carry;',
   },
   {
     name: 'quoted unsafe uint64 loses exact parsing',
@@ -63,8 +85,8 @@ const mutations = [
   {
     name: 'malformed JSON keeps stale cards',
     expected: 'P278 malformed JSON refresh',
-    before: 'return JSON.parse(quoteUnsafeIntegers(bodyText));\r\n  } catch (e) {\r\n    throw new Error("err.network");\r\n  }',
-    after: 'return { gateway: { ip: "198.51.100.77", ipv6: "" }, stats: {}, bridge: {} };\r\n  } catch (e) {\r\n    throw new Error("err.network");\r\n  }',
+    before: 'return JSON.parse(quoteUnsafeIntegers(bodyText));\n  } catch (e) {\n    throw new Error("err.network");\n  }',
+    after: 'return { gateway: { ip: "198.51.100.77", ipv6: "" }, stats: {}, bridge: {} };\n  } catch (e) {\n    throw new Error("err.network");\n  }',
   },
 ];
 
