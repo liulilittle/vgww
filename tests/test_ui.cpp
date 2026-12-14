@@ -4087,6 +4087,91 @@ static vgww::ui::UiSnapshot MakeRulesSnapshot(uint64_t seq) {
     return snapshot;
 }
 
+// P343: the leases page must say the service is NOT RUNNING, not just show an
+// empty table.
+//
+// update()'s hint chain ended with the calm "runtime bindings last for this
+// session" note, and that branch ran regardless of whether a DHCP server was
+// assembled at all. With dhcp.enabled=false (or v6 switched off) the page
+// therefore showed an empty grid plus a sentence about runtime bindings -
+// which reads as "no clients right now" when the truth is "nothing is
+// serving". /api/status has published dhcp_active / dhcp6_active since P265
+// and the dashboard uses them; the leases page - the one page where an empty
+// table is ambiguous - did not.
+static void TestP343LeasesPageNamesAStoppedService() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    std::string start_error;
+    CHECK(controller.Start(start_error));
+    UiSnapshot snap = MakeRulesSnapshot(1);
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("leases");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    auto* hint = dynamic_cast<Text*>(
+        FindById(app.root(), "leases.runtime_hint"));
+    auto* tabs = dynamic_cast<SegmentedControl*>(
+        FindById(app.root(), "leases.tabs"));
+    CHECK(hint != nullptr);
+    CHECK(tabs != nullptr);
+    if (hint == nullptr || tabs == nullptr) {
+        controller.Stop();
+        return;
+    }
+
+    const std::wstring notRunning =
+        I18n::Instance().T(Str::LeasesNotRunning);
+    const std::wstring runtimeNote =
+        I18n::Instance().T(Str::LeasesRuntimeHint);
+
+    // v4 tab, service NOT assembled: the hint must name the stopped service.
+    UiSnapshot stopped = snap;
+    stopped.seq = snap.seq + 1;
+    stopped.dhcp_active = false;
+    stopped.dhcp6_active = false;
+    tabs->SetIndex(0);
+    app.Update(stopped);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->text() == notRunning);
+    CHECK(hint->text() != runtimeNote);
+
+    // v6 tab, same stopped service: same answer.
+    tabs->SetIndex(1);
+    app.Update(stopped);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->text() == notRunning);
+
+    // A RUNNING service must go back to the runtime-binding note - the new
+    // branch must not shadow the healthy message.
+    UiSnapshot running = snap;
+    running.seq = snap.seq + 2;
+    running.dhcp_active = true;
+    running.dhcp6_active = true;
+    tabs->SetIndex(0);
+    app.Update(running);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->text() == runtimeNote);
+
+    // And a real fault still outranks it.
+    UiSnapshot exhausted = running;
+    exhausted.seq = snap.seq + 3;
+    exhausted.dhcp_pool_exhausted = 5;
+    app.Update(exhausted);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    CHECK(hint->text() == I18n::Instance().T(Str::LeasesPoolExhausted));
+
+    controller.Stop();
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
+
 /// P135 W11: the command-failure broadcast. A command is posted from a page
 /// and the operator switches away before the result lands; the old
 /// DrainCommandResults told only router_->current() (the NEW page), so the
@@ -13989,6 +14074,11 @@ static void TestM10SetLabelsEqualReplay() {
     UiSnapshot first;
     first.seq = 1;
     first.dataplane_running = true;
+    // P343: these replay-stability cases describe a HEALTHY page; the service
+    // must be marked assembled or the new "not serving" hint legitimately
+    // changes the text once and the baseline shifts.
+    first.dhcp_active = true;
+    first.dhcp6_active = true;
 
     UiApp app;
     app.Compose(controller, first);
@@ -18362,6 +18452,11 @@ static void TestB10F3HoverDoesNotRelayoutLeases() {
     UiSnapshot first;
     first.seq = 1;
     first.dataplane_running = true;
+    // P343: these replay-stability cases describe a HEALTHY page; the service
+    // must be marked assembled or the new "not serving" hint legitimately
+    // changes the text once and the baseline shifts.
+    first.dhcp_active = true;
+    first.dhcp6_active = true;
     for (int i = 0; i < 2; ++i) {
         vgww::runtime::Dataplane::LeaseView lease;
         lease.mac = "AA:BB:CC:DD:EE:0" + std::to_string(i);
@@ -41333,6 +41428,7 @@ int main() {
     TestDashboardPage(); TestB132StoppedDashboardEmptyMatchesShownRows();
     TestB331StoppedDashboardFilterSortStillApplies();
     TestB331DashboardEmptyUsesOwnHint();
+    TestP343LeasesPageNamesAStoppedService();
     TestLeasesPage(); TestLeasesValidation();
     TestB264PortmapValidators();
     TestPortmapPage(); TestFirewallPage(); TestRatelimitPage();

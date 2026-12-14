@@ -583,6 +583,10 @@ namespace vgww {
             // used to read identically.
             PortmapLiveRelays,
             PortmapIdleReaped,
+            /// P343: the leases page rendered the calm runtime-binding note
+            /// even when the DHCP service was not assembled at all, so an
+            /// empty table read as "no clients" instead of "not serving".
+            LeasesNotRunning,
             _Count
 
         };

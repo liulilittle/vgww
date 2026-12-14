@@ -645,7 +645,11 @@ const CASES = [
         mutate(dir) {
           // The gate passes if EITHER console reads the key, and P265 added both
           // readers, so the mutation has to strip BOTH sides or it proves nothing.
-          for (const p of ['www/index.html', 'src/ui/pages/dashboard.cpp']) {
+          // P343 added a THIRD reader (the leases page names a stopped service),
+          // and the gate went green again until this list covered it - exactly
+          // the drift this case exists to catch.
+          for (const p of ['www/index.html', 'src/ui/pages/dashboard.cpp',
+                           'src/ui/pages/leases.cpp']) {
             const text = readIn(dir, p);
             const from = '.dhcp_active';
             if (!text.includes(from)) {

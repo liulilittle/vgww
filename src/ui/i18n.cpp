@@ -431,6 +431,7 @@ namespace vgww {
                 L"端口映射中继闲置多久后回收，秒。",  // SettingsHintPmIdleTimeout
                 L"当前活跃中继：{0} 个。",  // PortmapLiveRelays
                 L"闲置回收中继：{0} 个。",  // PortmapIdleReaped
+                L"DHCP 未提供服务：当前没有租约或静态绑定表（需 main 模式 + dhcp.enabled，或 v6 开关）。",  // LeasesNotRunning
             };
 
 
@@ -846,6 +847,7 @@ namespace vgww {
                 L"Seconds after which an idle port-map relay is reclaimed.",  // SettingsHintPmIdleTimeout
                 L"Live relays right now: {0}.",  // PortmapLiveRelays
                 L"Relays reclaimed by the idle sweep: {0}.",  // PortmapIdleReaped
+                L"DHCP is not serving: no lease or static-binding table exists right now (main mode with dhcp.enabled, or the v6 switches).",  // LeasesNotRunning
             };
 
 

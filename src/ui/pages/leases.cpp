@@ -540,6 +540,17 @@ namespace vgww {
                         hint_->SetText(
                             I18n::Instance().T(Str::LeasesPersistFailed));
                         hint_->SetColor(ColorToken::Warning);
+                    } else if (!(v6_view ? snapshot.dhcp6_active
+                                         : snapshot.dhcp_active)) {
+                        // P343: an unassembled service has no table at all, so
+                        // the empty grid must not be explained by the calm
+                        // "runtime bindings last for this session" note - that
+                        // reads as "no clients right now" when the truth is
+                        // "nothing is serving". The dashboard already publishes
+                        // this distinction (dhcp_active / dhcp6_active, P265).
+                        hint_->SetText(
+                            I18n::Instance().T(Str::LeasesNotRunning));
+                        hint_->SetColor(ColorToken::TextDim);
                     } else {
                         hint_->SetText(
                             I18n::Instance().T(Str::LeasesRuntimeHint));
