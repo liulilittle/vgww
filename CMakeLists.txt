@@ -607,6 +607,10 @@ if(VGWW_BUILD_TESTS)
     # the page was built in after a language switch. The existing tests could
     # not see it (they compared against I18n::T in the SAME language).
     add_test(NAME localized_value_refresh COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-localized-value-refresh.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P360: a user who turns off system animations must not get motion. Each
+    # animator collapses to its settled value at the start path; this gate
+    # fails when one forgets to consult the preference.
+    add_test(NAME reduced_motion_coverage COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-reduced-motion-coverage.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.

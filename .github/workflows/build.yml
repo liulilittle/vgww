@@ -54,6 +54,7 @@ jobs:
             "dashboard-parity",
             "unit-ladder-parity",
             "localized-value-refresh",
+            "reduced-motion-coverage",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

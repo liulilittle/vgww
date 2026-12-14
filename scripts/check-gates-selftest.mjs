@@ -759,6 +759,22 @@ const CASES = [
         needle: /Str::AboutMemoryManaged is written only inside Build\(\)/,
       },
       {
+        // P360: an animator whose START path stops consulting the system
+        // preference keeps spinning the frame clock with animations off.
+        script: 'check-reduced-motion-coverage.mjs',
+        name: 'reduced-motion-coverage (unguarded frame request)',
+        mutate(dir) {
+          const p = 'src/ui/controls.cpp';
+          const src = readIn(dir, p);
+          const from = '            if (!pulsing_ || !AnimationsEnabled()) {\n';
+          if (!src.includes(from)) {
+            throw new Error('reduced-motion-coverage: the SetPulsing guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, '            if (!pulsing_) {\n'));
+        },
+        needle: /StatusDotElement::SetPulsing requests an animation frame/,
+      },
+      {
         // P270: the native portmap status line lost its standalone fault
         // branch, so a relay that swallowed failures WITHOUT failing a bind
         // said "forwarding is live" on the desktop page. The gate compares the

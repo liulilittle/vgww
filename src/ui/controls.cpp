@@ -4459,7 +4459,13 @@ namespace vgww {
                 flat_ = false;
                 smoothing_pending_ = false;
             } else {
-                RequestAnimationFrame();
+                // P360: only the bounds ease needs frames, and with system
+                // animations off there is no ease to run - spinning the clock
+                // here would cost one timer frame for nothing (it self-stops on
+                // the next tick, but the tick itself is the waste).
+                if (AnimationsEnabled()) {
+                    RequestAnimationFrame();
+                }
             }
             ++content_rev;
         }
