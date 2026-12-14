@@ -1187,17 +1187,29 @@ namespace {
                 // the About page deliberately hides it). Headless / web-only
                 // runs keep the token in their console for the operator.
                 if (console_capture) {
-                    std::printf("VGWW WebUI: http://%s:%u/\n",
-                                config->web.bind.c_str(), web_port);
+                    // P348: the URL is built by core::WebUrl so an IPv6 bind
+                    // is bracketed here exactly like the About page's link and
+                    // the banner below. Three copies of this concatenation used
+                    // to exist; only one of them was found first.
+                    std::printf("VGWW WebUI: %s\n",
+                                vgww::core::WebUrl(
+                                    config->web.bind,
+                                    static_cast<uint16_t>(web_port))
+                                    .c_str());
                 } else {
                     std::printf(
-                        "VGWW WebUI: http://%s:%u/ (auth token: %s)\n",
-                        config->web.bind.c_str(), web_port,
+                        "VGWW WebUI: %s (auth token: %s)\n",
+                        vgww::core::WebUrl(
+                            config->web.bind,
+                            static_cast<uint16_t>(web_port))
+                            .c_str(),
                         web_token.c_str());
                 }
-                std::printf("vgww: WebUI running "
-                            "(manage at http://%s:%u/)\n",
-                            config->web.bind.c_str(), web_port);
+                std::printf("vgww: WebUI running (manage at %s)\n",
+                            vgww::core::WebUrl(
+                                config->web.bind,
+                                static_cast<uint16_t>(web_port))
+                                .c_str());
             }
         }
 

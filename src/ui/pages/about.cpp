@@ -10,6 +10,7 @@
 #include "ui/format.h"
 #include "ui/tray.h"
 
+#include "core/config.h"
 #include "core/memory.h"
 
 #include <windows.h>
@@ -359,11 +360,16 @@ namespace vgww {
                 }
                 const bool available = config.web_enabled && config.web_port != 0;
                 if (available) {
-                    const std::string bind =
-                        config.web_bind.empty() ? std::string("127.0.0.1")
-                                                : config.web_bind;
-                    web_url_ = L"http://" + Widen(bind) + L":" +
-                               std::to_wstring(config.web_port) + L"/";
+                    // P348: `web.bind` goes straight to asio's make_address
+                    // (http_server.cpp:313), which accepts an IPv6 literal, and
+                    // config.cpp only checks that it is non-empty and <= 256
+                    // bytes. Naive concatenation produced "http://::1:8080/" -
+                    // not a URL, so ShellExecuteW could not parse it and "Open
+                    // Web UI" silently did nothing for every IPv6 bind. The
+                    // bracketing rule lives in core::WebUrl so this page and the
+                    // console banners cannot drift apart.
+                    web_url_ = Widen(
+                        vgww::core::WebUrl(config.web_bind, config.web_port));
                     web_value_->SetText(web_url_);
                 } else {
                     web_url_.clear();

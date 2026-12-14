@@ -496,6 +496,35 @@ namespace vgww {
             return !WebBindIsLoopback(bind);
         }
 
+        /// P348: the host part of an `http://<host>:<port>/` URL for a
+        /// configured `web.bind`.
+        ///
+        /// Three places build that URL (the About page's link, and two console
+        /// banners in main.cpp), and all three used to concatenate the bind
+        /// verbatim. An IPv6 literal must be bracketed (RFC 3986 3.2.2):
+        /// "http://::1:8080/" is not a URL at all, so the About button's
+        /// ShellExecuteW could not parse it, and the banner an operator copies
+        /// from a headless run led nowhere. A value the operator already
+        /// bracketed must not get a second pair.
+        inline std::string WebUrlHost(const std::string& bind) {
+            const std::string host = bind.empty() ? std::string("127.0.0.1") : bind;
+            if (host.size() >= 2 && host.front() == '[' && host.back() == ']') {
+                return host;
+            }
+            // A colon can only mean an IPv6 literal here: a hostname cannot
+            // contain one, and a bare IPv4 address never does.
+            if (host.find(':') != std::string::npos) {
+                return "[" + host + "]";
+            }
+            return host;
+        }
+
+        /// P348: the full `http://<host>:<port>/` URL for a bind/port pair.
+        inline std::string WebUrl(const std::string& bind, uint16_t port) {
+            return "http://" + WebUrlHost(bind) + ":" +
+                   std::to_string(port) + "/";
+        }
+
 
         /// batch22 A1: accepted native appearance values.
         inline bool IsValidThemeValue(const std::string& value) noexcept {

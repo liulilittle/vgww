@@ -3503,6 +3503,26 @@ void TestB20WebEnabledDefault() {
     CHECK(WebBindRequiresToken("0.0.0.0"));
     CHECK(WebBindRequiresToken("192.168.0.240"));
 
+    // P348: the one place that builds a URL from a bind. Three call sites used
+    // to concatenate verbatim, which produced "http://::1:8080/" - not a URL.
+    CHECK(vgww::core::WebUrl("127.0.0.1", 8080) == "http://127.0.0.1:8080/");
+    CHECK(vgww::core::WebUrl("192.168.0.240", 8080) ==
+          "http://192.168.0.240:8080/");
+    CHECK(vgww::core::WebUrl("gateway.local", 8080) ==
+          "http://gateway.local:8080/");
+    // An IPv6 literal is bracketed (RFC 3986 3.2.2).
+    CHECK(vgww::core::WebUrl("::1", 8080) == "http://[::1]:8080/");
+    CHECK(vgww::core::WebUrl("fd00::1", 8080) == "http://[fd00::1]:8080/");
+    CHECK(vgww::core::WebUrl("::", 8080) == "http://[::]:8080/");
+    // Already bracketed: no second pair.
+    CHECK(vgww::core::WebUrl("[::1]", 8080) == "http://[::1]:8080/");
+    // Empty bind falls back to loopback, the same default About shows.
+    CHECK(vgww::core::WebUrl("", 8080) == "http://127.0.0.1:8080/");
+    // The port is rendered as a plain decimal, no separators.
+    CHECK(vgww::core::WebUrl("127.0.0.1", 65535) ==
+          "http://127.0.0.1:65535/");
+    CHECK(vgww::core::WebUrl("127.0.0.1", 80) == "http://127.0.0.1:80/");
+
     // Priority rule (shared by main.cpp and the tests).
     CHECK(WebEnabledEffective(true, false, false));
     CHECK(WebEnabledEffective(false, true, false));   // --web forces on

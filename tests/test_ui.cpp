@@ -7518,6 +7518,40 @@ static void TestAboutPage() {
     CHECK(text("about.web_url") == L"http://127.0.0.1:8080/");
     CHECK(open_web != nullptr && open_web->enabled);
 
+    // P348: an IPv6 bind must be bracketed. `web.bind` is passed straight to
+    // asio's make_address (http_server.cpp:313), which accepts "::1" - and
+    // config.cpp only checks that it is non-empty and <= 256 bytes. Naively
+    // concatenating gives "http://::1:8080/", which is not a URL at all: the
+    // button's ShellExecuteW gets a string it cannot parse, so "Open Web UI"
+    // silently does nothing for every IPv6 bind.
+    UiSnapshot web_v6 = web_on;
+    web_v6.seq = 6;
+    web_v6.config.web_bind = "::1";
+    app.Update(web_v6);
+    CHECK(text("about.web_url") == L"http://[::1]:8080/");
+    CHECK(open_web != nullptr && open_web->enabled);
+
+    // The full form too, so the fix is not just "prefix a bracket on ::1".
+    UiSnapshot web_v6_full = web_on;
+    web_v6_full.seq = 7;
+    web_v6_full.config.web_bind = "fd00::1";
+    app.Update(web_v6_full);
+    CHECK(text("about.web_url") == L"http://[fd00::1]:8080/");
+
+    // A hostname that merely CONTAINS a colon-free dot must stay unbracketed,
+    // and a bracketed literal typed by the operator must not be double-wrapped.
+    UiSnapshot web_host = web_on;
+    web_host.seq = 8;
+    web_host.config.web_bind = "gateway.local";
+    app.Update(web_host);
+    CHECK(text("about.web_url") == L"http://gateway.local:8080/");
+
+    UiSnapshot web_v6_already = web_on;
+    web_v6_already.seq = 9;
+    web_v6_already.config.web_bind = "[::1]";
+    app.Update(web_v6_already);
+    CHECK(text("about.web_url") == L"http://[::1]:8080/");
+
     controller.Stop();
 }
 
