@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (178 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '178/178 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (179 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '179/179 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (178 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '178/178 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (179 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '179/179 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6129,6 +6129,42 @@ cases.push(['a rate below one MiB is never shown as "1.0 MiB"', async () => {
      'no rate under 1048524.8 B may print MiB: ' + offenders.slice(0, 4).join(', '));
 }]);
 
+// P354: fmtRate() stopped at MiB while the native FormatBps() goes B/KiB/MiB/
+// GiB/TiB. On a 10GbE link the Web tile therefore printed "1024.0 MiB/s" where
+// the native dashboard printed "1.0 GiB/s" - the exact self-contradictory
+// reading batch183/batch331 removed from the KiB/MiB boundary, just one unit
+// higher. Both numbers come from the same /api/system payload, so an operator
+// comparing the two consoles sees them disagree by a whole unit.
+cases.push(['a rate at a GiB never prints "1024.0 MiB"', async () => {
+  const render = (bps) => vm.runInContext('fmtRate(' + bps + ')', context);
+  const MIB = vm.runInContext('t("rate.mib")', context);
+  const GIB = vm.runInContext('t("rate.gib")', context);
+
+  // 1 GiB/s exactly: the native side says "1.0 GiB".
+  eq(render(1073741824), '1.0' + GIB,
+     'exactly a GiB, got: ' + render(1073741824));
+  // The largest value whose KiB/MiB display rounds up still belongs to MiB.
+  eq(render(1073689395), '1023.9' + MIB,
+     'just below a GiB is 1023.9 MiB, got: ' + render(1073689395));
+  eq(render(1073689395.2), '1.0' + GIB,
+     'the first value that rounds to 1024.0 MiB is 1.0 GiB, got: ' +
+       render(1073689395.2));
+
+  // No rate between 1 MiB and 1 TiB may print a MiB value of 1024.0 or more:
+  // that reading contradicts itself (1024 MiB IS a GiB).
+  const offenders = [];
+  for (let v = 1048576; v < 1099511627776; v *= 1.07) {
+    const txt = render(Math.round(v));
+    const num = parseFloat(txt);
+    if (txt.indexOf(MIB) >= 0 && num >= 1024) {
+      offenders.push(Math.round(v) + ' -> ' + txt);
+    }
+    if (txt.indexOf(MIB) >= 0 && num < 1024) continue;  // legal
+  }
+  eq(offenders.length, 0,
+     'no MiB reading may reach 1024.0: ' + offenders.slice(0, 4).join(', '));
+}]);
+
 // batch331: fmt() had no T bucket, so a counter at 1e12 printed "1000.00 G" -
 // exactly the self-contradictory reading the function's own comment says it
 // removes (1000 G IS 1 T). G is displayed to two decimals, so it promotes when
@@ -9664,7 +9700,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 178;
+const MIN_CASES = 179;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

@@ -11288,9 +11288,11 @@ bg:pm.live
 bg:pm.live_relays
 bg:pm.port_busy
 bg:rate.b
+bg:rate.gib
 bg:rate.kib
 bg:rate.mib
 bg:rate.per
+bg:rate.tib
 bg:rl.edit
 bg:set.applied
 bg:set.badnum
@@ -50308,9 +50310,11 @@ kam:pm.live
 kam:pm.live_relays
 kam:pm.port_busy
 kam:rate.b
+kam:rate.gib
 kam:rate.kib
 kam:rate.mib
 kam:rate.per
+kam:rate.tib
 kam:rl.edit
 kam:set.applied
 kam:set.badnum
@@ -83373,9 +83377,11 @@ nyn:pm.live
 nyn:pm.live_relays
 nyn:pm.port_busy
 nyn:rate.b
+nyn:rate.gib
 nyn:rate.kib
 nyn:rate.mib
 nyn:rate.per
+nyn:rate.tib
 nyn:rl.edit
 nyn:set.applied
 nyn:set.badnum
