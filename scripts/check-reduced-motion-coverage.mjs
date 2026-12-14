@@ -29,6 +29,15 @@
 //      AnimationsEnabled (detected by scanning back for the nearest assignment
 //      to the same member the guard would zero out).
 //
+// KNOWN GAP (P363 measured, not fixed): "conditional here + this class knows
+// the preference" also accepts an UNRELATED condition. Adding
+// `if (dirty) RequestAnimationFrame();` to a class that already consults the
+// flag somewhere else would pass. Closing that needs cross-function data-flow
+// analysis (the condition's member is a two-hop derivation of the flag), which
+// three attempts failed to approximate without false positives - see
+// .opencode/discover.md. Treat this gate as "a new animator that never mentions
+// the preference fails", not as "every frame request is proven guarded".
+//
 // Because (2) is heuristic, the gate is deliberately scoped to the files that
 // own animators (controls.cpp, pages/*.cpp) and reports the line of every
 // unguarded frame request so a human can judge it. It must NOT be widened to
