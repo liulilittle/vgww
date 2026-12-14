@@ -299,6 +299,14 @@ namespace vgww {
                 for (InfoRow* row : rows_) {
                     row->label->SetText(i18n.T(row->key));
                 }
+                // P356: this row's VALUE is a localized string, not a reading
+                // from the snapshot - Build() writes it once and Update() has
+                // no data source to refill it from. Without this line a
+                // language switch relabelled the row and left the value in the
+                // language the page was built in.
+                if (memory_.value != nullptr) {
+                    memory_.value->SetText(i18n.T(Str::AboutMemoryManaged));
+                }
                 if (autostart_label_ != nullptr) {
                     autostart_label_->SetText(i18n.T(Str::TrayAutostart));
                 }

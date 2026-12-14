@@ -7455,6 +7455,28 @@ static void TestAboutPage() {
     CHECK(text("about.driver") == I18n::Instance().T(Str::StatusRunning));
     CHECK(!text("about.license").empty());
 
+    // P356: `about.memory` writes a LOCALIZED string (Str::AboutMemoryManaged)
+    // exactly once, in Build(). Every other About row is refilled by Update(),
+    // but this one has no data source - it only carries a label. So a language
+    // switch relabelled the row and left its VALUE in the language it was built
+    // in: the page read "Memory backend / System default" in one language and
+    // the other language stayed behind.
+    {
+      const std::wstring zh_value = I18n::Instance().T(Str::AboutMemoryManaged);
+      CHECK(text("about.memory") == zh_value);
+      I18n::Instance().SetLang(Lang::En);
+      // RefreshLabels is what a language switch calls on a built page.
+      app.Update(snapshot);
+      app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+      const std::wstring en_value = I18n::Instance().T(Str::AboutMemoryManaged);
+      CHECK(en_value != zh_value);            // the fixture really differs
+      CHECK(text("about.memory") == en_value);  // and the row follows it
+      I18n::Instance().SetLang(Lang::ZhCN);
+      app.Update(snapshot);
+      app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+      CHECK(text("about.memory") == zh_value);
+    }
+
     // The autostart switch starts from the registry and posts on toggle.
     auto* autostart = dynamic_cast<Checkbox*>(FindById(app.root(), "about.autostart"));
     CHECK(autostart != nullptr);
