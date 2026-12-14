@@ -909,6 +909,13 @@ namespace vgww {
             /// DFS helper: advances `node`, records activity into `any_active`,
             /// and recurses into visible children.
             void CollectAnimationActivity(Element* node, float dt, bool& any_active);
+            /// P360: reads the OS "show animations in Windows" preference
+            /// (SPI_GETCLIENTAREAANIMATION) and publishes it through
+            /// ui::SetAnimationsEnabled. Called at construction and on
+            /// WM_SETTINGCHANGE, so flipping the preference while the app runs
+            /// takes effect without a restart (a false->true flip also re-arms
+            /// the frame clock for any animator still mid-ease).
+            void RefreshSystemAnimationPreference() noexcept;
             /// W11 G-1: non-mutating DFS - true when any visible node is
             /// mid-animation (same visible-prune contract as
             /// CollectAnimationActivity, without its advance/invalidate side

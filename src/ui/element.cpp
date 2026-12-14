@@ -263,6 +263,21 @@ namespace vgww {
             }
         }
 
+        namespace {
+            /// P360: see SetAnimationsEnabled. Default true so a headless run
+            /// (or any caller that never publishes a preference) animates
+            /// exactly as before.
+            bool g_animations_enabled = true;
+        }  // namespace
+
+        void SetAnimationsEnabled(bool enabled) noexcept {
+            g_animations_enabled = enabled;
+        }
+
+        bool AnimationsEnabled() noexcept {
+            return g_animations_enabled;
+        }
+
         void NoteElementContentChanged(Element* element) {
             if (element == nullptr ||
                 g_content_dirty.size() >= kMaxContentDirty) {

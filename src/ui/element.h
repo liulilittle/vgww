@@ -444,6 +444,23 @@ namespace vgww {
         /// UI thread only; a missing requester is a safe no-op.
         void RequestAnimationFrame();
 
+        /// P360: the OS-level "show animations in Windows" preference
+        /// (SPI_GETCLIENTAREAANIMATION). The window publishes it at startup and
+        /// on WM_SETTINGCHANGE; the Web console has honoured the equivalent
+        /// `prefers-reduced-motion` since it was written, so a user who turned
+        /// animations off system-wide still got the native page entrance,
+        /// dialog pop, toast slide, hover fade and the breathing status dot.
+        ///
+        /// Controls read this through AnimationsEnabled() and jump straight to
+        /// their settled state instead of easing toward it. It is a PROCESS
+        /// preference (one window per process), so a plain global is the
+        /// honest representation; no per-element copy can go stale.
+        void SetAnimationsEnabled(bool enabled) noexcept;
+        /// False when the user disabled system animations. Default true, so
+        /// headless tests and any caller that never publishes a preference
+        /// keep the animated behaviour they had before.
+        bool AnimationsEnabled() noexcept;
+
         /// Layout-request seam (batch20, same shape as the animation
         /// requester): the window installs a requester at construction; a
         /// control whose IN-LAYOUT size changed (a picker expanding its list)

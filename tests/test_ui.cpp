@@ -17981,6 +17981,123 @@ static void TestP359ConsoleAnchorUsesOccurrenceNotFirstTextMatch() {
     console_log::ClearForTest();
     I18n::Instance().SetLang(Lang::ZhCN);
 }
+// P360: the native UI never read the OS "show animations in Windows"
+// preference (SPI_GETCLIENTAREAANIMATION), while the Web console has honoured
+// the equivalent `prefers-reduced-motion` since it was written. So a user who
+// turned animations off system-wide - often for vestibular disorder - still
+// got the page fade, the dialog pop, the toast slide, the hover fades and a
+// breathing status dot, and paid a 33 ms frame clock for the privilege.
+//
+// The contract asserted here is "the settled state is entered immediately, and
+// no frame clock is requested": every animator below would otherwise report an
+// active animation on the frame right after it starts.
+static void TestP360ReducedMotionSkipsEveryAnimation() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    // --- Baseline: with animations ON (the default) each one really animates.
+    SetAnimationsEnabled(true);
+    CHECK(AnimationsEnabled());
+    {
+        StackPanel page(Orientation::Vertical, 0.0f);
+        page.BeginEntrance();
+        CHECK(page.entrance_progress() == 0.0f);
+        CHECK(page.HasActiveAnimation());
+    }
+    {
+        DialogHost host;
+        host.ShowMessageText(L"t", L"b", L"ok");
+        // open_t_ is private; HasActiveAnimation is the public contract.
+        CHECK(host.HasActiveAnimation());
+    }
+    {
+        ToastHost host;
+        host.ShowText(L"toast", ToastKind::Info);
+        CHECK(host.HasActiveAnimation());
+    }
+    {
+        StatusDotElement dot;
+        dot.SetPulsing(true);
+        CHECK(dot.HasActiveAnimation());
+    }
+
+    // --- Reduced motion: the same starts must land settled and inert.
+    // NOTE: a VgwwWindow constructor publishes the REAL OS preference, so this
+    // must run without one in scope. The reduced-motion assertions below are
+    // all on standalone controls, so that holds here. SetAnimationsEnabled is
+    // checked for read-back first: if a window were alive it would have
+    // overwritten the flag and this line would name the culprit instead of
+    // failing obscurely later.
+    SetAnimationsEnabled(false);
+    CHECK(!AnimationsEnabled());
+
+    {
+        StackPanel page(Orientation::Vertical, 0.0f);
+        page.BeginEntrance();
+        std::printf("P360 page entrance=%.2f active=%d\n",
+                    static_cast<double>(page.entrance_progress()),
+                    page.HasActiveAnimation() ? 1 : 0);
+        CHECK(page.entrance_progress() == 1.0f);
+        CHECK(!page.HasActiveAnimation());
+    }
+    {
+        DialogHost host;
+        host.ShowMessageText(L"t", L"b", L"ok");
+        CHECK(!host.HasActiveAnimation());
+    }
+    {
+        ToastHost host;
+        host.ShowText(L"toast", ToastKind::Info);
+        CHECK(!host.HasActiveAnimation());
+    }
+    {
+        StatusDotElement dot;
+        dot.SetPulsing(true);
+        // Steady, fully opaque, and - crucially - it must NOT hold the shared
+        // frame clock open, which is what HasActiveAnimation gates.
+        std::printf("P360 dot alpha=%.2f active=%d\n",
+                    static_cast<double>(dot.dot_alpha()),
+                    dot.HasActiveAnimation() ? 1 : 0);
+        CHECK(dot.dot_alpha() == 1.0f);
+        CHECK(!dot.HasActiveAnimation());
+    }
+    {
+        // Hover fades: the colour must jump to its target, not ease there.
+        Button button(L"go", ButtonStyle::Secondary);
+        button.Arrange(Rect{0.0f, 0.0f, 120.0f, 32.0f});
+        button.OnMouseMove(Point{10.0f, 10.0f});
+        CHECK(!button.HasActiveAnimation());
+        button.OnMouseMove(Point{500.0f, 500.0f});
+        CHECK(!button.HasActiveAnimation());
+    }
+    {
+        LinkElement link(L"more", L"https://example.invalid/");
+        link.Arrange(Rect{0.0f, 0.0f, 120.0f, 24.0f});
+        link.OnMouseMove(Point{10.0f, 10.0f});
+        CHECK(!link.HasActiveAnimation());
+    }
+    {
+        ContextMenu menu;
+        ContextMenu::Item item;
+        item.label = L"one";
+        item.run = [] {};
+        menu.Show(Point{10.0f, 10.0f}, {item});
+        CHECK(!menu.HasActiveAnimation());
+    }
+    {
+        SparklineElement spark;
+        spark.SetActive(true);
+        spark.SetPreferredHeight(36.0f);
+        spark.Push(1.0);
+        spark.Arrange(Rect{0.0f, 0.0f, 280.0f, 36.0f});
+        spark.Push(2.0);  // a new sample starts the bounds ease
+        CHECK(!spark.HasActiveAnimation());
+    }
+
+    // Restore the default so later cases see the shipped behaviour.
+    SetAnimationsEnabled(true);
+}
+
 static void TestB72TableHoverFollowsOffsetClamp() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42002,6 +42119,7 @@ int main() {
     TestB73ConsolePaintDoesNotScroll();
     TestP358ConsoleWheelScalesWithDelta();
     TestP359ConsoleAnchorUsesOccurrenceNotFirstTextMatch();
+    TestP360ReducedMotionSkipsEveryAnimation();
     TestB72TableHoverFollowsOffsetClamp();
     TestB71SelectMousePickRevealsSelection();
     TestB68SelectPopupWheelScrollSurvivesPaint();

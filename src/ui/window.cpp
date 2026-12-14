@@ -147,6 +147,10 @@ namespace vgww {
 
         VgwwWindow::VgwwWindow() : titlebar_h_(DarkTheme().titlebar_h) {
             ApplyDpi(96.0f);
+            // P360: publish the OS "show animations" preference before any
+            // control can start an animation (pages build lazily, so no
+            // entrance has run yet). See RefreshSystemAnimationPreference.
+            RefreshSystemAnimationPreference();
             // Install the animation-request seam so a control's status change
             // can spin up the ~16 ms clock. Single-window app: the last
             // constructed window owns the seam (accepted, see task notes).
@@ -959,6 +963,33 @@ namespace vgww {
                 ::KillTimer(hwnd_, kAnimationTimerId);
             }
             animation_active_ = false;
+        }
+
+        void VgwwWindow::RefreshSystemAnimationPreference() noexcept {
+            // P360: SPI_GETCLIENTAREAANIMATION is the "show animations in
+            // Windows" switch (Settings > Accessibility > Visual effects >
+            // Animation effects), the same intent as the Web console's
+            // prefers-reduced-motion. A failed query leaves the previous
+            // value alone rather than inventing a preference.
+            BOOL enabled = TRUE;
+            if (!::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled,
+                                         0)) {
+                return;
+            }
+            const bool on = enabled != FALSE;
+            if (on == AnimationsEnabled()) {
+                return;
+            }
+            SetAnimationsEnabled(on);
+            if (on) {
+                // Turning animation back on: an animator frozen at its settled
+                // state has nothing to resume, but the pulse/entrance elements
+                // hold the clock only while mid-animation, so re-probe the tree
+                // instead of assuming it is idle.
+                if (root_ != nullptr && AnyActiveAnimation(root_)) {
+                    RequestAnimationFrame();
+                }
+            }
         }
 
         void VgwwWindow::RunMessageLoop() {
@@ -4135,6 +4166,14 @@ namespace vgww {
                 case WM_CLOSE:
                     HandleCloseRequest();
                     return 0;
+                case WM_SETTINGCHANGE:
+                    // P360: the accessibility "show animations" switch, a
+                    // theme change and an accent-colour change all arrive
+                    // here; the animation read is idempotent and cheap, so
+                    // re-reading on every broadcast is simpler than decoding
+                    // the wparam area string.
+                    RefreshSystemAnimationPreference();
+                    break;  // let DefWindowProc do its own bookkeeping
                 case kExitWakeMessage:
                     ::DestroyWindow(hwnd);
                     return 0;

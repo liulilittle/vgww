@@ -446,8 +446,13 @@ namespace vgww {
           }
 
         void StackPanel::BeginEntrance() noexcept {
-            entrance_t_ = 0.0f;
-            RequestAnimationFrame();
+            // P360: with system animations off the page appears at its
+            // settled opacity immediately; starting the clock and easing over
+            // kPageOpenSeconds is exactly the motion the preference disables.
+            entrance_t_ = AnimationsEnabled() ? 0.0f : 1.0f;
+            if (entrance_t_ < 1.0f) {
+                RequestAnimationFrame();
+            }
         }
 
         void StackPanel::AdvanceAnimation(float dt_seconds) {
@@ -4129,11 +4134,14 @@ namespace vgww {
             anchor_ = at;
             hover_ = -1;
             open_ = !items_.empty();
-            open_t_ = 0.0f;
+            // P360: with system animations off the menu is already settled.
+            open_t_ = AnimationsEnabled() ? 0.0f : 1.0f;
             ++content_rev;
             InvalidateLayout();
             if (open_) {
-                RequestAnimationFrame();
+                if (open_t_ < 1.0f) {
+                    RequestAnimationFrame();
+                }
                 RequestLayoutFrame();
             }
         }
@@ -4547,7 +4555,8 @@ namespace vgww {
             from_hi_ = shown_hi;
             to_lo_ = lo;
             to_hi_ = hi;
-            gear_t_ = 0.0f;
+            // P360: with system animations off the axis is already settled.
+            gear_t_ = AnimationsEnabled() ? 0.0f : 1.0f;
         }
 
         void SparklineElement::DisplayBounds(double& lo, double& hi) const
@@ -5027,8 +5036,10 @@ namespace vgww {
             pulsing_ = pulsing;
             pulse_accum_ = 0.0f;
             pulse_step_pending_ = pulsing;  // the first frame after enabling
-            if (!pulsing_) {
-                alpha_ = 1.0f;  // steady state: always fully opaque
+            if (!pulsing_ || !AnimationsEnabled()) {
+                // Steady state: fully opaque. P360: a user who turned system
+                // animations off must not get a breathing indicator either.
+                alpha_ = 1.0f;
             } else {
                 RequestAnimationFrame();
             }
@@ -5071,8 +5082,9 @@ namespace vgww {
 
         bool StatusDotElement::HasActiveAnimation() const noexcept {
             // ONLY while pulsing: a stopped/failed app must fall back to zero
-            // timer ticks (the "idle costs nothing" contract).
-            return pulsing_;
+            // timer ticks (the "idle costs nothing" contract). P360: with
+            // system animations off the dot never holds the clock open.
+            return pulsing_ && AnimationsEnabled();
         }
 
         Size StatusDotElement::MeasureCore(Size available) {
@@ -5263,8 +5275,11 @@ namespace vgww {
                                              Padding{0.0f, 4.0f, 0.0f, 0.0f})));
             visible = true;
             // T9 entrance: restart the fade/scale and spin the frame clock.
-            open_t_ = 0.0f;
-            RequestAnimationFrame();
+            // P360: with system animations off the dialog is already settled.
+            open_t_ = AnimationsEnabled() ? 0.0f : 1.0f;
+            if (open_t_ < 1.0f) {
+                RequestAnimationFrame();
+            }
         }
 
         StackPanel* DialogHost::FieldHost() {
@@ -5652,13 +5667,16 @@ namespace vgww {
             entry.text = text;
             entry.kind = kind;
             entry.shown = std::chrono::steady_clock::now();
-            entry.t = 0.0f;  // T9: slide/fade in
+            // P360: with system animations off the toast is already settled.
+            entry.t = AnimationsEnabled() ? 0.0f : 1.0f;
             toasts_.push_back(entry);
             if (toasts_.size() > kToastMax) {
                 toasts_.erase(toasts_.begin());  // drop the oldest
             }
             ++content_rev;
-            RequestAnimationFrame();  // T9 entrance: spin the frame clock
+            if (entry.t < 1.0f) {
+                RequestAnimationFrame();  // T9: spin the frame clock
+            }
         }
 
         void ToastHost::ShowText(std::wstring text, ToastKind kind) {
@@ -5667,13 +5685,16 @@ namespace vgww {
             entry.kind = kind;
             entry.raw_text = std::move(text);
             entry.shown = std::chrono::steady_clock::now();
-            entry.t = 0.0f;  // T9: slide/fade in
+            // P360: with system animations off the toast is already settled.
+            entry.t = AnimationsEnabled() ? 0.0f : 1.0f;
             toasts_.push_back(entry);
             if (toasts_.size() > kToastMax) {
                 toasts_.erase(toasts_.begin());  // drop the oldest
             }
             ++content_rev;
-            RequestAnimationFrame();  // T9 entrance: spin the frame clock
+            if (entry.t < 1.0f) {
+                RequestAnimationFrame();  // T9: spin the frame clock
+            }
         }
 
         void ToastHost::Clear() {
@@ -6088,9 +6109,16 @@ namespace vgww {
             if (inside != hover_) {
                 hover_ = inside;
                 ++content_rev;  // hover state is visual only: never consumes
-                // T7: a hover change starts (or reverses) the background
-                // transition. The clock self-stops once the target is reached.
-                RequestAnimationFrame();
+                // P360: with system animations off the hover colour is
+                // applied immediately instead of easing over kHoverSeconds.
+                if (AnimationsEnabled()) {
+                    // T7: a hover change starts (or reverses) the background
+                    // transition. The clock self-stops once the target is
+                    // reached.
+                    RequestAnimationFrame();
+                } else {
+                    hover_t_ = hover_ ? 1.0f : 0.0f;
+                }
             }
             return false;
         }
@@ -7109,7 +7137,13 @@ namespace vgww {
             if (inside != hover_) {
                 hover_ = inside;
                 ++content_rev;  // hover underline/brighten are visual only
-                RequestAnimationFrame();  // batch27: ease the colour
+                // P360: see Button::OnMouseMove - no ease when the user has
+                // turned system animations off.
+                if (AnimationsEnabled()) {
+                    RequestAnimationFrame();  // batch27: ease the colour
+                } else {
+                    hover_t_ = hover_ ? 1.0f : 0.0f;
+                }
             }
             return false;
         }
