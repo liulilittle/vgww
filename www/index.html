@@ -5433,11 +5433,16 @@ async function refreshStatus() {
 
 // batch37r: same fixed clock text as the native UI. batch51 (user): unified
 // fixed HH:MM:SS - hours count total hours (no separate day bucket).
+// P367: the hour FIELD is clamped to 99, matching format.cpp's FixedTimeText
+// (P141 B-7). Without it a one-year DHCPv6 lease printed "8760:00:00" here
+// while the native leases page printed "99:00:00" for the same row - the
+// column also widened from 8 to 9 characters. Minutes and seconds keep
+// counting (100 h reads 99:00:00, not 99:59:59), exactly like the native rule.
 function fmtFixedTime(seconds) {
   if (seconds == null || !isFinite(seconds)) return "";
   let s = Math.max(0, Math.floor(seconds));
   const two = v => String(v).padStart(2, "0");
-  const h = Math.floor(s / 3600);
+  const h = Math.min(99, Math.floor(s / 3600));
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   return two(h) + ":" + two(m) + ":" + two(sec);

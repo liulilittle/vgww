@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (179 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '179/179 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (180 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '180/180 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (179 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '179/179 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (180 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '180/180 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -9166,6 +9166,41 @@ cases.push(['P297: every tabbable element has a visible focus ring', async () =>
      JSON.stringify(focusSelectors) + ')');
 }]);
 
+// P367: the native UI clamps an uptime/lease clock to TWO hour digits (P141
+// B-7: `FixedTimeText` caps hours at 99, so "8760:00:00" never widens the
+// column). The Web formatter copied the HH:MM:SS shape but not the cap, so a
+// one-year DHCPv6 lease rendered "8760:00:00" on the Web leases page while the
+// native leases page showed "99:00:00" for the same row. Two views of one
+// fact, two different strings.
+//
+// The lease column is the case that matters: `fmtFixedTime(r.expires_in_s)` at
+// index.html:6855/6869. A device's last-seen age and the uptime row can also
+// cross the boundary (an app left running for four days).
+cases.push(['P367: the Web clock clamps hours at two digits like the native one', async () => {
+  // Below an hour: SS? no - the shared contract is always HH:MM:SS.
+  eq(sandbox.fmtFixedTime(0), '00:00:00', 'zero renders as 00:00:00');
+  eq(sandbox.fmtFixedTime(65), '00:01:05', '65 s is 00:01:05');
+  eq(sandbox.fmtFixedTime(3661), '01:01:01', '3661 s is 01:01:01');
+  // The last value that still fits two digits.
+  eq(sandbox.fmtFixedTime(99 * 3600 + 59 * 60 + 59), '99:59:59',
+     '99:59:59 is the widest value the column was designed for');
+  // The native rule (P141 B-7) clamps the HOUR FIELD only: minutes and seconds
+  // keep counting, so 100 h reads 99:00:00, not 99:59:59.
+  eq(sandbox.fmtFixedTime(100 * 3600), '99:00:00',
+     'the hundredth hour must clamp to 99:00:00 (P141 B-7), got: ' +
+     JSON.stringify(sandbox.fmtFixedTime(100 * 3600)));
+  // A one-year DHCPv6 lease is the real-world case: the native leases page
+  // shows 99:00:00 for it, so the Web page must too.
+  eq(sandbox.fmtFixedTime(8760 * 3600), '99:00:00',
+     'a one-year lease must not print 8760:00:00, got: ' +
+     JSON.stringify(sandbox.fmtFixedTime(8760 * 3600)));
+  // Minutes/seconds are NOT clamped with the hour: 100 h 30 m 15 s keeps its
+  // minute/second fields, which is what FixedTimeText does.
+  eq(sandbox.fmtFixedTime(100 * 3600 + 30 * 60 + 15), '99:30:15',
+     'only the hour field is capped, got: ' +
+     JSON.stringify(sandbox.fmtFixedTime(100 * 3600 + 30 * 60 + 15)));
+}]);
+
 // P301: a container that scrolls must be keyboard-reachable. Below 768px the
 // tables get `min-width:520px` and `white-space:nowrap`, so `.tablewrap`'s
 // `overflow-x:auto` really does overflow - and a keyboard-only user could not
@@ -9700,7 +9735,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 179;
+const MIN_CASES = 180;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
