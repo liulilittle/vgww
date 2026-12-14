@@ -739,6 +739,26 @@ const CASES = [
         needle: /the Web console has "GiB" but the native ladder does not/,
       },
       {
+        // P356: the gate must fail when a localized value is written only in a
+        // Build() body. Delete the refresh-path line and expect the About page's
+        // memory row to be named.
+        script: 'check-localized-value-refresh.mjs',
+        name: 'localized-value-refresh (build-only value)',
+        mutate(dir) {
+          const p = 'src/ui/pages/about.cpp';
+          const src = readIn(dir, p);
+          const from =
+            'if (memory_.value != nullptr) {\n' +
+            '                    memory_.value->SetText(i18n.T(Str::AboutMemoryManaged));\n' +
+            '                }\n';
+          if (!src.includes(from)) {
+            throw new Error('localized-value-refresh: the memory refresh block moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, ''));
+        },
+        needle: /Str::AboutMemoryManaged is written only inside Build\(\)/,
+      },
+      {
         // P270: the native portmap status line lost its standalone fault
         // branch, so a relay that swallowed failures WITHOUT failing a bind
         // said "forwarding is live" on the desktop page. The gate compares the

@@ -53,6 +53,7 @@ jobs:
             "stats-surface-coverage",
             "dashboard-parity",
             "unit-ladder-parity",
+            "localized-value-refresh",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

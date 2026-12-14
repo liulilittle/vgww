@@ -603,6 +603,10 @@ if(VGWW_BUILD_TESTS)
     # rate ladder stopped at MiB while the native one ran to TiB, so a 10GbE
     # link read "1024.0 MiB/s" on one console and "1.0 GiB/s" on the other.
     add_test(NAME unit_ladder_parity COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-unit-ladder-parity.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # P356: a page's localized VALUE written only in Build() keeps the language
+    # the page was built in after a language switch. The existing tests could
+    # not see it (they compared against I18n::T in the SAME language).
+    add_test(NAME localized_value_refresh COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-localized-value-refresh.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.
