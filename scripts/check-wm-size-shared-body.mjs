@@ -138,4 +138,43 @@ if (/SIZE_MINIMIZED/.test(seamCode)) {
        'to HandleSizeMessage so the tested path IS the product path');
 }
 
-console.log(`OK ${NAME} (shared WM_SIZE body is called by the case and the seam)`);
+// (3) P388: the SAME shape on the restore side. The tray callbacks and the
+// second-launch activation message must both go through RestoreFromTray();
+// the activation message is a private WndProc case, so a headless test cannot
+// reach it - measured, bypassing it left every test green.
+const activateIdx = src.indexOf('case kActivateMessage:');
+if (activateIdx < 0) {
+  fail('the kActivateMessage case is missing from WndProc');
+}
+const activateEnd = src.indexOf('case WM_DPICHANGED:', activateIdx);
+const activateBlock = src.slice(activateIdx,
+                                  activateEnd < 0 ? src.length : activateEnd);
+if (!/RestoreFromTray\s*\(/.test(activateBlock)) {
+  fail('the kActivateMessage case bypasses RestoreFromTray() - a second ' +
+       'launch would restore the window without clearing hidden_to_tray_ ' +
+       'or re-arming the frame clock');
+}
+
+// (4) P388: the tray callbacks must drive both shared bodies rather than raw
+// ShowWindow calls.
+const trayIdx = src.indexOf('tray::SetCallbacks(tray::Callbacks{');
+if (trayIdx < 0) {
+  fail('the tray SetCallbacks block is missing');
+}
+const trayEnd = src.indexOf('});', trayIdx);
+const trayBlock = src.slice(trayIdx, trayEnd < 0 ? src.length : trayEnd);
+if (!/RestoreFromTray\s*\(/.test(trayBlock)) {
+  fail('the tray callbacks do not call RestoreFromTray()');
+}
+if (!/ApplyTrayHidden\s*\(/.test(trayBlock)) {
+  fail('the tray callbacks do not call ApplyTrayHidden() - the "Hide" item ' +
+       'would skip hidden_to_tray_ and leave the clock running');
+}
+if (/ShowWindow\s*\(/.test(trayBlock)) {
+  fail('the tray callbacks call ShowWindow directly; they must go through ' +
+       'RestoreFromTray()/ApplyTrayHidden() so the occlusion state stays ' +
+       'consistent');
+}
+
+console.log(`OK ${NAME} (shared WM_SIZE body is called by the case and the ` +
+            `seam; tray restore/hide go through their shared bodies)`);

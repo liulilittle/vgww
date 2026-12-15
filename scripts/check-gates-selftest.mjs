@@ -1283,6 +1283,42 @@ const CASES = [
         },
         needle: /SendSizeForTest does not call HandleSizeMessage/,
       },
+      {
+        // P388: a second launch restores the window through kActivateMessage,
+        // which is a private WndProc case. Bypassing the shared restore body
+        // there leaves hidden_to_tray_ stale and the clock dead - and no
+        // headless test can reach it.
+        script: 'check-wm-size-shared-body.mjs', name: 'wm-size-shared-body (activation bypasses restore)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const text = readIn(dir, p);
+          const from = `                    RestoreFromTray();
+                    ::SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0,`;
+          if (!text.includes(from)) {
+            throw new Error('wm-size-shared-body: the activation restore call moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from,
+            `                    ::ShowWindow(hwnd, SW_SHOW);
+                    ::SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0,`));
+        },
+        needle: /kActivateMessage case bypasses RestoreFromTray/,
+      },
+      {
+        // P388: a tray callback calling ShowWindow directly would skip both
+        // the occlusion flag and the clock suspension.
+        script: 'check-wm-size-shared-body.mjs', name: 'wm-size-shared-body (tray callback hides raw)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const text = readIn(dir, p);
+          const from = '                [this] { ApplyTrayHidden(); },';
+          if (!text.includes(from)) {
+            throw new Error('wm-size-shared-body: the tray hide callback moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from,
+            '                [this] { ::ShowWindow(hwnd_, SW_HIDE); ApplyTrayHidden(); },'));
+        },
+        needle: /tray callbacks call ShowWindow directly/,
+      },
     ];
 
 const failures = [];

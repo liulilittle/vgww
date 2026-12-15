@@ -31218,6 +31218,77 @@ static void TestP387WmSizeMinimizeSuspendsClock() {
     window.SetRoot(nullptr);
 }
 
+// P388: P386 made `window_occluded()` include `hidden_to_tray_`, but nothing
+// in the tree ever CLEARED that flag. After one close-to-tray, every restore
+// path (tray "Show window", "Open dashboard", a second launch) showed the
+// window while `window_occluded()` stayed true, so the frame clock could
+// never restart - the status dot froze for the rest of the session.
+//
+// Red: HideToTray() then restore => hidden flag still set, clock stays dead.
+// P388 second half: the tray menu's "Hide" item called ShowWindow(SW_HIDE)
+// directly. It never set hidden_to_tray_, so window_occluded() stayed false
+// while the window was invisible and the frame clock kept ticking for it -
+// the mirror image of the restore defect.
+static void TestP388TrayHideMenuSuspendsClock() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    mount->Add(std::move(dot));
+    mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+    VgwwWindow window;
+    window.SetTrayActiveForTest(true);
+    window.SetRoot(mount.get());
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+    CHECK(!window.window_occluded());
+
+    window.HideToTrayMenuForTest();
+    std::printf("p388 tray hide: hidden=%d occluded=%d clock=%d\n",
+                window.hidden_to_tray() ? 1 : 0,
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    CHECK(window.hidden_to_tray());
+    CHECK(window.window_occluded());
+    CHECK(!window.animation_active());
+    window.SetRoot(nullptr);
+}
+
+static void TestP388RestoreFromTrayClearsOcclusion() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    mount->Add(std::move(dot));
+    mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+    VgwwWindow window;
+    window.SetTrayActiveForTest(true);
+    window.SetRoot(mount.get());
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+
+    window.HideToTray();
+    CHECK(window.hidden_to_tray());
+    CHECK(window.window_occluded());
+    CHECK(!window.animation_active());
+
+    window.ShowFromTrayForTest();
+    std::printf("p388 after restore: hidden=%d occluded=%d clock=%d\n",
+                window.hidden_to_tray() ? 1 : 0,
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    CHECK(!window.hidden_to_tray());
+    CHECK(!window.window_occluded());
+    CHECK(window.animation_active());
+    window.SetRoot(nullptr);
+}
+
 static void TestP387CaptionMinimizeSuspendsClock() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42791,6 +42862,8 @@ int main() {
     TestB28SparklineFlow();
     TestB28FixedScale();
     TestB28TaskManagerLook();
+    TestP388RestoreFromTrayClearsOcclusion();
+    TestP388TrayHideMenuSuspendsClock();
     TestP387CaptionMinimizeSuspendsClock();
     TestP387WmSizeMinimizeSuspendsClock();
     TestP386HiddenWindowStopsAnimationClock();

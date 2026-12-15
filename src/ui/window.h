@@ -285,12 +285,24 @@ namespace vgww {
             /// Test seam (P386): drives the minimize transition without a live
             /// hwnd so the clock suspension is headless-testable.
             void SetMinimizedForTest(bool minimized);
+            /// P388: restores the window from the tray through the ONE shared
+            /// body the tray callbacks and the activation message use.
+            void ShowFromTrayForTest();
+            /// P388: hides through the ONE shared body the tray "Hide" item
+            /// and the close-confirm path use.
+            void HideToTrayMenuForTest();
             /// Test seam (P387): feeds one WM_SIZE to the real handler body so
             /// the SIZE_MINIMIZED branch is headless-testable. A live window
             /// cannot be minimized from a test.
             void SendSizeForTest(UINT size_kind);
             /// P387: the shared WM_SIZE body (WndProc case + test seam).
             void HandleSizeMessage(UINT size_kind);
+            /// P388: the shared restore-from-tray body (tray callbacks, the
+            /// second-launch activation and the test seam all call it).
+            void RestoreFromTray();
+            /// P388: the shared hide-to-tray body (tray "Hide" menu + the
+            /// close-confirm path). Sets hidden_to_tray_ and stops the clock.
+            void ApplyTrayHidden();
             /// batch29 P1: the animation clock's period. The only animations
             /// left are a 1.2 s dot breath and a 120 ms gear ease, so 30 fps
             /// is indistinguishable while halving the frame count.

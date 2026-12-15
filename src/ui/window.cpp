@@ -684,16 +684,12 @@ namespace vgww {
             }
 
             tray::SetCallbacks(tray::Callbacks{
-                [this] {
-                    ::ShowWindow(hwnd_, SW_SHOW);
-                    ::SetForegroundWindow(hwnd_);
-                },
-                [this] { ::ShowWindow(hwnd_, SW_HIDE); },
+                [this] { RestoreFromTray(); },
+                [this] { ApplyTrayHidden(); },
                 [this] {
                     // batch29: "Open dashboard" - show the window and let the
                     // app navigate (the window owns the show, the app the page).
-                    ::ShowWindow(hwnd_, SW_SHOW);
-                    ::SetForegroundWindow(hwnd_);
+                    RestoreFromTray();
                     if (on_open_dashboard) {
                         on_open_dashboard();
                     }
@@ -780,6 +776,58 @@ namespace vgww {
             }
         }
 
+        void VgwwWindow::RestoreFromTray() {
+            // P388: the ONE body every restore-from-tray entry runs: the tray
+            // "Show window", the tray "Open dashboard" and the second-launch
+            // activation. It must clear hidden_to_tray_, or window_occluded()
+            // stays true forever after the first close-to-tray and the frame
+            // clock can never start again.
+            hidden_to_tray_ = false;
+            if (hwnd_) {
+                // batch25b: SW_SHOW does not clear the minimized state, so a
+                // minimized instance must be restored first. A tray instance
+                // is simply hidden and still takes SW_SHOW.
+                if (::IsIconic(hwnd_)) {
+                    ::ShowWindow(hwnd_, SW_RESTORE);
+                } else {
+                    ::ShowWindow(hwnd_, SW_SHOW);
+                }
+                ::SetForegroundWindow(hwnd_);
+            }
+            // Re-probe: the tree may still want to animate (the status dot
+            // pulses for as long as the service runs).
+            if (root_ != nullptr && AnyActiveAnimation(root_)) {
+                RequestAnimationFrame();
+            }
+        }
+
+        void VgwwWindow::ShowFromTrayForTest() {
+            // P388: delegate to the product body rather than reproducing it -
+            // a seam that copies the logic would let the real path rot unseen.
+            RestoreFromTray();
+        }
+
+        void VgwwWindow::HideToTrayMenuForTest() {
+            // P388: the tray "Hide" entry used a raw ShowWindow(SW_HIDE).
+            ApplyTrayHidden();
+        }
+
+        void VgwwWindow::ApplyTrayHidden() {
+            // P388: the ONE body that hides to the tray. The tray menu's "Hide"
+            // item used ShowWindow(SW_HIDE) directly, so it neither set
+            // hidden_to_tray_ nor stopped the frame clock (window_occluded()
+            // stayed false while the window was invisible).
+            if (hwnd_) {
+                ::ShowWindow(hwnd_, SW_HIDE);
+            }
+            hidden_to_tray_ = true;
+            // P386: hiding to the tray suspends the frame clock. The status dot
+            // pulses for as long as the service runs, so leaving the clock armed
+            // meant ~30 ticks and repaint posts per second for a window nobody
+            // can see.
+            StopAnimationFrame();
+        }
+
         void VgwwWindow::HideToTray() {
             if (!tray_active_) {
                 RequestExit();  // no tray icon: hiding would strand us
@@ -794,15 +842,7 @@ namespace vgww {
             if (on_close_to_tray) {
                 on_close_to_tray();
             }
-            if (hwnd_) {
-                ::ShowWindow(hwnd_, SW_HIDE);
-            }
-            hidden_to_tray_ = true;
-            // P386: hiding to the tray suspends the frame clock. The status dot
-            // pulses for as long as the service runs, so leaving the clock armed
-            // meant ~30 ticks and repaint posts per second for a window nobody
-            // can see.
-            StopAnimationFrame();
+            ApplyTrayHidden();
         }
 
         void VgwwWindow::HandleKillFocusForTest() {
@@ -3891,11 +3931,11 @@ namespace vgww {
                     // batch25b: SW_SHOW does not clear the minimized state, so
                     // a minimized instance must be restored first. A tray
                     // instance is simply hidden and still takes SW_SHOW.
-                    if (::IsIconic(hwnd)) {
-                        ::ShowWindow(hwnd, SW_RESTORE);
-                    } else {
-                        ::ShowWindow(hwnd, SW_SHOW);
-                    }
+                    // P388: route through the ONE restore body, so this entry
+                    // clears hidden_to_tray_ and re-arms the frame clock like
+                    // the tray menu does. It also does the iconic->
+                    // SW_RESTORE step.
+                    RestoreFromTray();
                     ::SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0,
                                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
                     ::BringWindowToTop(hwnd);
