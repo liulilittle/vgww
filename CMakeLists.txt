@@ -720,6 +720,15 @@ if(VGWW_BUILD_TESTS)
     # deliberately publish-only.
     add_test(NAME route_key_consumption COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-route-key-consumption.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 
+    # P387: the minimize state has to come from WM_SIZE/wparam, but WndProc is
+    # private and a headless test cannot deliver a real WM_SIZE. The answer is
+    # to extract the case body (HandleSizeMessage) and have BOTH the case and a
+    # test seam call it. The seam must DELEGATE, not re-implement: measured, a
+    # re-implementing seam kept the test green after the whole SIZE_MINIMIZED
+    # branch was deleted from the case. Only a static gate can see the case's
+    # call site.
+    add_test(NAME wm_size_shared_body COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-wm-size-shared-body.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+
     # The built-in installer (src/driver/installer.cpp) resolves the ndisrd
     # payload from the vgww.exe directory; fail if the build did not place
     # ndisrd.sys / ndisrd_lwf.inf / ndisrd.cat next to the executable.

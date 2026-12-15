@@ -942,6 +942,23 @@ namespace vgww {
             InvalidateRect(bounds);
         }
 
+        void VgwwWindow::HandleSizeMessage(UINT size_kind) {
+            // P387: the ONE body that decides whether the window counts as
+            // occluded from a size message. The WndProc case and the test seam
+            // both call it, so the tested path cannot drift from the product
+            // path.
+            SetMinimizedForTest(size_kind == SIZE_MINIMIZED);
+        }
+
+        void VgwwWindow::SendSizeForTest(UINT size_kind) {
+            // P387: run the EXACT body the WM_SIZE case runs. A re-implementation
+            // here would let the case rot while the test stayed green - measured:
+            // deleting the whole SIZE_MINIMIZED branch left this test passing.
+            HandleSizeMessage(size_kind);
+            Relayout();
+            Invalidate();
+        }
+
         void VgwwWindow::SetMinimizedForTest(bool minimized) {
             if (minimized == minimized_) {
                 return;
@@ -1825,6 +1842,11 @@ namespace vgww {
             }
             switch (index) {
                 case 0:
+                    // P387: the caption button is a REAL minimize entry, so it
+                    // must drive the same state the clock suspension reads.
+                    // P386 wired only the test seam, which left the product
+                    // path ticking for a minimized window.
+                    SetMinimizedForTest(true);
                     if (hwnd_ != nullptr) {
                         ::ShowWindow(hwnd_, SW_MINIMIZE);
                     }
@@ -3971,6 +3993,11 @@ namespace vgww {
                     // close-time geometry save. WM_MOVE arrives on a drag, so
                     // the pair covers both position and size.
                     CaptureNormalRect();
+                    // P387: honour SIZE_MINIMIZED / SIZE_RESTORED. A hand
+                    // minimize (Win+Down, the taskbar, Alt+Space > Minimize)
+                    // arrives here and nowhere else; ignoring wparam left the
+                    // frame clock running for an iconified window.
+                    HandleSizeMessage(static_cast<UINT>(wparam));
                     Relayout();
                     Invalidate();
                     return 0;

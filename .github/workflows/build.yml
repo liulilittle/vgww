@@ -77,7 +77,8 @@ jobs:
             "stop-persist-split-parity",
             "web-logic-runner-guards",
             "web-animation-composited",
-            "web-status-text"
+            "web-status-text",
+            "wm-size-shared-body"
           )
           $failed = @()
           foreach ($gate in $gates) {

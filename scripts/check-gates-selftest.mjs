@@ -1251,6 +1251,38 @@ const CASES = [
         },
         needle: /process\.md: cannot read/,
       },
+      {
+        // P387: the WM_SIZE case stopped calling the shared body. A headless
+        // test cannot deliver a real WM_SIZE, so nothing else notices - the
+        // hand-minimize path would silently stop reading wparam again.
+        script: 'check-wm-size-shared-body.mjs', name: 'wm-size-shared-body (case bypassed)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const text = readIn(dir, p);
+          const from = '                    HandleSizeMessage(static_cast<UINT>(wparam));\n';
+          if (!text.includes(from)) {
+            throw new Error('wm-size-shared-body: the WM_SIZE call moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from, ''));
+        },
+        needle: /WM_SIZE case does not call HandleSizeMessage/,
+      },
+      {
+        // P387: the seam re-implemented the decision instead of delegating.
+        // This is the shape that let both v2 and v3 survive during development.
+        script: 'check-wm-size-shared-body.mjs', name: 'wm-size-shared-body (seam re-derives)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const text = readIn(dir, p);
+          const from = '            HandleSizeMessage(size_kind);\n';
+          if (!text.includes(from)) {
+            throw new Error('wm-size-shared-body: the seam call moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from,
+            '            SetMinimizedForTest(size_kind == SIZE_MINIMIZED);\n'));
+        },
+        needle: /SendSizeForTest does not call HandleSizeMessage/,
+      },
     ];
 
 const failures = [];

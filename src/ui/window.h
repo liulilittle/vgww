@@ -285,6 +285,12 @@ namespace vgww {
             /// Test seam (P386): drives the minimize transition without a live
             /// hwnd so the clock suspension is headless-testable.
             void SetMinimizedForTest(bool minimized);
+            /// Test seam (P387): feeds one WM_SIZE to the real handler body so
+            /// the SIZE_MINIMIZED branch is headless-testable. A live window
+            /// cannot be minimized from a test.
+            void SendSizeForTest(UINT size_kind);
+            /// P387: the shared WM_SIZE body (WndProc case + test seam).
+            void HandleSizeMessage(UINT size_kind);
             /// batch29 P1: the animation clock's period. The only animations
             /// left are a 1.2 s dot breath and a 120 ms gear ease, so 30 fps
             /// is indistinguishable while halving the frame count.

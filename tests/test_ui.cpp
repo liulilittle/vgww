@@ -31172,6 +31172,84 @@ static void TestB63AnimationRepaintGate() {
 //
 // The state to assert is the CLOCK, not the pixel path: RequestAnimationFrame
 // is decoupled from hwnd_ precisely so this is headless-testable.
+// P387: P386 suspended the frame clock for an "occluded" window, but only the
+// two TEST seams ever set the flag. The real minimize entry points - the
+// caption minimize button and a hand minimize (WM_SIZE/SIZE_MINIMIZED) - never
+// touched minimized_, so on a live session the clock kept running exactly as
+// before the fix. The seam was green while the product path was not.
+//
+// (a) is asserted here through seams that already existed. (b) needs a WM_SIZE
+// seam, so it lives in the second test added with the fix.
+// P387 (b): a hand minimize - Win+Down, the taskbar, Alt+Space > Minimize -
+// arrives as WM_SIZE/SIZE_MINIMIZED and nowhere else. The handler used to read
+// only the LOWORD/LOWORD size and ignore wparam entirely.
+static void TestP387WmSizeMinimizeSuspendsClock() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto make_mount = []() {
+        auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+        auto dot = std::make_unique<StatusDotElement>();
+        dot->SetPulsing(true);
+        mount->Add(std::move(dot));
+        mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+        return mount;
+    };
+
+    auto mount = make_mount();
+    VgwwWindow window;
+    window.SetRoot(mount.get());
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+
+    window.SendSizeForTest(SIZE_MINIMIZED);
+    std::printf("p387 WM_SIZE minimized: occluded=%d clock=%d\n",
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    CHECK(window.window_occluded());
+    CHECK(!window.animation_active());
+
+    window.SendSizeForTest(SIZE_RESTORED);
+    std::printf("p387 WM_SIZE restored: occluded=%d clock=%d\n",
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    CHECK(!window.window_occluded());
+    CHECK(window.animation_active());
+    window.SetRoot(nullptr);
+}
+
+static void TestP387CaptionMinimizeSuspendsClock() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto make_mount = []() {
+        auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+        auto dot = std::make_unique<StatusDotElement>();
+        dot->SetPulsing(true);
+        mount->Add(std::move(dot));
+        mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+        return mount;
+    };
+
+    auto mount = make_mount();
+    VgwwWindow window;
+    window.SetRoot(mount.get());
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+    CHECK(!window.window_occluded());
+
+    const Rect button = window.CaptionButtonRectForTest(0);
+    const Point centre{button.x + button.w * 0.5f,
+                       button.y + button.h * 0.5f};
+    CHECK(window.HandleCaptionButtonClickForTest(centre));
+    std::printf("p387 caption minimize: occluded=%d clock=%d\n",
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    CHECK(window.window_occluded());
+    CHECK(!window.animation_active());
+    window.SetRoot(nullptr);
+}
+
 static void TestP386HiddenWindowStopsAnimationClock() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42713,6 +42791,8 @@ int main() {
     TestB28SparklineFlow();
     TestB28FixedScale();
     TestB28TaskManagerLook();
+    TestP387CaptionMinimizeSuspendsClock();
+    TestP387WmSizeMinimizeSuspendsClock();
     TestP386HiddenWindowStopsAnimationClock();
     TestB28StatusDotPulse();
     TestB63StatusDotPulseRate();
