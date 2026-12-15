@@ -6625,6 +6625,69 @@ static void TestP377DecodedComponentsRejectControlBytes() {
     srv.Stop();
 }
 
+// RFC 8259 7: a JSON string may contain unescaped characters only in the
+// ranges %x20-21 / %x23-5B / %x5D-10FFFF - every C0 control byte must be
+// escaped (\u00XX, or the short forms for the ones that have one). The
+// hand-written JsonGetString scanned for the closing quote and pushed every
+// other byte straight into the value, so a raw 0x01 inside a string was
+// accepted as data. That matters because the value is then STORED (a DHCP
+// binding's hostname is persisted and re-served) and logged verbatim.
+//
+// The rest of the parser already rejects what it cannot represent: an
+// unknown escape and a malformed \uXXXX both return false. This is the same
+// class - a byte the grammar does not allow - so it must be refused, not
+// passed through.
+static void TestP378JsonStringRejectsRawControlBytes() {
+    using namespace vgww::web;
+    HttpServer srv;
+    std::string seen_hostname;
+    srv.Route("POST", "/api/p378/echo", [&seen_hostname](const Request& req) {
+        if (!JsonGetString(req.body, "hostname", seen_hostname)) {
+            return Response::Error(400, "hostname required");
+        }
+        return Response::Json("{\"ok\":true}");
+    });
+    std::string err;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, err));
+
+    struct Case {
+        const char* name;
+        std::string body;
+        int expect;
+    };
+    Case cases[] = {
+        {"raw 0x01 in a string",
+         std::string("{\"hostname\":\"a") + '\x01' + "b\"}",
+         400},
+        {"raw 0x1F in a string",
+         std::string("{\"hostname\":\"a") + '\x1f' + "b\"}",
+         400},
+        {"raw NUL in a string",
+         std::string("{\"hostname\":\"a") + '\0' + "b\"}",
+         400},
+        {"escaped \u0001 is legal JSON",
+         "{\"hostname\":\"a\\u0001b\"}",
+         200},
+        {"plain ASCII is legal JSON",
+         "{\"hostname\":\"host-01\"}",
+         200},
+        {"raw UTF-8 is legal JSON",
+         "{\"hostname\":\"å®¢åä¸»æº\"}",
+         200},
+    };
+    for (const Case& c : cases) {
+        seen_hostname.clear();
+        std::string resp;
+        const int status = HttpPostWithin(kPort, "/api/p378/echo", c.body,
+                                          resp, 2000);
+        std::printf("p378 json(%s): status=%d expected=%d len=%zu\n", c.name,
+                    status, c.expect, seen_hostname.size());
+        CHECK(c.expect == status);
+    }
+    srv.Stop();
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13161,6 +13224,7 @@ int main(int argc, char** argv) {
     TestP375HostHeaderIsRequired();
     TestP376HeaderValueRejectsControlBytes();
     TestP377DecodedComponentsRejectControlBytes();
+    TestP378JsonStringRejectsRawControlBytes();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

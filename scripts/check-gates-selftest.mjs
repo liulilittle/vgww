@@ -889,6 +889,27 @@ const CASES = [
         needle: /the decoded PATH is never checked/,
       },
       {
+        // P378: a raw 0x01 in a JSON string was pushed straight into the value.
+        // The over-strict reverse (rejecting >= 0x80) breaks every UTF-8 value,
+        // so the mutation picks the under-strict side.
+        script: 'check-json-string-controls.mjs',
+        name: 'json-string-controls (raw control accepted)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = `                const unsigned char byte = static_cast<unsigned char>(c);
+                if (byte < 0x20) {
+                    return false;
+                }
+`;
+          if (!src.includes(from)) {
+            throw new Error('json-string-controls: the control guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, ''));
+        },
+        needle: /the unescaped-byte pass-through has no control-byte guard/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

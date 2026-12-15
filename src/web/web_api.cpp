@@ -351,6 +351,18 @@ namespace vgww {
                     out = std::move(value);
                     return true;
                 }
+                // RFC 8259 7: an unescaped character inside a string may only
+                // be %x20-21 / %x23-5B / %x5D-10FFFF. A raw C0 control byte
+                // (NUL, 0x01-0x1F) is outside that set and must arrive as an
+                // escape; the branches above handle every legal escape. This
+                // is the same class as the unknown-escape and malformed-\u
+                // rejections: a byte the grammar cannot represent is refused,
+                // never passed through. Without it a raw 0x01 became data that
+                // a DHCP binding then stored and re-served.
+                const unsigned char byte = static_cast<unsigned char>(c);
+                if (byte < 0x20) {
+                    return false;
+                }
                 value.push_back(c);
                 ++i;
             }

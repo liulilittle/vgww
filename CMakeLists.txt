@@ -636,6 +636,9 @@ if(VGWW_BUILD_TESTS)
 # P377: %00/%0A/%7F decode back into bytes the RAW scan cannot see; the decoded
 # path and query components must be validated too.
     add_test(NAME decoded_component_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-decoded-component-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P378: RFC 8259 7 - an unescaped JSON string character may only be %x20+; a raw
+# C0 control byte must arrive as an escape, and UTF-8 must stay accepted.
+    add_test(NAME json_string_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-json-string-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.
