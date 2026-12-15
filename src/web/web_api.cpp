@@ -235,10 +235,46 @@ namespace vgww {
             }
         }  // namespace
 
+        /// Finds the needle while SKIPPING every string VALUE, so a key name
+        /// that appears inside another field's text can never be mistaken for
+        /// the field itself. {"hostname":"x\"ip\":\"1.2.3.4","ip":"5.6.7.8"}
+        /// used to answer with the inner decoy because body.find() scans the
+        /// whole buffer. Returns npos when the key is absent at top level.
+        size_t FindJsonKeyOutsideStrings(const std::string& body,
+                                         const std::string& needle) {
+            size_t i = 0;
+            while (i < body.size()) {
+                if ('"' == body[i]) {
+                    // Walk the whole string literal, honouring escapes, then
+                    // continue scanning AFTER it.
+                    size_t j = i + 1;
+                    while (j < body.size()) {
+                        if ('\\' == body[j] && j + 1 < body.size()) {
+                            j += 2;
+                            continue;
+                        }
+                        if ('"' == body[j]) {
+                            break;
+                        }
+                        ++j;
+                    }
+                    // The literal that STARTS at i is a key when the needle
+                    // begins exactly here.
+                    if (0 == body.compare(i, needle.size(), needle)) {
+                        return i;
+                    }
+                    i = (j < body.size()) ? j + 1 : body.size();
+                    continue;
+                }
+                ++i;
+            }
+            return std::string::npos;
+        }
+
         bool JsonGetString(const std::string& body, const char* key,
                            std::string& out) {
             const std::string needle = "\"" + std::string(key) + "\"";
-            const size_t at = body.find(needle);
+            const size_t at = FindJsonKeyOutsideStrings(body, needle);
             if (std::string::npos == at) return false;
             size_t scan = at + needle.size(); /* skip legal JSON whitespace after the key */
             while (scan < body.size() && IsJsonWhitespace(body[scan])) ++scan;
@@ -375,7 +411,7 @@ namespace vgww {
         bool JsonGetNumber(const std::string& body, const char* key,
                            uint32_t& out) {
             const std::string needle = "\"" + std::string(key) + "\"";
-            const size_t at = body.find(needle);
+            const size_t at = FindJsonKeyOutsideStrings(body, needle);
             if (std::string::npos == at) return false;
             size_t start = at + needle.size(); /* skip legal whitespace up to the colon */
             while (start < body.size() && IsJsonWhitespace(body[start])) ++start;

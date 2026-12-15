@@ -1,0 +1,87 @@
+// ============================================================================
+// check-json-key-scanner.mjs
+//
+// JsonGetString / JsonGetNumber used body.find("\"key\"") - a search over the
+// WHOLE buffer. A key name that appears inside another field's TEXT matched
+// first, so
+//   {"hostname":"x\"ip\":\"10.0.0.9","ip":"1.2.3.4"}
+// answered with the embedded decoy instead of the real field. /api/dhcp/bindings
+// reads mac and ip this way and then STORES them, so a caller could pin a client
+// to an address it never named in the actual field.
+//
+// The fix is a scanner that walks string literals (skipping escape pairs) and
+// only matches a needle at the START of a literal. This gate pins:
+//   A. both readers go through that scanner, not body.find, and
+//   B. the scanner still skips \" pairs - without that it closes a value one
+//      quote early and loses the real key after it.
+//
+// Exit: 0 = OK, 1 = FAIL.
+// ============================================================================
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const NAME = 'json-key-scanner';
+const root = process.argv[2];
+if (!root) {
+  console.error(`FAIL ${NAME}: missing <repo-root> argument ` +
+                '(usage: node scripts/check-json-key-scanner.mjs <repo-root>)');
+  process.exit(1);
+}
+
+const REL = 'src/web/web_api.cpp';
+let src;
+try {
+  src = readFileSync(join(resolve(root), REL), 'utf8');
+} catch (e) {
+  console.error(`FAIL ${NAME}: cannot read ${REL}: ${e.message}`);
+  process.exit(1);
+}
+
+const fail = (detail) => {
+  console.error(`FAIL ${NAME}: ${detail}`);
+  process.exit(1);
+};
+
+// --- A. the scanner exists and skips escape pairs ---------------------------
+const SCANNER = 'size_t FindJsonKeyOutsideStrings(';
+const scannerAt = src.indexOf(SCANNER);
+if (scannerAt < 0) {
+  fail(`no ${JSON.stringify(SCANNER)} in ${REL} - the key lookup is back to a ` +
+       'raw body.find() and will match a key name embedded in another value');
+}
+const scannerEnd = src.indexOf('\n        }\n', scannerAt);
+if (scannerEnd < 0) {
+  fail('cannot find the end of FindJsonKeyOutsideStrings - update this gate');
+}
+const scanner = src.slice(scannerAt, scannerEnd);
+if (!/'\\\\' == body\[j\]/.test(scanner) && !/\\\\/.test(scanner)) {
+  fail('the scanner does not skip escaped characters - a \\" inside a value ' +
+       'would be treated as the closing quote');
+}
+if (!/j \+=\s*2/.test(scanner)) {
+  fail('the scanner does not advance by two over an escape pair');
+}
+if (!/body\.compare\(i,\s*needle\.size\(\),\s*needle\)/.test(scanner)) {
+  fail('the scanner never compares the needle at a literal start, so it can ' +
+       'never find a key');
+}
+
+// --- B. both readers use it -------------------------------------------------
+for (const fn of ['JsonGetString', 'JsonGetNumber']) {
+  const at = src.indexOf(`bool ${fn}(const std::string& body`);
+  if (at < 0) {
+    fail(`cannot find ${fn} in ${REL}`);
+  }
+  const nextFn = src.indexOf('\n        bool ', at + 10);
+  const body = src.slice(at, nextFn < 0 ? src.length : nextFn);
+  if (!/FindJsonKeyOutsideStrings\(body,\s*needle\)/.test(body)) {
+    fail(`${fn} does not use FindJsonKeyOutsideStrings - it can still read a ` +
+         'decoy key embedded in another field\'s text');
+  }
+  if (/body\.find\(needle\)/.test(body)) {
+    fail(`${fn} still calls body.find(needle) somewhere - that search sees ` +
+         'inside string values');
+  }
+}
+
+console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped)`);

@@ -639,6 +639,9 @@ if(VGWW_BUILD_TESTS)
 # P378: RFC 8259 7 - an unescaped JSON string character may only be %x20+; a raw
 # C0 control byte must arrive as an escape, and UTF-8 must stay accepted.
     add_test(NAME json_string_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-json-string-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P379: the JSON key lookup searched string VALUES, so a decoy key embedded
+# in another field's text was read instead of the real field.
+    add_test(NAME json_key_scanner COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-json-key-scanner.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.

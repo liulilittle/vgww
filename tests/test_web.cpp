@@ -6688,6 +6688,67 @@ static void TestP378JsonStringRejectsRawControlBytes() {
     srv.Stop();
 }
 
+// JsonGetString / JsonGetNumber locate a key with body.find("\"key\""), which
+// searches the WHOLE body - including inside other strings' VALUES. A body like
+//   {"hostname":"x\"ip\":\"10.0.0.9","ip":"1.2.3.4"}
+// has the needle "\"ip\"" appearing first inside the hostname text, so the
+// extractor read the WRONG occurrence and answered with the attacker-chosen
+// inner value instead of the real field.
+//
+// The consequence is not cosmetic: /api/dhcp/bindings reads mac and ip this way
+// and then stores them, so a caller could pin a client to an address it never
+// named in the actual field - and every other route that reads a string or a
+// number has the same shape.
+//
+// The fix has to SKIP string values while scanning for the key, so only a
+// top-level key position can match.
+static void TestP379JsonKeyNotMatchedInsideStringValue() {
+    using namespace vgww::web;
+
+    // The needle "ip" occurs inside the hostname value BEFORE the real key.
+    const std::string body =
+        "{\"hostname\":\"pre\"ip\":\"10.0.0.9\"post\",\"ip\":\"1.2.3.4\"}";
+    std::string ip;
+    const bool got = JsonGetString(body, "ip", ip);
+    std::printf("p379 key-in-value: got=%d ip=[%s]\n", got ? 1 : 0, ip.c_str());
+    CHECK(got);
+    // The real field wins; the decoy inside the string must be invisible.
+    CHECK("1.2.3.4" == ip);
+
+    // Same shape for the numeric reader: the decoy is inside a string value.
+    const std::string num_body =
+        "{\"note\":\"x\"wan_port\":9\",\"wan_port\":8443}";
+    uint32_t port = 0;
+    const bool got_num = JsonGetNumber(num_body, "wan_port", port);
+    std::printf("p379 num-in-value: got=%d port=%u\n", got_num ? 1 : 0, port);
+    CHECK(got_num);
+    CHECK(8443u == port);
+
+    // The mechanic the scanner relies on: a \" inside a value is an ESCAPED
+    // quote, not the end of the literal. If the pair is not skipped, the bogus
+    // "string" it opens ends one quote late and the walk stays odd - the real
+    // top-level "ip" after the comma is then never recognised, so the field
+    // reads as ABSENT when it is present.
+    const std::string escaped_body =
+        "{\"note\":\"a\\\"x\",\"ip\":\"9.9.9.9\"}";
+    std::string ip2;
+    const bool got2 = JsonGetString(escaped_body, "ip", ip2);
+    std::printf("p379 escaped-quote: got=%d ip=[%s]\n", got2 ? 1 : 0,
+                ip2.c_str());
+    CHECK(got2);
+    CHECK("9.9.9.9" == ip2);
+
+    // A body whose decoy is the ONLY occurrence must read as "absent", not as
+    // the decoy. Otherwise the route cannot tell "not sent" from "sent in a
+    // string".
+    const std::string decoy_only = "{\"note\":\"pre\"mac\":\"aa\"post\"}";
+    std::string mac;
+    const bool got_decoy = JsonGetString(decoy_only, "mac", mac);
+    std::printf("p379 decoy-only: got=%d mac=[%s]\n", got_decoy ? 1 : 0,
+                mac.c_str());
+    CHECK(!got_decoy);
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13225,6 +13286,7 @@ int main(int argc, char** argv) {
     TestP376HeaderValueRejectsControlBytes();
     TestP377DecodedComponentsRejectControlBytes();
     TestP378JsonStringRejectsRawControlBytes();
+    TestP379JsonKeyNotMatchedInsideStringValue();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

@@ -63,6 +63,7 @@ jobs:
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",
+            "json-key-scanner",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

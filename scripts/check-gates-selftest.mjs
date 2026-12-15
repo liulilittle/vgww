@@ -909,6 +909,23 @@ const CASES = [
         },
         needle: /the unescaped-byte pass-through has no control-byte guard/,
       },
+
+      {
+        // P379: the key lookup scanned string VALUES, so a decoy key inside
+        // another field's text was read instead of the real one.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (reader bypasses scanner)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = 'const size_t at = FindJsonKeyOutsideStrings(body, needle);';
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the scanner call moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'const size_t at = body.find(needle);'));
+        },
+        needle: /does not use FindJsonKeyOutsideStrings/,
+      },
       {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
