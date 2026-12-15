@@ -13271,6 +13271,49 @@ static void TestP385ConsoleViewShowsFocusEmphasis() {
 // when the element is gone or hidden - never when it is disabled - so a table
 // focused before its page went busy (or a console focused before a modal state
 // disabled it) still scrolled on the arrow keys and still opened its row menu.
+// P392: P391 closed the keyboard route (RouteKey drops a disabled focus and
+// the three missing OnKeyDown guards were added). The IME path is a SEPARATE
+// route that never goes through RouteKey: WM_IME_COMPOSITION calls
+// ImeCommitResult -> FocusedTextInput() -> CommitComposition. FocusedTextInput
+// only cleared a focus that had left the tree; it never asked whether the
+// focused field was still enabled. A field disabled while it held focus
+// (ui_debug sets e->enabled directly, and a page can disable a subtree) still
+// accepted CJK input that the keyboard route rightly rejects.
+static void TestP392DisabledInputRejectsImeCommit() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto root = std::make_unique<StackPanel>(Orientation::Vertical);
+    TextInputElement* input = static_cast<TextInputElement*>(
+        root->Add(std::make_unique<TextInputElement>()));
+    input->id = "ime.field";
+    root->Arrange(Rect{0.0f, 0.0f, 320.0f, 120.0f});
+
+    VgwwWindow window;
+    window.SetRoot(root.get());
+    window.SetFocusForTest(input);
+    CHECK(window.FocusedForTest() == input);
+
+    // Baseline while enabled: the commit really edits the field.
+    window.ImeStartComposition();
+    window.ImeCommitResult(L"\u4e2d");
+    CHECK(input->value() == L"\u4e2d");
+
+    // Disabled: the keyboard route refuses (P391), so the IME route must too.
+    input->enabled = false;
+    const std::wstring before = input->value();
+    window.ImeStartComposition();
+    window.ImeCommitResult(L"\u6587");
+    std::printf("p392 disabled ime: size %zu -> %zu\n", before.size(),
+                input->value().size());
+    CHECK(input->value() == before);
+    // The disabled field must not stay focused: FocusChain already excludes
+    // disabled subtrees, so a surviving pointer would paint a focus ring on a
+    // control the UI says is inert (P391's RouteKey rule, same here).
+    CHECK(window.FocusedForTest() == nullptr);
+    window.SetRoot(nullptr);
+}
+
 static void TestP391DisabledFocusedControlIgnoresKeys() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42620,6 +42663,7 @@ int main() {
     TestInitialPageNavigation();
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
+    TestP392DisabledInputRejectsImeCommit();
     TestP391DisabledFocusedControlIgnoresKeys();
     TestP383TableShowsFocusEmphasis();
     TestP385SegmentedShowsFocusEmphasis();

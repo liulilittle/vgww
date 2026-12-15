@@ -2480,6 +2480,20 @@ namespace vgww {
         TextInputElement* VgwwWindow::FocusedTextInput() {
             if (focused_ != nullptr && !ElementInTree(root_, focused_)) {
                 focused_ = nullptr;
+                return nullptr;
+            }
+            if (focused_ != nullptr && !focused_->EffectivelyEnabled()) {
+                // P392: the IME route never passes through RouteKey, so a
+                // disabled field that still held focus kept accepting commits
+                // (CJK input is IME-only here, so this was the WHOLE edit
+                // channel for a disabled field). Same stale-focus rule as the
+                // P391 keyboard path: the field is inert, so drop the focus
+                // and give the IME callers nothing to write into.
+                Element* stale = focused_;
+                focused_ = nullptr;
+                stale->OnFocus(false);
+                InvalidateElement(stale);
+                return nullptr;
             }
             if (auto* picker = dynamic_cast<LanguagePicker*>(focused_)) {
                 if (picker->search_active()) {
