@@ -868,6 +868,27 @@ const CASES = [
         needle: /the scan does not reject DEL/,
       },
       {
+        // P377: %00 decodes back into a NUL the raw-request scan cannot see.
+        // Dropping the decoded-path check leaves the path reaching the file
+        // layer with an embedded NUL.
+        script: 'check-decoded-component-controls.mjs',
+        name: 'decoded-component-controls (path unvalidated)',
+        mutate(dir) {
+          const p = 'src/web/http_server.cpp';
+          const src = readIn(dir, p);
+          const from = `            if (HasDecodedControlByte(decoded_path)) {
+                error = "control byte in path";
+                return false;
+            }
+`;
+          if (!src.includes(from)) {
+            throw new Error('decoded-component-controls: the path guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, ''));
+        },
+        needle: /the decoded PATH is never checked/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

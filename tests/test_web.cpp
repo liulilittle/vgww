@@ -6563,6 +6563,68 @@ static void TestP376HeaderValueRejectsControlBytes() {
     srv.Stop();
 }
 
+// Percent-decoding turns %00/%0A/%7F back into the bytes they encode, so the
+// control-byte rule P376 enforces on the RAW header cannot see them: the check
+// runs on the wire form, and the decoder happily re-creates a NUL afterwards.
+// RFC 3986 2.2 keeps such characters behind an escape precisely so they are
+// never transmitted raw, but a recipient that decodes first and validates
+// never sees the difference - the NUL reaches ServeFile's substr(), a route
+// key comparison, or a query value handed to a handler.
+//
+// The rule this pins: a decoded component must still be legal path/query
+// content, i.e. no C0 control byte, no DEL, and no NUL.
+static void TestP377DecodedComponentsRejectControlBytes() {
+    using namespace vgww::web;
+    HttpServer srv;
+    bool handler_ran = false;
+    srv.Route("GET", "/api/p377/ok", [&handler_ran](const Request& req) {
+        handler_ran = true;
+        std::string echo;
+        for (const auto& kv : req.query) {
+            echo += kv.first + "=" + kv.second + ";";
+        }
+        return Response::Json("{\"q\":\"" + echo + "\"}");
+    });
+    std::string err;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, err));
+
+    struct Case {
+        const char* name;
+        const char* request;
+        int expect;
+    };
+    const Case cases[] = {
+        {"%00 in the path",
+         "GET /api/p377/%00ok HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n",
+         400},
+        {"%0A in the path",
+         "GET /api/p377/%0Aok HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n",
+         400},
+        {"%7F in the path",
+         "GET /api/p377/%7Fok HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n",
+         400},
+        {"%00 in a query value",
+         "GET /api/p377/ok?x=a%00b HTTP/1.1\r\nHost: t\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"%00 in a query key",
+         "GET /api/p377/ok?a%00b=1 HTTP/1.1\r\nHost: t\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"%20 and UTF-8 stay legal",
+         "GET /api/p377/ok?x=a%20b%C3%A9 HTTP/1.1\r\nHost: t\r\n"
+         "Connection: close\r\n\r\n", 200},
+    };
+    for (const Case& c : cases) {
+        handler_ran = false;
+        std::string text;
+        const int status = HttpRawFull(kPort, c.request, text);
+        std::printf("p377 decode(%s): status=%d expected=%d handler=%d\n",
+                    c.name, status, c.expect, handler_ran ? 1 : 0);
+        CHECK(c.expect == status);
+    }
+    srv.Stop();
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13098,6 +13160,7 @@ int main(int argc, char** argv) {
     TestP374ExpectContinueGetsImmediateResponse();
     TestP375HostHeaderIsRequired();
     TestP376HeaderValueRejectsControlBytes();
+    TestP377DecodedComponentsRejectControlBytes();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

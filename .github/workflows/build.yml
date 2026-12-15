@@ -61,6 +61,7 @@ jobs:
             "expect-continue",
             "host-header-required",
             "header-value-controls",
+            "decoded-component-controls",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",

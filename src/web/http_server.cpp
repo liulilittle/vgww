@@ -238,6 +238,22 @@ namespace vgww {
 
                 return true;
             }
+            /// True when `s` contains a byte that percent-decoding can
+            /// re-create but that may never appear in a decoded path or query
+            /// component: a C0 control (including NUL and bare CR/LF) or DEL.
+            /// RFC 3986 2.2 keeps those behind an escape precisely so they are
+            /// never transmitted raw; a recipient that decodes FIRST and
+            /// validates never sees the difference, so the validation has to
+            /// run on the DECODED text as well.
+            bool HasDecodedControlByte(const std::string& s) noexcept {
+                for (const char c : s) {
+                    const unsigned char u = static_cast<unsigned char>(c);
+                    if (u < 0x20 || 0x7f == u) {
+                        return true;
+                    }
+                }
+                return false;
+            }
         }  // namespace
 
         Response Response::Json(const std::string& json, int status) {
@@ -721,6 +737,13 @@ namespace vgww {
                 error = "malformed percent-encoding in path";
                 return false;
             }
+            // %00 / %0A / %7F decode back into bytes the raw-request scan
+            // cannot see. Reject them on the DECODED text too, before the path
+            // reaches ServeFile's substr() or a route lookup.
+            if (HasDecodedControlByte(decoded_path)) {
+                error = "control byte in path";
+                return false;
+            }
             out.path = decoded_path;
             // P162: origin-form requires the target to start with "/"
             // (RFC 9112 section 3.2.1). A query-only target ("/?x=1") decodes
@@ -753,6 +776,14 @@ namespace vgww {
                         if (!UrlDecode(pair.substr(0, eq), key) ||
                             !UrlDecode(pair.substr(eq + 1), value)) {
                             error = "malformed percent-encoding in query";
+                            return false;
+                        }
+                        // Same rule as the path: an escaped control byte must
+                        // not survive decoding into a key or value a handler
+                        // then logs, compares or embeds in JSON.
+                        if (HasDecodedControlByte(key) ||
+                            HasDecodedControlByte(value)) {
+                            error = "control byte in query";
                             return false;
                         }
                         if (key.size() > 256 || value.size() > 1024) {

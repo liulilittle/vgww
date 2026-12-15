@@ -633,6 +633,9 @@ if(VGWW_BUILD_TESTS)
 # P376: RFC 9110 5.5 - a header value may carry VCHAR/SP/HTAB/obs-text only;
 # a NUL, BEL or DEL in the middle used to travel into the header map.
     add_test(NAME header_value_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-header-value-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P377: %00/%0A/%7F decode back into bytes the RAW scan cannot see; the decoded
+# path and query components must be validated too.
+    add_test(NAME decoded_component_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-decoded-component-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # P256: .opencode/ is not under git, so nothing but this gate can notice
     # when the memory files rot. A PowerShell here-string silently expands
     # backslash escapes and eats the following letter.
