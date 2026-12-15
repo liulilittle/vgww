@@ -968,6 +968,14 @@ namespace vgww {
             return false;
         }
 
+        void SegmentedControl::OnFocus(bool focused) {
+            if (focused == focused_) {
+                return;
+            }
+            focused_ = focused;
+            ++content_rev;  // the focus emphasis is visual: repaint
+        }
+
         Size SegmentedControl::MeasureCore(Size) {
             float max_text_w = 0.0f;
             float text_h = 0.0f;
@@ -1037,6 +1045,13 @@ namespace vgww {
                 }
                 ctx.DrawText(labels_[i], seg, FontToken::Body, text_color,
                              Align::Center);
+            }
+            // P385: focus emphasis last, on top of the container frame and the
+            // selected segment's Accent fill. 2 px Accent is the treatment
+            // TableElement already uses (P383).
+            if (focused_ && is_enabled) {
+                ctx.StrokeRoundedRect(bounds_, g_theme.radius_sm,
+                                      ColorFor(ColorToken::Accent), 2.0f);
             }
         }
 

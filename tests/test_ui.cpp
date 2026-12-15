@@ -13146,6 +13146,123 @@ static bool SameColor(const vgww::ui::Color& a, const vgww::ui::Color& b) {
 //
 // batch18 U4 stays intact: this is NOT the white 2 px focus_ring_ stroke, it
 // is the accent emphasis the other container controls already use.
+// P385: SegmentedControl and ConsoleLogView both declare focusable() == true
+// and both implement keyboard handling (Left/Right segment cycling; Ctrl+A/C
+// and the six scroll keys), but neither overrode OnFocus and neither painted
+// any focus state. A keyboard user could Tab onto the leases tab strip or the
+// console card and see NOTHING change - the same defect P383 fixed for the
+// table, found by scanning every focusable() class for a missing OnFocus.
+//
+// The assertion counts Accent outlines spanning the control width: one is
+// drawn for the focused control and none for the idle one.
+static void TestP385SegmentedShowsFocusEmphasis() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    RenderCtx ctx;
+    SegmentedControl seg(std::vector<std::wstring>{L"A", L"B", L"C"});
+    seg.Arrange(Rect{0.0f, 0.0f, 300.0f, 32.0f});
+
+    auto outline = [&]() {
+        int n = 0;
+        for (const auto& op : ctx.ops()) {
+            if (op.kind == DrawOp::Kind::StrokeRoundedRect &&
+                SameColor(op.color, ColorFor(ColorToken::Accent)) &&
+                std::fabs(op.rect.w - seg.bounds().w) < 0.5f &&
+                std::fabs(op.rect.h - seg.bounds().h) < 0.5f) {
+                ++n;
+            }
+        }
+        return n;
+    };
+
+    seg.OnFocus(false);
+    ctx.BeginRecord();
+    seg.Render(ctx);
+    ctx.EndRecord();
+    const int unfocused = outline();
+
+    seg.OnFocus(true);
+    ctx.BeginRecord();
+    seg.Render(ctx);
+    ctx.EndRecord();
+    const int focused = outline();
+
+    std::printf("p385 segmented outline: unfocused=%d focused=%d\n",
+                unfocused, focused);
+    CHECK(0 == unfocused);        // idle strip has no whole-control outline
+    CHECK(focused > unfocused);   // focused strip DOES
+}
+
+// P385 second half: the SAME gap existed on ConsoleLogView. It must be its own
+// assertion - P380 measured that one test per defect class leaves the other
+// sites' mutations alive.
+static void TestP385ConsoleViewShowsFocusEmphasis() {
+    using namespace vgww::ui;
+    namespace log = vgww::ui::console_log;
+    FixTextMetrics();
+    log::ClearForTest();
+    for (int i = 0; i < 60; ++i) {
+        log::AppendForTest("line " + std::to_string(i) + "\n");
+    }
+
+    ShellFakeSource source;
+    ShellFakeExecutor executor;
+    UiController controller(source, executor);
+    UiSnapshot snap;
+    snap.seq = 1;
+    UiApp app;
+    app.Compose(controller, snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.router().Navigate("console");
+    app.Update(snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+
+    Element* view = FindById(app.root(), "console.view");
+    CHECK(view != nullptr);
+    if (view == nullptr) {
+        log::ClearForTest();
+        return;
+    }
+
+    RenderCtx ctx;
+    auto outline = [&]() {
+        int n = 0;
+        for (const auto& op : ctx.ops()) {
+            if (op.kind == DrawOp::Kind::StrokeRoundedRect &&
+                SameColor(op.color, ColorFor(ColorToken::Accent)) &&
+                std::fabs(op.rect.w - view->bounds().w) < 0.5f &&
+                std::fabs(op.rect.h - view->bounds().h) < 0.5f) {
+                ++n;
+            }
+        }
+        return n;
+    };
+
+    view->visible = true;
+    ctx.BeginRecord();
+    view->Render(ctx);
+    ctx.EndRecord();
+    const int unfocused = outline();
+
+    VgwwWindow window;
+    window.SetRoot(&app.root());
+    window.SetFocusForTest(view);
+    CHECK(window.FocusedForTest() == view);
+
+    ctx.BeginRecord();
+    view->Render(ctx);
+    ctx.EndRecord();
+    const int focused = outline();
+
+    std::printf("p385 console outline: unfocused=%d focused=%d\n", unfocused,
+                focused);
+    CHECK(0 == unfocused);
+    CHECK(focused > unfocused);
+
+    window.SetRoot(nullptr);
+    log::ClearForTest();
+}
+
 static void TestP383TableShowsFocusEmphasis() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42089,6 +42206,8 @@ int main() {
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
     TestP383TableShowsFocusEmphasis();
+    TestP385SegmentedShowsFocusEmphasis();
+    TestP385ConsoleViewShowsFocusEmphasis();
     TestP384HiddenPageDropsElementFocusState();
     TestB320DialogFocusRestoresOpener();
     TestP180DialogFocusRestoreChecksAncestors();

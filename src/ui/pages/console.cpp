@@ -124,6 +124,19 @@ namespace vgww {
                 // copied"): read-only text selection. Ctrl+C/A are routed by
                 // the window through the generic Element clipboard hooks.
                 bool focusable() const override { return true; }
+                /// P385: same gap as SegmentedControl - focusable and
+                /// keyboard-driven (Ctrl+A/Ctrl+C plus the six scroll keys)
+                /// but it painted no focus state, so nothing told the user
+                /// which card owned the keyboard. Focus draws an Accent
+                /// outline.
+                void OnFocus(bool focused) override {
+                    if (focused == focused_) {
+                        return;
+                    }
+                    focused_ = focused;
+                    ++content_rev;
+                }
+                bool focused() const noexcept { return focused_; }
                 bool has_selection() const noexcept {
                     return sel_anchor_row_ >= 0 && sel_caret_row_ >= 0;
                 }
@@ -489,6 +502,15 @@ namespace vgww {
                             Align::Start);
                     }
                     ctx.ClipPop();
+                    // P385: the focus emphasis is drawn OUTSIDE the clip:
+                    // the outline hugs the viewport edge, which ClipPush
+                    // would shave to nothing. Accent 2 px, the treatment
+                    // TableElement (P383) and SegmentedControl use.
+                    if (focused_ && EffectivelyEnabled()) {
+                        ctx.StrokeRoundedRect(bounds_, g_theme.radius_sm,
+                                              ColorFor(ColorToken::Accent),
+                                              2.0f);
+                    }
                 }
 
             private:
@@ -803,6 +825,7 @@ namespace vgww {
                 std::uint64_t wrap_cache_gen_ = 0;
                 float offset_ = 0.0f;
                 bool follow_ = true;
+                bool focused_ = false;
                 std::size_t wheel_events_ = 0;
                 std::size_t key_events_ = 0;
                 // batch37i: read-only selection (row/col in the WRAPPED text).

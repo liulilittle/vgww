@@ -428,6 +428,14 @@ namespace vgww {
             std::function<void(std::size_t)> on_changed;
 
             bool focusable() const override { return true; }
+            /// P385: a keyboard user can Tab onto this control, so it must
+            /// show that it has the keyboard. Same container-control
+            /// convention P383 gave TableElement (an Accent outline), NOT the
+            /// opt-in focus_ring_ stroke batch18 U4 turned off by request.
+            /// Without it the arrow keys moved the selection while the
+            /// focused strip looked exactly like an unfocused one.
+            void OnFocus(bool focused) override;
+            bool focused() const noexcept { return focused_; }
             bool OnKeyDown(uint32_t vk) override;
             bool OnMouseDown(Point p) override;
             bool OnMouseMove(Point p) override;
@@ -443,6 +451,7 @@ namespace vgww {
             std::vector<std::wstring> labels_;
             std::size_t index_ = 0;
             int hover_ = -1;
+            bool focused_ = false;
 
         public:
             const char* debug_role() const override { return "Segmented"; }
