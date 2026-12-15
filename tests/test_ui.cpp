@@ -31266,6 +31266,47 @@ static void TestP389StartMinimizedSuspendsClock() {
     window.SetRoot(nullptr);
 }
 
+// P390: window_occluded() has TWO sources (minimized_ || hidden_to_tray_),
+// but RestoreFromTray() cleared only the tray flag. A minimized window that is
+// restored from the tray (or by a second launch) had SW_RESTORE called for it
+// while minimized_ stayed true: window_occluded() remained true, so the
+// re-probe at the end of the restore could never arm the clock. Live sessions
+// only recovered by accident when the OS followed up with WM_SIZE/SIZE_RESTORED.
+static void TestP390RestoreClearsMinimizedState() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    mount->Add(std::move(dot));
+    mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+    VgwwWindow window;
+    window.SetTrayActiveForTest(true);
+    window.SetRoot(mount.get());
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+
+    // Minimize through the real caption button (the path the user clicks).
+    const Rect button = window.CaptionButtonRectForTest(0);
+    const Point centre{button.x + button.w * 0.5f,
+                       button.y + button.h * 0.5f};
+    CHECK(window.HandleCaptionButtonClickForTest(centre));
+    CHECK(window.window_occluded());
+    CHECK(!window.animation_active());
+
+    // Restore from the tray: the shared restore body un-minimizes the window,
+    // so BOTH occlusion sources must be cleared.
+    window.ShowFromTrayForTest();
+    std::printf("p390 after restore from minimized: occluded=%d clock=%d\n",
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    CHECK(!window.window_occluded());
+    CHECK(window.animation_active());
+    window.SetRoot(nullptr);
+}
+
 static void TestP388TrayHideMenuSuspendsClock() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42901,6 +42942,7 @@ int main() {
     TestB28TaskManagerLook();
     TestP389StartMinimizedSuspendsClock();
     TestP388RestoreFromTrayClearsOcclusion();
+    TestP390RestoreClearsMinimizedState();
     TestP388TrayHideMenuSuspendsClock();
     TestP387CaptionMinimizeSuspendsClock();
     TestP387WmSizeMinimizeSuspendsClock();

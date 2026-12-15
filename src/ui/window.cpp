@@ -798,6 +798,13 @@ namespace vgww {
             // stays true forever after the first close-to-tray and the frame
             // clock can never start again.
             hidden_to_tray_ = false;
+            // P390: window_occluded() has TWO sources (minimized_ ||
+            // hidden_to_tray_); this body also un-minimizes the window via
+            // SW_RESTORE below, so it must clear BOTH. Clearing only the tray
+            // flag left window_occluded() true and the re-probe below could
+            // never arm the clock (live sessions recovered only by luck when
+            // the OS followed up with WM_SIZE/SIZE_RESTORED).
+            SetMinimizedForTest(false);
             if (hwnd_) {
                 // batch25b: SW_SHOW does not clear the minimized state, so a
                 // minimized instance must be restored first. A tray instance
