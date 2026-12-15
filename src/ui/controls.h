@@ -740,6 +740,14 @@ namespace vgww {
             /// chain skipped the table entirely - every key handler above
             /// was unreachable dead code for keyboard users.
             bool focusable() const override { return true; }
+            /// P383: a focused table paints an Accent outline, the same
+            /// emphasis TextInput / SelectElement / LanguagePicker use. This
+            /// is NOT the opt-in focus_ring_ stroke (batch18 U4 turned that
+            /// off by request); it is the container-control convention, and
+            /// without it a keyboard user tabs onto a table and sees nothing.
+            void OnFocus(bool focused) override;
+            /// Test seam: whether the table currently holds the keyboard.
+            bool focused() const noexcept { return focused_; }
             bool OnMouseMove(Point p) override;
             bool OnMouseDown(Point p) override;
             bool OnMouseUp(Point p) override;
@@ -848,6 +856,9 @@ namespace vgww {
             /// read by any production path).
             std::size_t set_rows_calls_ = 0;
             int hover_row_ = -1;
+    /// P383: the keyboard focus state. Drives the Accent outline in
+    /// RenderCore so a Tab stop on a table is visible at all.
+    bool focused_ = false;
             /// R4c: the last pointer fed to OnMouseMove (valid while
             /// has_pointer_ is true), so SetOffset can re-resolve the hovered
             /// row after a scroll without any new mouse motion.

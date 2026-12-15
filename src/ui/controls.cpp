@@ -6361,6 +6361,14 @@ namespace vgww {
             // edge was removed, so the content column is clean.
         }
 
+        void TableElement::OnFocus(bool focused) {
+            if (focused == focused_) {
+                return;
+            }
+            focused_ = focused;
+            ++content_rev;  // the focus emphasis is visual: repaint
+        }
+
         void TableElement::RenderCore(RenderCtx& ctx) {
             // Fixed header bar with the column captions.
             const Rect header{bounds_.x, bounds_.y, bounds_.w, kTableHeaderH};
@@ -6498,6 +6506,14 @@ namespace vgww {
                 row_y += kTableRowH;
             }
             ctx.ClipPop();
+            // P383: a focused table carries an Accent outline so the
+            // keyboard stop is visible - the same emphasis TextInput,
+            // SelectElement and LanguagePicker already use. This is NOT the
+            // opt-in focus_ring_ stroke that batch18 U4 turned off.
+            if (focused_ && EffectivelyEnabled()) {
+                ctx.StrokeRoundedRect(bounds_, g_theme.radius_sm,
+                                      ColorFor(ColorToken::Accent), 2.0f);
+            }
         }
 
         void TextInputElement::OnFocus(bool focused) {

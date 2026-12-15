@@ -13095,6 +13095,61 @@ static void TestAnimationTimerDtClamp() {
 static bool SameColor(const vgww::ui::Color& a, const vgww::ui::Color& b) {
     return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
+// P383: once TableElement became focusable (P382) it can hold the keyboard,
+// but it draws NOTHING different when focused. Element::OnFocus is a no-op
+// and the table has no focused_ state, so a keyboard user presses Tab onto a
+// table and sees no change at all - the same class of problem as a Tab stop
+// hidden under a clip (P362).
+//
+// The container controls solved this WITHOUT the opt-in focus ring (batch18
+// U4 turned that off by user request): TextInput / SelectElement /
+// LanguagePicker paint an Accent border whenever focused_. A table is a
+// container control, so it follows the same rule - an accent outline while
+// it holds the keyboard.
+//
+// batch18 U4 stays intact: this is NOT the white 2 px focus_ring_ stroke, it
+// is the accent emphasis the other container controls already use.
+static void TestP383TableShowsFocusEmphasis() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    RenderCtx ctx;
+    TableElement table;
+    table.SetColumns(std::vector<TableColumn>{
+        TableColumn{"id", Str::ColType, 100.0f, Align::Start, 0.0f, false}});
+    table.SetRows(std::vector<TableRow>{TableRow{"r0", {L"a"}, false}});
+    table.Arrange(Rect{0.0f, 0.0f, 400.0f, 200.0f});
+
+    // Count accent-coloured strokes: the focus emphasis is an accent outline.
+    auto accent_strokes = [&]() {
+        int n = 0;
+        for (const auto& op : ctx.ops()) {
+            if (op.kind == DrawOp::Kind::StrokeRoundedRect &&
+                SameColor(op.color, ColorFor(ColorToken::Accent))) {
+                ++n;
+            }
+        }
+        return n;
+    };
+
+    table.OnFocus(false);
+    ctx.BeginRecord();
+    table.Render(ctx);
+    ctx.EndRecord();
+    const int unfocused = accent_strokes();
+
+    table.OnFocus(true);
+    ctx.BeginRecord();
+    table.Render(ctx);
+    ctx.EndRecord();
+    const int focused = accent_strokes();
+
+    std::printf("p383 table accent strokes: unfocused=%d focused=%d\n",
+                unfocused, focused);
+    CHECK(0 == unfocused);          // idle table has no accent outline
+    CHECK(focused > unfocused);     // focused table DOES
+    CHECK(table.focused());         // and it tracks the state
+}
+
 
 /// First FillRoundedRect color in the recorded ops (0,0,0,0 when absent).
 static vgww::ui::Color FirstRoundedFill(
@@ -41996,6 +42051,7 @@ int main() {
     TestInitialPageNavigation();
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
+    TestP383TableShowsFocusEmphasis();
     TestB320DialogFocusRestoresOpener();
     TestP180DialogFocusRestoreChecksAncestors();
     TestB321ContextMenuKeyboardNavigation();
