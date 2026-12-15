@@ -847,6 +847,27 @@ const CASES = [
         needle: /the Host check does not cover an EMPTY value/,
       },
       {
+        // P376: the two ways to get the control-byte scan wrong are opposite -
+        // rejecting HTAB breaks legal values, forgetting DEL lets a control
+        // byte through. The mutation picks the under-strict side.
+        script: 'check-header-value-controls.mjs',
+        name: 'header-value-controls (DEL accepted)',
+        mutate(dir) {
+          const p = 'src/web/http_server.cpp';
+          const src = readIn(dir, p);
+          const from = `                        if (0x7f == u) {  // DEL is a control byte too
+                            error = "control byte in header value";
+                            return false;
+                        }
+`;
+          if (!src.includes(from)) {
+            throw new Error('header-value-controls: the DEL branch moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, ''));
+        },
+        needle: /the scan does not reject DEL/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

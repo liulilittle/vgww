@@ -6513,6 +6513,56 @@ static void TestP375HostHeaderIsRequired() {
     srv.Stop();
 }
 
+// RFC 9110 5.5: a field value is *field-content, whose atoms are VCHAR and
+// obs-text; the only control characters allowed are HTAB and SP. RFC 9112 2.2
+// adds that a bare CR inside a protocol element makes that element invalid (a
+// recipient MUST reject it or replace it with SP). The parser trimmed OWS from
+// the value and stopped there, so every other control byte - NUL, BEL, a bare
+// CR smuggled past the line split - travelled into the request headers and on
+// into whatever consumes them.
+static void TestP376HeaderValueRejectsControlBytes() {
+    using namespace vgww::web;
+    HttpServer srv;
+    srv.Route("GET", "/api/p376/ok", [](const Request&) {
+        return Response::Json("{\"ok\":true}");
+    });
+    std::string err;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, err));
+
+    struct Case {
+        const char* name;
+        std::string request;
+        int expect;
+    };
+    Case cases[] = {
+        {"NUL in a value",
+         std::string("GET /api/p376/ok HTTP/1.1\r\nHost: t\r\nX-P376: a") +
+             '\0' + "b\r\nConnection: close\r\n\r\n", 400},
+        {"BEL in a value",
+         std::string("GET /api/p376/ok HTTP/1.1\r\nHost: t\r\nX-P376: a") +
+             '\x07' + "b\r\nConnection: close\r\n\r\n", 400},
+        {"bare CR in a value",
+         std::string("GET /api/p376/ok HTTP/1.1\r\nHost: t\r\nX-P376: a") +
+             '\r' + "b\r\nConnection: close\r\n\r\n", 400},
+        {"DEL in a value",
+         std::string("GET /api/p376/ok HTTP/1.1\r\nHost: t\r\nX-P376: a") +
+             '\x7f' + "b\r\nConnection: close\r\n\r\n", 400},
+        {"HTAB and obs-text are fine",
+         std::string("GET /api/p376/ok HTTP/1.1\r\nHost: t\r\n"
+                     "X-P376: a\tb") + '\xc3' + '\xa9' +
+             "\r\nConnection: close\r\n\r\n", 200},
+    };
+    for (const Case& c : cases) {
+        std::string text;
+        const int status = HttpRawFull(kPort, c.request, text);
+        std::printf("p376 ctl(%s): status=%d expected=%d\n", c.name, status,
+                    c.expect);
+        CHECK(c.expect == status);
+    }
+    srv.Stop();
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13047,6 +13097,7 @@ int main(int argc, char** argv) {
     TestB34rWrongMethodIs405Not404();
     TestP374ExpectContinueGetsImmediateResponse();
     TestP375HostHeaderIsRequired();
+    TestP376HeaderValueRejectsControlBytes();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

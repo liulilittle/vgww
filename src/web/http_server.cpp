@@ -833,6 +833,27 @@ namespace vgww {
                     value = (std::string::npos == first)
                                 ? std::string()
                                 : value.substr(first, last - first + 1);
+                    // RFC 9110 5.5: a field value is *field-content, whose
+                    // atoms are VCHAR, SP/HTAB and obs-text (%x80-FF). Every
+                    // OTHER control byte is outside the grammar; RFC 9112 2.2
+                    // singles out a bare CR as making the element invalid and
+                    // tells the recipient to reject it or replace it with SP.
+                    // The trim above only removed the surrounding OWS, so a NUL
+                    // or BEL in the middle travelled into the header map and
+                    // on to whatever consumes it (a log line, a JSON value, a
+                    // comparison key). Reject at the framing layer, where the
+                    // request line is still being validated.
+                    for (const char c : value) {
+                        const unsigned char u = static_cast<unsigned char>(c);
+                        if (u < 0x20 && '\t' != c) {
+                            error = "control byte in header value";
+                            return false;
+                        }
+                        if (0x7f == u) {  // DEL is a control byte too
+                            error = "control byte in header value";
+                            return false;
+                        }
+                    }
                     // batch98: a repeated field must not silently overwrite the
                     // earlier one. For Content-Length that is the classic
                     // request-smuggling shape (RFC 9112 section 6.3: differing

@@ -60,6 +60,7 @@ jobs:
             "allow-header-completeness",
             "expect-continue",
             "host-header-required",
+            "header-value-controls",
             "memory-integrity",
             "config-surface-parity",
             "limits-liveness",
