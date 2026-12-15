@@ -2675,8 +2675,15 @@ namespace vgww {
             // see that, so Enter/Space kept firing the hidden page's control.
             // OverlayVisibleChain checks self + every ancestor: drop focus and
             // refuse the key the moment the focused element is not visible.
+            // P384: tell the element too. The layout sweep above already does
+            // this; this path cleared the pointer only, so the element kept its
+            // own focused_ state and went on painting a focus ring for a control
+            // that no longer has the keyboard.
             if (focused_ != nullptr && !OverlayVisibleChain(focused_)) {
+                Element* stale = focused_;
                 focused_ = nullptr;
+                stale->OnFocus(false);
+                InvalidateElement(stale);
                 return false;
             }
             // batch24 P0-3 (IME): VK_PROCESSKEY (0xE5) marks a key the IME is

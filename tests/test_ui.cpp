@@ -3027,6 +3027,43 @@ static void TestP382TableIsKeyboardFocusable() {
     window.SetRoot(nullptr);
 }
 
+// P384: two paths drop the focus of an element that is STILL in the tree but
+// no longer visible (Router::Navigate only flips the page hosts' visible
+// flag, so the outgoing page stays mounted):
+//   * the layout sweep (P282) calls OnFocus(false) before clearing;
+//   * the key path (P140 B4) cleared focused_ and returned false directly.
+//
+// The element therefore kept its own focus state. That state now PAINTS (an
+// Accent outline on a table, a border on TextInput), so a hidden page would
+// keep showing a focus ring for a control that no longer has the keyboard.
+// ElementInTree cannot catch this - the pointer is still a live node - so the
+// only observable proof is the element's own focused() flag.
+static void TestP384HiddenPageDropsElementFocusState() {
+    using namespace vgww::ui;
+    VgwwWindow window;
+    auto root = std::make_unique<StackPanel>(Orientation::Vertical);
+    TableElement* table =
+        static_cast<TableElement*>(root->Add(std::make_unique<TableElement>()));
+    table->SetColumns(std::vector<TableColumn>{
+        TableColumn{"id", Str::ColType, 100.0f, Align::Start, 0.0f, false}});
+    table->SetRows(std::vector<TableRow>{TableRow{"r0", {L"a"}, false}});
+    root->Arrange(Rect{0.0f, 0.0f, 800.0f, 600.0f});
+    window.SetRoot(root.get());
+    window.SetFocusForTest(table);
+    CHECK(table->focused());
+
+    // Simulate Router::Navigate: the page host is hidden, the subtree stays
+    // mounted and in the tree.
+    root->visible = false;
+    (void)window.RouteKeyForTest(WM_KEYDOWN, 0x28u);  // VK_DOWN
+
+    std::printf("p384 table focused after hide=%d in-tree=%d\n",
+                table->focused() ? 1 : 0, 1);
+    CHECK(!table->focused());   // the element must agree it lost focus
+    CHECK(nullptr == window.FocusedForTest());
+    window.SetRoot(nullptr);
+}
+
 static void TestWindowHoverAfterTreeDestroyed() {
     using namespace vgww::ui;
     VgwwWindow window;  // headless: no Create()
@@ -42052,6 +42089,7 @@ int main() {
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
     TestP383TableShowsFocusEmphasis();
+    TestP384HiddenPageDropsElementFocusState();
     TestB320DialogFocusRestoresOpener();
     TestP180DialogFocusRestoreChecksAncestors();
     TestB321ContextMenuKeyboardNavigation();
