@@ -31229,6 +31229,43 @@ static void TestP387WmSizeMinimizeSuspendsClock() {
 // directly. It never set hidden_to_tray_, so window_occluded() stayed false
 // while the window was invisible and the frame clock kept ticking for it -
 // the mirror image of the restore defect.
+// P389: a --minimized launch (the auto-start default) hid the window with a
+// raw ShowWindow(SW_HIDE). Built through the tray/hide paths since P386/P388,
+// but Create(start_minimized) never went through ApplyTrayHidden: the window
+// was invisible while window_occluded() stayed false, so UiApp::SetRoot's
+// animation probe armed the 33 ms clock for a window nobody can see - the
+// status dot pulsed forever for a hidden auto-start instance.
+static void TestP389StartMinimizedSuspendsClock() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    mount->Add(std::move(dot));
+    mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+    VgwwWindow window;
+    window.SetTrayActiveForTest(true);
+    window.SetRoot(mount.get());
+    // The shell is mounted: the pulsing dot arms the clock (the real launch
+    // order is Create(start_minimized) then SetRoot, and P386's guard only
+    // keeps SetRoot from arming the clock if occluded() is already true).
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+    CHECK(!window.window_occluded());
+
+    window.EnterStartMinimizedForTest();
+    std::printf("p389 start minimized: hidden=%d occluded=%d clock=%d\n",
+                window.hidden_to_tray() ? 1 : 0,
+                window.window_occluded() ? 1 : 0,
+                window.animation_active() ? 1 : 0);
+    // Red: SW_HIDE left the window visible to the occlusion predicate.
+    CHECK(window.window_occluded());
+    CHECK(!window.animation_active());
+    window.SetRoot(nullptr);
+}
+
 static void TestP388TrayHideMenuSuspendsClock() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42862,6 +42899,7 @@ int main() {
     TestB28SparklineFlow();
     TestB28FixedScale();
     TestB28TaskManagerLook();
+    TestP389StartMinimizedSuspendsClock();
     TestP388RestoreFromTrayClearsOcclusion();
     TestP388TrayHideMenuSuspendsClock();
     TestP387CaptionMinimizeSuspendsClock();

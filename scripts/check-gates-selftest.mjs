@@ -1319,6 +1319,25 @@ const CASES = [
         },
         needle: /tray callbacks call ShowWindow directly/,
       },
+      {
+        // P389: the --minimized launch is headless-impossible to drive (needs a
+        // real HWND), so nothing else can tell the Create branch stopped using
+        // the shared body. Measured: bypassing it left every test green.
+        script: 'check-wm-size-shared-body.mjs', name: 'wm-size-shared-body (start-minimized bypass)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const text = readIn(dir, p);
+          const from = `            if (start_minimized) {
+                ApplyStartMinimized();`;
+          if (!text.includes(from)) {
+            throw new Error('wm-size-shared-body: the Create(start_minimized) call moved - update this case');
+          }
+          writeIn(dir, p, text.replace(from,
+            `            if (start_minimized) {
+                ::ShowWindow(hwnd_, SW_HIDE);`));
+        },
+        needle: /Create\(start_minimized\) branch bypasses ApplyStartMinimized/,
+      },
     ];
 
 const failures = [];

@@ -291,6 +291,9 @@ namespace vgww {
             /// P388: hides through the ONE shared body the tray "Hide" item
             /// and the close-confirm path use.
             void HideToTrayMenuForTest();
+            /// P389: enters the --minimized state through the ONE shared body
+            /// the Create(start_minimized) branch runs.
+            void EnterStartMinimizedForTest();
             /// Test seam (P387): feeds one WM_SIZE to the real handler body so
             /// the SIZE_MINIMIZED branch is headless-testable. A live window
             /// cannot be minimized from a test.
@@ -303,6 +306,8 @@ namespace vgww {
             /// P388: the shared hide-to-tray body (tray "Hide" menu + the
             /// close-confirm path). Sets hidden_to_tray_ and stops the clock.
             void ApplyTrayHidden();
+            /// P389: the shared --minimized body (Create branch + test seam).
+            void ApplyStartMinimized();
             /// batch29 P1: the animation clock's period. The only animations
             /// left are a 1.2 s dot breath and a 120 ms gear ease, so 30 fps
             /// is indistinguishable while halving the frame count.

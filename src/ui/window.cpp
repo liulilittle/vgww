@@ -741,7 +741,7 @@ namespace vgww {
                 renderer_.EndFrame();
             }
             if (start_minimized) {
-                ::ShowWindow(hwnd_, SW_HIDE);
+                ApplyStartMinimized();
             } else if (has_pending_restore() && restored_.maximized) {
                 // batch30: closed maximized -> open maximized. The NORMAL rect
                 // was applied above, so un-maximizing returns exactly there.
@@ -767,6 +767,21 @@ namespace vgww {
             ::SetFocus(hwnd_);
             error.clear();
             return true;
+        }
+
+        void VgwwWindow::ApplyStartMinimized() {
+            // P389: the ONE body the --minimized launch runs (also the
+            // auto-start default). It must go through ApplyTrayHidden so the
+            // window is marked occluded and the frame clock is stopped: this
+            // branch used a raw SW_HIDE, so SetRoot then armed the 33 ms timer
+            // for a window nobody can see.
+            ApplyTrayHidden();
+        }
+
+        void VgwwWindow::EnterStartMinimizedForTest() {
+            // P389: delegate to the product body; a re-implemented seam would
+            // let Create's branch rot while the test stays green.
+            ApplyStartMinimized();
         }
 
         void VgwwWindow::RequestExit() noexcept {

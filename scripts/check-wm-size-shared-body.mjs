@@ -176,5 +176,62 @@ if (/ShowWindow\s*\(/.test(trayBlock)) {
        'consistent');
 }
 
+// (5) P389: the --minimized launch is a headless-impossible path (Create needs
+// a real HINSTANCE/HWND). Its branch used a raw ShowWindow(SW_HIDE), which
+// left the window invisible while window_occluded() stayed false; UiApp then
+// mounted the shell, whose pulsing dot armed the 33 ms clock. Pin the branch
+// to the shared body, which itself must delegate to ApplyTrayHidden.
+const createBranchIdx = src.indexOf('if (start_minimized) {');
+if (createBranchIdx < 0) {
+  fail('the Create(start_minimized) branch is missing');
+}
+const createBranchEnd = src.indexOf('} else if (has_pending_restore()',
+                                    createBranchIdx);
+const createBranch = src.slice(createBranchIdx,
+                              createBranchEnd < 0 ? src.length : createBranchEnd);
+if (!/ApplyStartMinimized\s*\(/.test(createBranch)) {
+  fail('the Create(start_minimized) branch bypasses ApplyStartMinimized() - ' +
+       'a --minimized launch would stay visible to window_occluded() and ' +
+       'leave the frame clock armed');
+}
+
+const startMinIdx = src.indexOf('void VgwwWindow::ApplyStartMinimized()');
+if (startMinIdx < 0) {
+  fail('ApplyStartMinimized definition is missing');
+}
+const startMinOpen = src.indexOf('{', startMinIdx);
+let startMinDepth = 0;
+let startMinClose = -1;
+for (let i = startMinOpen; i < src.length; i += 1) {
+  if (src[i] === '{') startMinDepth += 1;
+  else if (src[i] === '}') {
+    startMinDepth -= 1;
+    if (startMinDepth === 0) {
+      startMinClose = i;
+      break;
+    }
+  }
+}
+if (startMinClose < 0) {
+  fail('ApplyStartMinimized body braces are unbalanced');
+}
+const startMinBody = src.slice(startMinOpen + 1, startMinClose);
+if (!/ApplyTrayHidden\s*\(/.test(startMinBody)) {
+  fail('ApplyStartMinimized does not delegate to ApplyTrayHidden - it must ' +
+       'reuse the one hide body so the occlusion flag and the clock stop ' +
+       'stay consistent');
+}
+const startMinCode = startMinBody
+  .split('\n')
+  .map((line) => {
+    const slash = line.indexOf('//');
+    return slash < 0 ? line : line.slice(0, slash);
+  })
+  .join('\n');
+if (/ShowWindow\s*\(/.test(startMinCode)) {
+  fail('ApplyStartMinimized still calls ShowWindow directly');
+}
+
 console.log(`OK ${NAME} (shared WM_SIZE body is called by the case and the ` +
-            `seam; tray restore/hide go through their shared bodies)`);
+            `seam; tray restore/hide and the --minimized launch go through ` +
+            `their shared bodies)`);
