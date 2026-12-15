@@ -296,6 +296,11 @@ namespace vgww {
                 /// pointer, so ConsoleLogView must also be accepted by that
                 /// fallback (see RouteKey) - it is not a ScrollView.
                 bool OnKeyDown(uint32_t vk) override {
+                    // P391: disabled consoles are inert (same contract as
+                    // TableElement / ScrollView / Button).
+                    if (!EffectivelyEnabled()) {
+                        return false;
+                    }
                     if (vk == 0x1B) {  // Esc clears the selection
                         if (!has_selection()) {
                             return false;

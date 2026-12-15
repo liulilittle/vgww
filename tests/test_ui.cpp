@@ -13263,6 +13263,125 @@ static void TestP385ConsoleViewShowsFocusEmphasis() {
     log::ClearForTest();
 }
 
+// P391: a focused control that becomes disabled kept responding to keys.
+// Element::HitTest and FocusChain both agree that a disabled subtree is inert
+// and unreachable, and most controls guard OnKeyDown with EffectivelyEnabled()
+// (Button, Segmented, Checkbox, Select, TextInput, LanguagePicker). Three did
+// not: TableElement, ScrollView and ConsoleLogView. RouteKey only drops focus
+// when the element is gone or hidden - never when it is disabled - so a table
+// focused before its page went busy (or a console focused before a modal state
+// disabled it) still scrolled on the arrow keys and still opened its row menu.
+static void TestP391DisabledFocusedControlIgnoresKeys() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    // (a) TableElement: focused, then disabled. The table is the root so its
+    // height is bounded (a StackPanel child would be handed its full content
+    // height and could never scroll - the assertion would be vacuous).
+    {
+        auto table_owned = std::make_unique<TableElement>();
+        TableElement* table = table_owned.get();
+        table->SetColumns(std::vector<TableColumn>{
+            TableColumn{"id", Str::ColType, 100.0f, Align::Start, 0.0f, false}});
+        std::vector<TableRow> rows;
+        for (int i = 0; i < 40; ++i) {
+            rows.push_back(TableRow{"r" + std::to_string(i), {L"a"}, false});
+        }
+        table->SetRows(std::move(rows));
+        int menu_calls = 0;
+        table->on_row_context = [&](const std::string&, Point) { ++menu_calls; };
+        table->Arrange(Rect{0.0f, 0.0f, 400.0f, 200.0f});
+
+        VgwwWindow window;
+        window.SetRoot(table);
+        window.SetFocusForTest(table);
+        CHECK(window.FocusedForTest() == table);
+
+        // Baseline: enabled, the key really scrolls and the Menu key opens.
+        CHECK(window.RouteKeyForTest(WM_KEYDOWN, 0x28u));  // VK_DOWN
+        const float scrolled = table->offset();
+        CHECK(scrolled > 0.0f);
+        CHECK(window.RouteKeyForTest(WM_KEYDOWN, 0x5Du));  // VK_APPS
+        CHECK(menu_calls == 1);
+        CHECK(window.FocusedForTest() == table);  // still focused when enabled
+
+        // Disabled: keys must be inert and the stale focus dropped.
+        table->enabled = false;
+        const float offset_before = table->offset();
+        CHECK(!window.RouteKeyForTest(WM_KEYDOWN, 0x28u));
+        CHECK(!window.RouteKeyForTest(WM_KEYDOWN, 0x5Du));
+        std::printf("p391 disabled table: offset %g -> %g menu=%d focused=%d\n",
+                    static_cast<double>(offset_before),
+                    static_cast<double>(table->offset()), menu_calls,
+                    window.FocusedForTest() == table ? 1 : 0);
+        CHECK(table->offset() == offset_before);
+        CHECK(menu_calls == 1);  // no new menu from the disabled table
+        CHECK(window.FocusedForTest() == nullptr);
+        window.SetRoot(nullptr);
+    }
+
+    // (b) The direct OnKeyDown contract of the three controls.
+    {
+        TableElement table;
+        table.SetColumns(std::vector<TableColumn>{
+            TableColumn{"id", Str::ColType, 100.0f, Align::Start, 0.0f, false}});
+        std::vector<TableRow> rows;
+        for (int i = 0; i < 40; ++i) {
+            rows.push_back(TableRow{"r" + std::to_string(i), {L"a"}, false});
+        }
+        table.SetRows(std::move(rows));
+        table.Arrange(Rect{0.0f, 0.0f, 400.0f, 200.0f});
+        // Baseline while enabled.
+        CHECK(table.OnKeyDown(0x28u));
+        const float moved = table.offset();
+        CHECK(moved > 0.0f);
+        table.enabled = false;
+        CHECK(!table.OnKeyDown(0x28u));
+        CHECK(table.offset() == moved);
+
+        ScrollView view(std::make_unique<FixedBox>(200.0f, 400.0f));
+        view.Arrange(Rect{0.0f, 0.0f, 200.0f, 100.0f});
+        CHECK(view.OnKeyDown(0x28u));  // baseline while enabled
+        const float view_moved = view.offset();
+        CHECK(view_moved > 0.0f);
+        view.enabled = false;
+        CHECK(!view.OnKeyDown(0x28u));
+        CHECK(view.offset() == view_moved);
+    }
+
+    // (c) ConsoleLogView: the third control whose OnKeyDown had no enabled
+    // gate. It lives in an anonymous namespace, so drive the REAL page.
+    {
+        namespace log = vgww::ui::console_log;
+        log::ClearForTest();
+        for (int i = 0; i < 60; ++i) {
+            log::AppendForTest("line " + std::to_string(i) + "\n");
+        }
+        ShellFakeSource source;
+        ShellFakeExecutor executor;
+        UiController controller(source, executor);
+        UiSnapshot snap;
+        snap.seq = 1;
+        UiApp app;
+        app.Compose(controller, snap);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        app.router().Navigate("console");
+        app.Update(snap);
+        app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+        Element* view = FindById(app.root(), "console.view");
+        CHECK(view != nullptr);
+        if (view != nullptr) {
+            view->enabled = true;
+            (void)view->OnKeyDown(0x24u);  // VK_HOME: jump to the top
+            CHECK(view->OnKeyDown(0x28u));  // VK_DOWN really scrolls
+            view->enabled = false;
+            CHECK(!view->OnKeyDown(0x28u));
+            CHECK(!view->OnKeyDown(0x24u));
+        }
+        log::ClearForTest();
+    }
+}
+
 static void TestP383TableShowsFocusEmphasis() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42501,6 +42620,7 @@ int main() {
     TestInitialPageNavigation();
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
+    TestP391DisabledFocusedControlIgnoresKeys();
     TestP383TableShowsFocusEmphasis();
     TestP385SegmentedShowsFocusEmphasis();
     TestP385ConsoleViewShowsFocusEmphasis();

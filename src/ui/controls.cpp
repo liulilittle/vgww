@@ -1839,6 +1839,10 @@ namespace vgww {
         }
 
         bool ScrollView::OnKeyDown(uint32_t vk) {
+            // P391: disabled scroll views are inert (see TableElement).
+            if (!EffectivelyEnabled()) {
+                return false;
+            }
             // batch33p (user: "no scrollbar - rely on the wheel and the arrow
             // keys"): the viewport scrolls from the keyboard. The viewport is
             // deliberately NOT focusable (see the class comment), so the
@@ -2591,6 +2595,12 @@ namespace vgww {
         }
 
         bool TableElement::OnKeyDown(uint32_t vk) {
+            // P391: disabled tables are inert, like every other control
+            // (Button/Segmented/Checkbox/Select/TextInput). Without this the
+            // window's key routing kept scrolling a focused-but-disabled table.
+            if (!EffectivelyEnabled()) {
+                return false;
+            }
             // batch33p (user: "no scrollbar - rely on the wheel and the arrow
             // keys"): the table scrolls from the keyboard with the wheel's
             // contract. Up/Down move one row (so a row's bottom edge stays

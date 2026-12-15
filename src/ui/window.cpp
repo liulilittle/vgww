@@ -2797,6 +2797,18 @@ namespace vgww {
                 InvalidateElement(stale);
                 return false;
             }
+            // P391: a DISABLED focus is as stale as a hidden one. FocusChain
+            // already excludes disabled subtrees and Element::HitTest refuses
+            // them, so nothing can re-focus this element; keeping the pointer
+            // let RouteKey feed keys (and the clipboard shortcuts / Menu
+            // gesture) to a control the UI says is inert.
+            if (focused_ != nullptr && !focused_->EffectivelyEnabled()) {
+                Element* stale = focused_;
+                focused_ = nullptr;
+                stale->OnFocus(false);
+                InvalidateElement(stale);
+                return false;
+            }
             // batch24 P0-3 (IME): VK_PROCESSKEY (0xE5) marks a key the IME is
             // currently processing. It must never reach the editor as a normal
             // key (the WM_IME_COMPOSITION messages carry the real edit); return
