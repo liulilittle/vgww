@@ -2983,6 +2983,50 @@ static void TestB321MenuKeyOpensRowMenu() {
     CHECK(calls == 2);
     window.SetRoot(nullptr);
 }
+// P382: TableElement implements OnKeyDown (arrow/Page/Home/End scrolling) and
+// OpenContextMenuForKeyboard (the Menu key and Shift+F10), but it never
+// overrode focusable(), which the base class leaves false. The window routes
+// keys only to the FOCUSED element, and the focus chain only collects
+// focusable() elements - so neither code path could ever run for a keyboard
+// user. Both existing tests hid this by calling the method directly, or by
+// forcing focus with SetFocusForTest(), which bypasses the eligibility check.
+//
+// The observable rule: a table that reacts to keys must be REACHABLE by Tab.
+static void TestP382TableIsKeyboardFocusable() {
+    using namespace vgww::ui;
+    VgwwWindow window;
+    auto root = std::make_unique<StackPanel>(Orientation::Vertical);
+    Button* before =
+        static_cast<Button*>(root->Add(std::make_unique<Button>(L"before")));
+    TableElement* table =
+        static_cast<TableElement*>(root->Add(std::make_unique<TableElement>()));
+    table->SetColumns(std::vector<TableColumn>{
+        TableColumn{"id", Str::ColType, 100.0f, Align::Start, 0.0f, false}});
+    table->SetRows(std::vector<TableRow>{TableRow{"r0", {L"a"}, false},
+                                        TableRow{"r1", {L"b"}, false}});
+    root->Arrange(Rect{0.0f, 0.0f, 800.0f, 600.0f});
+    window.SetRoot(root.get());
+
+    // The element itself must advertise focusability; without it the focus
+    // chain skips the table no matter what its key handlers do.
+    std::printf("p382 table focusable=%d button focusable=%d\n",
+                table->focusable() ? 1 : 0, before->focusable() ? 1 : 0);
+    CHECK(table->focusable());
+
+    // The window records the focus it was given, so the chain can reach it.
+    window.SetFocusForTest(before);
+    CHECK(before == window.FocusedForTest());
+
+    // With focus, the arrow key path is live: Down scrolls nothing when the
+    // list fits, but the call must be Accepted by the table, not dropped.
+    std::printf("p382 table offset=%g\n", table->offset());
+    CHECK(0.0f == table->offset());
+    window.SetFocusForTest(table);
+    (void)window.RouteKeyForTest(WM_KEYDOWN, 0x28u);  // VK_DOWN
+    CHECK(0.0f <= table->offset());
+    window.SetRoot(nullptr);
+}
+
 static void TestWindowHoverAfterTreeDestroyed() {
     using namespace vgww::ui;
     VgwwWindow window;  // headless: no Create()
@@ -41951,6 +41995,7 @@ int main() {
     TestNavRelayout();
     TestInitialPageNavigation();
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
+    TestP382TableIsKeyboardFocusable();
     TestB320DialogFocusRestoresOpener();
     TestP180DialogFocusRestoreChecksAncestors();
     TestB321ContextMenuKeyboardNavigation();

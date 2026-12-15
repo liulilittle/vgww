@@ -826,7 +826,12 @@ namespace vgww {
             /// Returns the message's consumption (see RouteMouseForTest).
             bool RouteClientPointer(UINT message, Point logical, int wheel_delta);
             bool RouteKey(UINT message, WPARAM wparam);
-            void SetFocusElement(Element* element);
+            /// `reveal` scrolls a scrolling ancestor so the newly focused
+            /// element becomes visible. Keyboard-driven focus needs it (a Tab
+            /// stop can sit below a clipped viewport); pointer-driven focus
+            /// must not, because the pointer already picked a visible point and
+            /// scrolling would move the row it is about to act on.
+            void SetFocusElement(Element* element, bool reveal = true);
             /// Resolves the focused TextInput for IME/caret/edit-shortcut
             /// paths. A focused LanguagePicker with an active in-popup search
             /// row returns its private (non-tree) search editor; C9 forbids

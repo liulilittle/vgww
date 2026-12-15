@@ -2217,7 +2217,7 @@ namespace vgww {
             return overlay_nodes_.size();
         }
 
-        void VgwwWindow::SetFocusElement(Element* element) {
+        void VgwwWindow::SetFocusElement(Element* element, bool reveal) {
             // T6-F1 review I1: a page/dialog rebuild may have destroyed the
             // focused element; drop the stale pointer before touching it.
             if (focused_ != nullptr && !ElementInTree(root_, focused_)) {
@@ -2239,8 +2239,14 @@ namespace vgww {
                 // and nothing appears to happen. Walk up to the nearest
                 // scrolling ancestor and reveal by the minimum amount; the
                 // layout pass below runs before the ring is painted.
-                for (Element* e = focused_->parent(); e != nullptr;
-                     e = e->parent()) {
+                //
+                // P382: only KEYBOARD-driven focus needs this. A pointer
+                // already picked a visible point, and scrolling here would move
+                // the very row the pointer is about to act on - the right-press
+                // / left-press that set focus would shift its own target out
+                // from under the release, so a row context menu never opened.
+                for (Element* e = reveal ? focused_->parent() : nullptr;
+                     e != nullptr; e = e->parent()) {
                     if (e->IsScrollContainer() &&
                         e->RevealDescendant(focused_)) {
                         break;
@@ -3239,7 +3245,7 @@ namespace vgww {
                         focus_target = focus_target->parent();
                     }
                     if (focus_target != nullptr) {
-                        SetFocusElement(focus_target);
+                        SetFocusElement(focus_target, /*reveal=*/false);
                     }
                 }
                 return hit != nullptr;
@@ -3319,7 +3325,7 @@ namespace vgww {
                         focus_target = focus_target->parent();
                     }
                     if (focus_target) {
-                        SetFocusElement(focus_target);
+                        SetFocusElement(focus_target, /*reveal=*/false);
                     }
                     // P140 B3: capture the mouse for the drag. Without OS
                     // capture a user dragging out of the window released over

@@ -733,6 +733,13 @@ namespace vgww {
             /// uses and runs on_row_context. False when there is no row or the
             /// table has no row menu.
             bool OpenContextMenuForKeyboard() override;
+            /// The table scrolls from the keyboard (arrow keys / PageUp /
+            /// PageDown / Home / End) and opens its row menu with the Menu
+            /// key or Shift+F10, so it must be reachable by Tab. The base
+            /// class defaults to false, and without this override the focus
+            /// chain skipped the table entirely - every key handler above
+            /// was unreachable dead code for keyboard users.
+            bool focusable() const override { return true; }
             bool OnMouseMove(Point p) override;
             bool OnMouseDown(Point p) override;
             bool OnMouseUp(Point p) override;
