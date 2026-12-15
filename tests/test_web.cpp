@@ -6872,6 +6872,55 @@ static void TestP380PresenceProbeIgnoresStringValues() {
     api.Stop();
 }
 
+// RFC 8259 4: "The names within an object SHOULD be unique" - behaviour on a
+// duplicate is undefined, which is exactly why a server must not pick one
+// silently. This codebase already takes that stance for HTTP header fields:
+// "a repeated field must not silently overwrite the earlier one ... this
+// server refuses both rather than guessing which one the proxy used"
+// (http_server.cpp, the duplicate-header rejection).
+//
+// The JSON readers had no such rule: they returned the FIRST occurrence. A
+// caller that also parses the body (a reverse proxy, a WAF, an audit tool)
+// and follows the RFC 8259 de-facto "last wins" convention would then act on
+// a DIFFERENT value than this server - the classic parser differential where
+// a check passes on one reading and the effect uses the other.
+//
+// {"mac":"aa:bb:cc:dd:ee:01","mac":"ff:ff:ff:ff:ff:ff"} is the shape: one
+// reader sees the safe value, the other sees the attacker's.
+static void TestP381DuplicateJsonKeyIsRejected() {
+    using namespace vgww::web;
+
+    // Baseline: a single key is read normally.
+    std::string v;
+    CHECK(JsonGetString("{\"mac\":\"aa:bb:cc:dd:ee:01\"}", "mac", v));
+    CHECK("aa:bb:cc:dd:ee:01" == v);
+
+    // Duplicate -> refused, not "whichever came first".
+    v.clear();
+    const bool got = JsonGetString(
+        "{\"mac\":\"aa:bb:cc:dd:ee:01\",\"mac\":\"ff:ff:ff:ff:ff:ff\"}",
+        "mac", v);
+    std::printf("p381 dup string: got=%d value=[%s]\n", got ? 1 : 0, v.c_str());
+    CHECK(!got);
+
+    // Numbers get the same rule: a duplicated limit must not resolve to the
+    // first (smaller) value.
+    uint32_t n = 0;
+    CHECK(JsonGetNumber("{\"p\":10}", "p", n));
+    CHECK(10u == n);
+    n = 0;
+    const bool got_n = JsonGetNumber("{\"p\":10,\"p\":9999}", "p", n);
+    std::printf("p381 dup number: got=%d value=%u\n", got_n ? 1 : 0, n);
+    CHECK(!got_n);
+
+    // A key that merely appears in another field's TEXT is not a duplicate.
+    v.clear();
+    CHECK(JsonGetString(
+        "{\"note\":\"x \"mac\":\"zz\" y\",\"mac\":\"aa:bb:cc:dd:ee:02\"}",
+        "mac", v));
+    CHECK("aa:bb:cc:dd:ee:02" == v);
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13411,6 +13460,7 @@ int main(int argc, char** argv) {
     TestP378JsonStringRejectsRawControlBytes();
     TestP379JsonKeyNotMatchedInsideStringValue();
     TestP380PresenceProbeIgnoresStringValues();
+    TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();

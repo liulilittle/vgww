@@ -98,5 +98,33 @@ if (probes.length) {
        'real field');
 }
 
+// --- D. duplicate keys are refused, not resolved --------------------------
+// RFC 8259 4 leaves a duplicate object name undefined, so this server must not
+// silently pick one: a proxy that follows the de-facto "last wins" convention
+// would act on a different value than this server did. That is the same stance
+// the HTTP parser already takes for repeated header fields.
+const dupDecl = src.indexOf('bool JsonKeyIsDuplicated(');
+if (dupDecl < 0) {
+  fail('no JsonKeyIsDuplicated() - a repeated key is resolved to one of the ' +
+       'values instead of being refused (RFC 8259 4)');
+}
+const dupBody = src.slice(dupDecl, src.indexOf('\n        }\n', dupDecl));
+// The re-scan must resume AFTER the first hit; starting at 0 finds the first
+// occurrence itself and reports every key as duplicated.
+if (!/first \+ needle\.size\(\)/.test(dupBody)) {
+  fail('JsonKeyIsDuplicated does not resume past the first occurrence - it ' +
+       'would report every key as duplicated');
+}
+for (const fn of ['JsonGetString', 'JsonGetNumber']) {
+  const at = src.indexOf(`bool ${fn}(const std::string& body`);
+  if (at < 0) continue;
+  const end = src.indexOf('\n        bool ', at + 10);
+  const body = src.slice(at, end < 0 ? src.length : end);
+  if (!/JsonKeyIsDuplicated\(body, needle, at\)/.test(body)) {
+    fail(`${fn} does not refuse a duplicated key - it returns whichever ` +
+         'occurrence it found first');
+  }
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
-            'no raw presence probe left)');
+            'no raw presence probe left; duplicate keys refused)');

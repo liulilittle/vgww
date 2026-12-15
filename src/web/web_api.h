@@ -604,9 +604,19 @@ namespace vgww {
         /// inside of every string VALUE. A plain body.find() would also match
         /// a key name that merely appears in another field's TEXT, which let a
         /// caller smuggle a decoy past the readers and the presence probes.
-        /// Exposed so the probes and the tests share the one implementation.
+        /// `from` lets a caller resume the scan, which is how a duplicate key
+        /// is detected. Exposed so the probes and the tests share one
+        /// implementation.
         size_t FindJsonKeyOutsideStrings(const std::string& body,
-                                         const std::string& needle);
+                                         const std::string& needle,
+                                         size_t from = 0);
+
+        /// True when the key occurs more than once. RFC 8259 4 leaves a
+        /// duplicate object name undefined, so this server refuses it rather
+        /// than picking a value a different reader might resolve differently.
+        bool JsonKeyIsDuplicated(const std::string& body,
+                                 const std::string& needle,
+                                 size_t first);
 
         /// Extracts an unsigned number field (no quotes in JSON).
         bool JsonGetNumber(const std::string& body, const char* key,

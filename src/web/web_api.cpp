@@ -241,8 +241,9 @@ namespace vgww {
         /// used to answer with the inner decoy because body.find() scans the
         /// whole buffer. Returns npos when the key is absent at top level.
         size_t FindJsonKeyOutsideStrings(const std::string& body,
-                                         const std::string& needle) {
-            size_t i = 0;
+                                         const std::string& needle,
+                                         size_t from) {
+            size_t i = from;
             while (i < body.size()) {
                 if ('"' == body[i]) {
                     // Walk the whole string literal, honouring escapes, then
@@ -271,11 +272,25 @@ namespace vgww {
             return std::string::npos;
         }
 
+        /// RFC 8259 4 leaves duplicate object names undefined, which is why
+        /// a server must not silently pick one. This codebase already takes
+        /// that stance for repeated HTTP header fields; the JSON readers
+        /// follow it too, so a proxy that reads "last wins" and this server
+        /// can never disagree about which value is in effect.
+        bool JsonKeyIsDuplicated(const std::string& body,
+                                 const std::string& needle,
+                                 size_t first) {
+            return std::string::npos !=
+                   FindJsonKeyOutsideStrings(
+                       body, needle, first + needle.size());
+        }
+
         bool JsonGetString(const std::string& body, const char* key,
                            std::string& out) {
             const std::string needle = "\"" + std::string(key) + "\"";
             const size_t at = FindJsonKeyOutsideStrings(body, needle);
             if (std::string::npos == at) return false;
+            if (JsonKeyIsDuplicated(body, needle, at)) return false;
             size_t scan = at + needle.size(); /* skip legal JSON whitespace after the key */
             while (scan < body.size() && IsJsonWhitespace(body[scan])) ++scan;
             if (scan >= body.size() || ':' != body[scan]) return false;
@@ -413,6 +428,7 @@ namespace vgww {
             const std::string needle = "\"" + std::string(key) + "\"";
             const size_t at = FindJsonKeyOutsideStrings(body, needle);
             if (std::string::npos == at) return false;
+            if (JsonKeyIsDuplicated(body, needle, at)) return false;
             size_t start = at + needle.size(); /* skip legal whitespace up to the colon */
             while (start < body.size() && IsJsonWhitespace(body[start])) ++start;
             if (start >= body.size() || ':' != body[start]) return false;
