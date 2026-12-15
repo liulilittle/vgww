@@ -600,6 +600,14 @@ namespace vgww {
         bool JsonGetString(const std::string& body, const char* key,
                            std::string& out);
 
+        /// Finds `needle` only at the START of a string literal, skipping the
+        /// inside of every string VALUE. A plain body.find() would also match
+        /// a key name that merely appears in another field's TEXT, which let a
+        /// caller smuggle a decoy past the readers and the presence probes.
+        /// Exposed so the probes and the tests share the one implementation.
+        size_t FindJsonKeyOutsideStrings(const std::string& body,
+                                         const std::string& needle);
+
         /// Extracts an unsigned number field (no quotes in JSON).
         bool JsonGetNumber(const std::string& body, const char* key,
                            uint32_t& out);

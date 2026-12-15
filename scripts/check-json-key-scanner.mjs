@@ -84,4 +84,19 @@ for (const fn of ['JsonGetString', 'JsonGetNumber']) {
   }
 }
 
-console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped)`);
+// --- C. no presence probe left on a raw whole-body search -------------------
+// The same decoy reaches the PRESENCE probes: /api/autostart decides whether
+// "enabled" was sent and /api/ratelimit decides the same for "replace_mac" /
+// "uplink_kbps" / "downlink_kbps". A body whose note text contains the name
+// then looks like it carries the field, and the route answers about a value
+// the caller never sent. Every one of those must go through the scanner too.
+const probes = [...src.matchAll(/request\.body\.find\("\\"([^"\\]+)\\"\"\)/g)];
+if (probes.length) {
+  const names = probes.map((m) => `"${m[1]}"`).join(', ');
+  fail(`${probes.length} presence probe(s) still search the whole body: ${names} ` +
+       '- a decoy inside another field\'s text is indistinguishable from the ' +
+       'real field');
+}
+
+console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
+            'no raw presence probe left)');

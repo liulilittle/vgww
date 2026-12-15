@@ -3018,7 +3018,8 @@ namespace vgww {
                         audit("autostart refused (unavailable)");
                         return Response::Error(503, "unavailable");
                     }
-                    const std::size_t key = request.body.find("\"enabled\"");
+                    const std::size_t key = FindJsonKeyOutsideStrings(request.body,
+                                                      "\"enabled\"");
                     if (key == std::string::npos) {
                         audit("autostart rejected (enabled required)");
                         return Response::Error(400, "enabled required");
@@ -3749,7 +3750,7 @@ namespace vgww {
                 // must be a valid MAC.
                 const bool replace_present =
                     std::string::npos !=
-                    request.body.find("\"replace_mac\"");
+                    FindJsonKeyOutsideStrings(request.body, "\"replace_mac\"");
                 if (replace_present &&
                     !JsonGetString(request.body, "replace_mac", replace_mac)) {
                     audit("ratelimit set rejected (invalid replace_mac)");
@@ -3773,14 +3774,16 @@ namespace vgww {
                 // A present-but-unparseable kbps field must not silently fall
                 // back to 0 (unlimited): 5000000000 -> 0 would report success
                 // while throttling nobody - a plausible-but-broken fake.
-                if (request.body.find("\"uplink_kbps\"") != std::string::npos) {
+                if (std::string::npos != FindJsonKeyOutsideStrings(request.body,
+                                                         "\"uplink_kbps\"")) {
                     if (!JsonGetNumber(request.body, "uplink_kbps", number)) {
                         audit("ratelimit set rejected (invalid kbps)");
                         return Response::Error(400, "invalid kbps");
                     }
                     rule.uplink_kbps = number;
                 }
-                if (request.body.find("\"downlink_kbps\"") != std::string::npos) {
+                if (std::string::npos != FindJsonKeyOutsideStrings(request.body,
+                                                           "\"downlink_kbps\"")) {
                     if (!JsonGetNumber(request.body, "downlink_kbps", number)) {
                         audit("ratelimit set rejected (invalid kbps)");
                         return Response::Error(400, "invalid kbps");

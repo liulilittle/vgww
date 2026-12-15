@@ -6749,6 +6749,129 @@ static void TestP379JsonKeyNotMatchedInsideStringValue() {
     CHECK(!got_decoy);
 }
 
+// P380: P379 made the two READERS string-aware, but four PRESENCE probes still
+// called request.body.find("\"key\""): /api/autostart's "enabled" and
+// /api/ratelimit's "replace_mac" / "uplink_kbps" / "downlink_kbps". A plain
+// find() over the whole body matches a key name that sits inside another
+// field's TEXT, so the route believes the field was sent.
+//
+// The payload is deliberately MALFORMED JSON (real quotes inside a string
+// value): in well-formed JSON every inner quote is escaped and the escaped
+// bytes do not match the needle, so this is the only shape that reaches the
+// probe. The server accepts it because nothing validates the grammar.
+//
+// Observable difference on /api/autostart:
+//   correct  -> the note's decoy is invisible, no enabled field, 400
+//               "enabled required", setter never called
+//   buggy    -> the decoy is found, the value after it reads as a boolean, the
+//               setter RUNS and the route answers 200
+static void TestP380PresenceProbeIgnoresStringValues() {
+    using namespace vgww::web;
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p380_cfg.json").string();
+    std::string audit;
+    bool setter_called = false;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/[&setter_called](bool) {
+            setter_called = true;
+            return true;
+        },
+        /*audit_log=*/[&audit](const std::string& l) { audit += l + "\n"; },
+        /*config_applier=*/{}, /*apply_status=*/{},
+        /*console_dropped=*/{},
+        /*autostart_getter=*/[] { return true; });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+
+    // 1. Baseline: no enabled field at all -> "enabled required".
+    {
+        std::string body;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t",
+                                "{\"other\":1}", body);
+        std::printf("p380 autostart(no field): status=%d body=[%s]\n", st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(std::string::npos != body.find("enabled required"));
+        CHECK(!setter_called);
+    }
+    // 2. The name lives only inside a string value -> still ABSENT.
+    //    The old probe matched it, read the value after the decoy as a
+    //    boolean, called the setter and answered 200.
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/autostart", "s3cr3t",
+            "{\"note\":\"x \"enabled\":true y\"}", body);
+        std::printf("p380 autostart(decoy in note): status=%d body=[%s]\n", st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(std::string::npos != body.find("enabled required"));
+        CHECK(!setter_called);
+    }
+    // 3. The real field still works alongside a note that mentions the name.
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/autostart", "s3cr3t",
+            "{\"note\":\"x \"enabled\":false y\",\"enabled\":true}",
+            body);
+        std::printf("p380 autostart(real field + note): status=%d body=[%s]\n",
+                    st, body.c_str());
+        CHECK(200 == st);
+        CHECK(setter_called);
+        // The REAL value must win: the decoy says false, the field says true.
+        CHECK(std::string::npos != body.find("enabled\":true"));
+    }
+    // 4. /api/ratelimit uses the same probe shape for its three fields.
+    //    A decoy inside a note must not make the route demand a number
+    //    that is not there ("invalid kbps").
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/ratelimit", "s3cr3t",
+            "{\"mac\":\"aa:bb:cc:dd:ee:30\",\"note\":\"x \"uplink_kbps\":9 y\"}",
+            body);
+        std::printf("p380 ratelimit(decoy kbps): status=%d body=[%s]\n", st,
+                    body.c_str());
+        // No kbps field was sent, so both directions are 0 -> the route
+        // must refuse for THAT reason, never "invalid kbps".
+        CHECK(std::string::npos == body.find("invalid kbps"));
+        CHECK(400 == st);
+    }
+    // 5. The same for replace_mac: a decoy must not make it "invalid".
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/ratelimit", "s3cr3t",
+            "{\"mac\":\"aa:bb:cc:dd:ee:31\",\"uplink_kbps\":100,"
+            "\"note\":\"x \"replace_mac\":\"zz\" y\"}",
+            body);
+        std::printf("p380 ratelimit(decoy replace): status=%d body=[%s]\n",
+                    st, body.c_str());
+        CHECK(std::string::npos == body.find("invalid replace_mac"));
+    }
+    // 6. downlink_kbps has its own probe: a decoy must not demand a number.
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/ratelimit", "s3cr3t",
+            "{\"mac\":\"aa:bb:cc:dd:ee:32\",\"uplink_kbps\":100,"
+            "\"note\":\"x \"downlink_kbps\":9 y\"}",
+            body);
+        std::printf("p380 ratelimit(decoy downlink): status=%d body=[%s]\n",
+                    st, body.c_str());
+        CHECK(std::string::npos == body.find("invalid kbps"));
+    }
+    api.Stop();
+}
+
 // A handler that throws must not leak the exception's internal text to the
 // client. `ex.what()` for a JSON library carries parser internals (byte
 // offsets, token names, library version strings); echoing it back is an
@@ -13287,6 +13410,7 @@ int main(int argc, char** argv) {
     TestP377DecodedComponentsRejectControlBytes();
     TestP378JsonStringRejectsRawControlBytes();
     TestP379JsonKeyNotMatchedInsideStringValue();
+    TestP380PresenceProbeIgnoresStringValues();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
     TestAcceptHandlerThrowKeepsAccepting();
