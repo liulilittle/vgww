@@ -31164,6 +31164,75 @@ static void TestB63AnimationRepaintGate() {
     window.SetRoot(nullptr);
 }
 
+// P386: the animation clock kept running while the window was hidden in the
+// tray. StatusDotElement pulses for as long as the service runs, so the
+// dashboard dot held the 33 ms clock alive forever: after closing to the tray
+// the process went on advancing frames and requesting repaints for a window
+// nobody can see - ~30 ticks and repaint posts per second, for hours.
+//
+// The state to assert is the CLOCK, not the pixel path: RequestAnimationFrame
+// is decoupled from hwnd_ precisely so this is headless-testable.
+static void TestP386HiddenWindowStopsAnimationClock() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    mount->Add(std::move(dot));
+    mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+    VgwwWindow window;
+    window.SetTrayActiveForTest(true);
+    window.SetRoot(mount.get());
+    CHECK(mount->children()[0]->HasActiveAnimation());
+    window.RequestAnimationFrame();
+    CHECK(window.animation_active());
+
+    window.HideToTray();
+    CHECK(window.hidden_to_tray());
+    std::printf("p386 clock active after tray hide=%d\n",
+                window.animation_active() ? 1 : 0);
+    // Red: the clock stayed armed, ticking forever for an invisible window.
+    CHECK(!window.animation_active());
+
+    // (b) Minimizing must suspend it too, and restoring must resume it when
+    // something still wants to animate.
+    {
+        auto min_mount = std::make_unique<StackPanel>(Orientation::Vertical);
+        auto min_dot = std::make_unique<StatusDotElement>();
+        min_dot->SetPulsing(true);
+        min_mount->Add(std::move(min_dot));
+        min_mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+        VgwwWindow min_window;
+        min_window.SetRoot(min_mount.get());
+        min_window.RequestAnimationFrame();
+        CHECK(min_window.animation_active());
+
+        min_window.SetMinimizedForTest(true);
+        std::printf("p386 clock active after minimize=%d\n",
+                    min_window.animation_active() ? 1 : 0);
+        CHECK(!min_window.animation_active());
+
+        min_window.SetMinimizedForTest(false);
+        std::printf("p386 clock active after restore=%d\n",
+                    min_window.animation_active() ? 1 : 0);
+        CHECK(min_window.animation_active());
+
+        // A control starting an animation while minimized must not re-arm the
+        // clock: the guard belongs to RequestAnimationFrame, not just to the
+        // minimize transition.
+        min_window.SetMinimizedForTest(true);
+        min_window.StopAnimationFrame();
+        min_window.RequestAnimationFrame();
+        std::printf("p386 clock active after hidden request=%d\n",
+                    min_window.animation_active() ? 1 : 0);
+        CHECK(!min_window.animation_active());
+        min_window.SetRoot(nullptr);
+    }
+}
+
 static void TestB28StatusDotPulse() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42644,6 +42713,7 @@ int main() {
     TestB28SparklineFlow();
     TestB28FixedScale();
     TestB28TaskManagerLook();
+    TestP386HiddenWindowStopsAnimationClock();
     TestB28StatusDotPulse();
     TestB63StatusDotPulseRate();
     TestB63AnimationRepaintGate();

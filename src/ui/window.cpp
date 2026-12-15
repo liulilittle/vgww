@@ -798,6 +798,11 @@ namespace vgww {
                 ::ShowWindow(hwnd_, SW_HIDE);
             }
             hidden_to_tray_ = true;
+            // P386: hiding to the tray suspends the frame clock. The status dot
+            // pulses for as long as the service runs, so leaving the clock armed
+            // meant ~30 ticks and repaint posts per second for a window nobody
+            // can see.
+            StopAnimationFrame();
         }
 
         void VgwwWindow::HandleKillFocusForTest() {
@@ -937,11 +942,33 @@ namespace vgww {
             InvalidateRect(bounds);
         }
 
+        void VgwwWindow::SetMinimizedForTest(bool minimized) {
+            if (minimized == minimized_) {
+                return;
+            }
+            minimized_ = minimized;
+            // P386: a minimized window animates nothing the user can see.
+            // Suspend on the way down; on the way up resume only when the tree
+            // still wants to animate (it may have settled meanwhile).
+            if (minimized_) {
+                StopAnimationFrame();
+            } else if (root_ != nullptr && AnyActiveAnimation(root_)) {
+                RequestAnimationFrame();
+            }
+        }
+
         void VgwwWindow::RequestAnimationFrame() {
             // Decoupled from hwnd_ so the state machine is headless-testable:
             // the clock is "active" whenever at least one element is
             // animating, and the OS timer merely drives it when a window
             // exists.
+            // P386: an occluded window never starts the clock. Without this a
+            // control that begins an animation while hidden (a snapshot update
+            // flips the status dot, the re-show probe) restarts the 33 ms timer
+            // and keeps the process ticking for a window nobody can see.
+            if (window_occluded()) {
+                return;
+            }
             if (animation_active_) {
                 return;
             }

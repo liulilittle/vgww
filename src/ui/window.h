@@ -275,6 +275,16 @@ namespace vgww {
             /// Kills the animation frame clock (idempotent; safe no-op).
             void StopAnimationFrame() noexcept;
             bool animation_active() const noexcept { return animation_active_; }
+            /// P386: true while the window is minimized or hidden in the tray.
+            /// The frame clock is suspended for both - nothing the user can see
+            /// animates, so a tick is a wasted wake-up plus a repaint request
+            /// the compositor discards.
+            bool window_occluded() const noexcept {
+                return minimized_ || hidden_to_tray_;
+            }
+            /// Test seam (P386): drives the minimize transition without a live
+            /// hwnd so the clock suspension is headless-testable.
+            void SetMinimizedForTest(bool minimized);
             /// batch29 P1: the animation clock's period. The only animations
             /// left are a 1.2 s dot breath and a 120 ms gear ease, so 30 fps
             /// is indistinguishable while halving the frame count.
@@ -1117,6 +1127,8 @@ namespace vgww {
             /// batch25b: set when a close request actually hid the window
             /// (headless-observable; SW_HIDE itself is a no-op without hwnd).
             bool hidden_to_tray_ = false;
+            /// P386: minimized windows animate nothing visible.
+            bool minimized_ = false;
             CaptionHover caption_hover_;
             /// batch31 P0-3: headless zoom mirror + toggle counters. With a
             /// live hwnd IsZoomed is authoritative; the mirror only answers
