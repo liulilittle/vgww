@@ -260,9 +260,23 @@ namespace vgww {
                         ++j;
                     }
                     // The literal that STARTS at i is a key when the needle
-                    // begins exactly here.
-                    if (0 == body.compare(i, needle.size(), needle)) {
-                        return i;
+                    // begins exactly here AND a colon follows the literal.
+                    // P393: matching the start alone was not enough - a VALUE
+                    // spelled like a key ("note":"enabled") matched too, and
+                    // the route then latched onto a LATER field's colon, so a
+                    // request with no such field invoked the setter. RFC 8259
+                    // separates a member name from its value by ':'.
+                    if (0 == body.compare(i, needle.size(), needle) &&
+                        j < body.size() && '"' == body[j] &&
+                        j + 1 == i + needle.size()) {
+                        size_t after = j + 1;
+                        while (after < body.size() &&
+                               IsJsonWhitespace(body[after])) {
+                            ++after;
+                        }
+                        if (after < body.size() && ':' == body[after]) {
+                            return i;
+                        }
                     }
                     i = (j < body.size()) ? j + 1 : body.size();
                     continue;

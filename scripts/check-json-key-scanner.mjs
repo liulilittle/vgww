@@ -126,5 +126,20 @@ for (const fn of ['JsonGetString', 'JsonGetNumber']) {
   }
 }
 
+// --- E. a literal is a KEY only when a colon follows it --------------------
+// P393: matching a literal's start alone also matched a VALUE spelled like a
+// key ("note":"enabled"), and /api/autostart then latched onto a LATER field's
+// colon - so a request that never carried "enabled" invoked the setter. RFC
+// 8259 separates a member name from its value with ':'.
+if (!/':' == body\[after\]/.test(scanner)) {
+  fail('the scanner does not require a colon after the matching literal - a ' +
+       'VALUE equal to the key name would be read as the key (P393)');
+}
+if (!/IsJsonWhitespace\(body\[after\]\)/.test(scanner)) {
+  fail('the scanner does not skip whitespace before the colon, so the legal ' +
+       'form {"key" : value} would read as absent');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
-            'no raw presence probe left; duplicate keys refused)');
+            'no raw presence probe left; duplicate keys refused; a literal ' +
+            'counts as a key only when a colon follows it)');

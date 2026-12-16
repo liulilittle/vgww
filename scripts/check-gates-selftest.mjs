@@ -927,6 +927,38 @@ const CASES = [
         needle: /does not use FindJsonKeyOutsideStrings/,
       },
       {
+        // P393: the scanner accepted a literal whose text equals the key even
+        // when a VALUE (not a key) sits at that position. /api/autostart then
+        // latched onto a later field's colon and invoked the setter for a
+        // field the caller never sent.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (colon not required after literal)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = `                    if (0 == body.compare(i, needle.size(), needle) &&
+                        j < body.size() && '"' == body[j] &&
+                        j + 1 == i + needle.size()) {
+                        size_t after = j + 1;
+                        while (after < body.size() &&
+                               IsJsonWhitespace(body[after])) {
+                            ++after;
+                        }
+                        if (after < body.size() && ':' == body[after]) {
+                            return i;
+                        }
+                    }`;
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the key-match block moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from,
+            `                    if (0 == body.compare(i, needle.size(), needle)) {
+                        return i;
+                    }`));
+        },
+        needle: /does not require a colon after the matching literal/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

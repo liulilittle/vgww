@@ -6872,6 +6872,85 @@ static void TestP380PresenceProbeIgnoresStringValues() {
     api.Stop();
 }
 
+// P393: FindJsonKeyOutsideStrings matched a string literal that merely STARTS
+// with the key name, without checking that a colon follows the literal. A
+// VALUE equal to the key name (perfectly legal JSON: {"note":"enabled"}) is
+// therefore mistaken for the key. Consequences:
+//   * JsonGetString/JsonGetNumber see the value first, fail the "next char is
+//     ':'" test and report a PRESENT field as absent;
+//   * /api/autostart's probe finds the value, then body.find(':', key + 9)
+//     latches onto a LATER field's colon, so a caller that never sent
+//     "enabled" gets the setter invoked and a 200 answer.
+static void TestP393ValueEqualToKeyNameIsNotAKey() {
+    using namespace vgww::web;
+
+    // (1) The scanner must ignore a value literal, even when its text equals
+    //     the needle; a real key (colon after the literal) still matches.
+    CHECK(std::string::npos ==
+          FindJsonKeyOutsideStrings("{\"note\":\"enabled\",\"other\":true}",
+                                    "\"enabled\""));
+    CHECK(std::string::npos !=
+          FindJsonKeyOutsideStrings("{\"note\":\"x\",\"enabled\":true}",
+                                    "\"enabled\""));
+
+    // (2) Readers: a value equal to the key name must not shadow a real field
+    //     that follows it.
+    std::string v;
+    CHECK(JsonGetString("{\"note\":\"mac\",\"mac\":\"aa:bb:cc:dd:ee:01\"}",
+                        "mac", v));
+    CHECK("aa:bb:cc:dd:ee:01" == v);
+    uint32_t n = 0;
+    CHECK(JsonGetNumber("{\"note\":\"p\",\"p\":10}", "p", n));
+    CHECK(10u == n);
+
+    // (3) Route level: no "enabled" field, but a value spellt "enabled". The
+    //     route must answer 400 and leave the setter alone.
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p393_cfg.json").string();
+    std::string audit;
+    bool setter_called = false;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/[&setter_called](bool) {
+            setter_called = true;
+            return true;
+        },
+        /*audit_log=*/[&audit](const std::string& l) { audit += l + "\n"; },
+        /*config_applier=*/{}, /*apply_status=*/{},
+        /*console_dropped=*/{},
+        /*autostart_getter=*/[] { return true; });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/autostart", "s3cr3t",
+            "{\"note\":\"enabled\",\"other\":true}", body);
+        std::printf("p393 autostart(value==key): status=%d body=[%s]\n", st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(std::string::npos != body.find("enabled required"));
+        CHECK(!setter_called);
+    }
+    // Baseline: the real field still works.
+    {
+        std::string body;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t",
+                                "{\"enabled\":true}", body);
+        CHECK(200 == st);
+        CHECK(setter_called);
+    }
+    api.Stop();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 // RFC 8259 4: "The names within an object SHOULD be unique" - behaviour on a
 // duplicate is undefined, which is exactly why a server must not pick one
 // silently. This codebase already takes that stance for HTTP header fields:
@@ -13460,6 +13539,7 @@ int main(int argc, char** argv) {
     TestP378JsonStringRejectsRawControlBytes();
     TestP379JsonKeyNotMatchedInsideStringValue();
     TestP380PresenceProbeIgnoresStringValues();
+    TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();
     TestHandlerThrowOutsideDispatchKeepsTheWorker();
