@@ -31530,6 +31530,107 @@ static void TestP396HiddenSubtreeSettlesToo() {
 // twice a second and posting a repaint for a surface nobody can see, for the
 // whole session. The phase is not merely wasted work: when the user restores the
 // window the caret may resume mid-blink with the off phase, i.e. invisible.
+// P404: while the window is minimized or hidden in the tray its 200 ms
+// snapshot tick still ran UiApp::Update over the whole shell tree at 5 Hz for
+// a surface nobody can see. The tick must not adopt/apply a snapshot then -
+// the next visible tick re-syncs from the latest publish - while the tray's
+// service-item label must still follow the live state, because the tray menu
+// is reachable while the window is hidden (the operator toggles the service
+// from there).
+static void TestP404OccludedTickSkipsTreeUpdate() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    struct OccludedSource final : UiDataSource {
+        std::atomic<bool> running{true};
+        ConfigView ConfigSnapshot() override { return ConfigView{}; }
+        std::shared_ptr<UiSnapshot> Collect(uint64_t) override {
+            auto snapshot = std::make_shared<UiSnapshot>();
+            snapshot->dataplane_running = running.load();
+            return snapshot;
+        }
+    };
+
+    OccludedSource source;
+    ShellFakeExecutor executor;
+    UiController controller(source, executor);
+    std::string err;
+    CHECK(controller.Start(err));
+
+    const auto wait_for_seq_above = [&controller](
+        uint64_t above, std::shared_ptr<const UiSnapshot>& out) {
+        const auto deadline =
+            std::chrono::steady_clock::now() + std::chrono::seconds(4);
+        for (;;) {
+            out = controller.Load();
+            if (out && out->seq > above) return true;
+            if (std::chrono::steady_clock::now() >= deadline) return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    };
+    std::shared_ptr<const UiSnapshot> snap;
+    CHECK(wait_for_seq_above(0, snap));
+    if (!snap) {
+        controller.Stop();
+        return;
+    }
+    UiApp app;
+    app.Compose(controller, *snap);
+    app.root().Arrange({0.0f, 0.0f, 1280.0f, 800.0f});
+    app.window().SetTrayActiveForTest(true);
+
+    // Visible baseline: a tick adopts a newer publish.
+    CHECK(wait_for_seq_above(app.current_snapshot_for_test()->seq, snap));
+    const uint64_t visible_target = snap->seq;
+    app.OnTickForTest();
+    const uint64_t adopted_visible = app.current_snapshot_for_test()->seq;
+    std::printf("p404 visible adopt: target=%llu adopted=%llu\n",
+                static_cast<unsigned long long>(visible_target),
+                static_cast<unsigned long long>(adopted_visible));
+    CHECK(adopted_visible == visible_target);
+
+    // Occluded: hide to tray, flip the live state, wait for the next publish.
+    app.window().HideToTrayMenuForTest();
+    CHECK(app.window().window_occluded());
+    source.running.store(false);
+    const uint64_t hidden_target = wait_for_seq_above(adopted_visible, snap)
+                                       ? snap->seq : 0;
+    CHECK(hidden_target > adopted_visible);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    app.OnTickForTest();
+    const uint64_t after_hidden = app.current_snapshot_for_test()->seq;
+    std::printf("p404 occluded tick: target=%llu adopted=%llu\n",
+                static_cast<unsigned long long>(hidden_target),
+                static_cast<unsigned long long>(after_hidden));
+    // Red before the fix: the hidden tick walked the tree and adopted it.
+    CHECK(after_hidden == adopted_visible);
+    // The tray still reflects the live service state while hidden.
+    {
+        bool saw_start_label = false;
+        for (const auto& item : tray::MenuItems()) {
+            if (item.id == static_cast<unsigned>(
+                             tray::ServiceMenuCommand()) &&
+                item.label == I18n::Instance().T(Str::DashStart)) {
+                saw_start_label = true;
+            }
+        }
+        std::printf("p404 tray label while hidden: start=%d\n",
+                    saw_start_label ? 1 : 0);
+        CHECK(saw_start_label);
+    }
+
+    // Restore: the very next tick re-syncs from the latest publish.
+    app.window().ShowFromTrayForTest();
+    CHECK(!app.window().window_occluded());
+    app.OnTickForTest();
+    const uint64_t after_restore = app.current_snapshot_for_test()->seq;
+    std::printf("p404 restore tick: adopted=%llu\n",
+                static_cast<unsigned long long>(after_restore));
+    CHECK(after_restore > adopted_visible);
+
+    controller.Stop();
+}
+
 static void TestP398CaretBlinkStopsWhileOccluded() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -42970,6 +43071,7 @@ int main() {
     TestP382TableIsKeyboardFocusable();
     TestP395DisablingAnimationsMidFlightSettlesEveryAnimator();
     TestP396HiddenSubtreeSettlesToo();
+    TestP404OccludedTickSkipsTreeUpdate();
     TestP398CaretBlinkStopsWhileOccluded();
     TestP392DisabledInputRejectsImeCommit();
     TestP391DisabledFocusedControlIgnoresKeys();

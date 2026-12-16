@@ -1083,16 +1083,32 @@ namespace vgww {
                     // never sleeps (the message loop stays responsive).
                     std::shared_ptr<const UiSnapshot> snapshot =
                         controller_->Load();
-                    if (snapshot && (!snapshot_ || snapshot->seq != snapshot_->seq)) {
+                    // P404: a minimized or tray-hidden window has no surface to
+                    // paint, yet the 200 ms tick still walked the whole shell
+                    // tree through Update() at 5 Hz for the entire time the
+                    // operator had it hidden. While occluded, keep the loaded
+                    // pointer for the tray's live service label and skip the
+                    // tree work; the first tick after restore adopts the latest
+                    // publish because the seq guard compares against the older
+                    // adopted snapshot_.
+                    const bool occluded = window_.window_occluded();
+                    const bool live_running =
+                        snapshot != nullptr
+                            ? snapshot->dataplane_running
+                            : (snapshot_ != nullptr &&
+                               snapshot_->dataplane_running);
+                    if (!occluded && snapshot &&
+                        (!snapshot_ || snapshot->seq != snapshot_->seq)) {
                         // M10-2-lite: adopt the loaded object (no second deep copy;
                         // the seq guard above stays, pointer comparison is not an
                         // equivalent substitute here).
                         Update(std::move(snapshot));
                     }
                     // batch28: keep the tray's service item label in sync with the live
-                    // service state (reads the adopted snapshot, no extra poll).
-                    tray::SetServiceRunning(snapshot_ != nullptr &&
-                                            snapshot_->dataplane_running);
+                    // service state (reads the freshly loaded snapshot, not the
+                    // possibly stale adopted one, because the tray menu stays
+                    // reachable while the window is hidden).
+                    tray::SetServiceRunning(live_running);
                     bool dirty = DrainCommandResults();
                     if (toasts_ != nullptr) {
                         const std::size_t before = toasts_->active_count();

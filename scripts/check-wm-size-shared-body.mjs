@@ -277,6 +277,43 @@ if (!caretSeamBody.includes('AdvanceCaretPhase(')) {
        're-implemented seam lets the occlusion guard rot while the test stays ' +
        'green (P398)');
 }
+// (7) P404: the 200 ms snapshot tick must not walk the shell tree while the
+// window is occluded. P386/P387/P388/P389/P398 suspended the 33 ms animation
+// clock and the 500 ms caret blink, but UiApp::OnTick still called Update()
+// over the whole tree at 5 Hz for a hidden window. Pin the occlusion guard on
+// that Update and keep the tray service label reading the FRESH snapshot (the
+// tray menu stays reachable while hidden).
+const appPath = join(root, 'src', 'ui', 'app.cpp');
+let appSrc;
+try {
+  appSrc = readFileSync(appPath, 'utf8');
+} catch {
+  fail('cannot read ' + appPath);
+}
+const tickIdx = appSrc.indexOf('void UiApp::OnTick() {');
+if (tickIdx < 0) {
+  fail('UiApp::OnTick definition is missing (P404)');
+}
+const tickEnd = appSrc.indexOf('\n        }\n', tickIdx);
+const appTickBody = appSrc.slice(tickIdx, tickEnd < 0 ? appSrc.length : tickEnd);
+if (!appTickBody.includes('window_.window_occluded()')) {
+  fail('UiApp::OnTick does not consult window_.window_occluded() - the 200 ms ' +
+       'tick keeps walking the shell tree at 5 Hz for a hidden window (P404)');
+}
+if (!/if \(!occluded && snapshot &&/.test(appTickBody)) {
+  fail('the occlusion guard does not gate the snapshot Update() call - the ' +
+       'hidden tick still adopts a new snapshot and repaints (P404)');
+}
+if (!/tray::SetServiceRunning\(live_running\)/.test(appTickBody)) {
+  fail('the tray service label no longer follows the freshly loaded snapshot ' +
+       'while the window is hidden - the hidden tray menu would show a stale ' +
+       'Start/Stop label (P404)');
+}
+if (!/snapshot != nullptr\s*\? snapshot->dataplane_running/.test(appTickBody)) {
+  fail('live_running does not read the freshly loaded snapshot first - a ' +
+       'hidden window would keep a stale tray service label (P404)');
+}
+
 console.log(`OK ${NAME} (shared WM_SIZE body is called by the case and the ` +
             `seam; tray restore/hide and the --minimized launch go through ` +
             `their shared bodies)`);

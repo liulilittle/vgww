@@ -1596,6 +1596,23 @@ const CASES = [
         },
         needle: /Create\(start_minimized\) branch bypasses ApplyStartMinimized/,
       },
+      {
+        // P404: the 200 ms snapshot tick must not walk the shell tree while the
+        // window is occluded. Removing the occlusion guard leaves the hidden
+        // tick adopting and repainting at 5 Hz.
+        script: 'check-wm-size-shared-body.mjs',
+        name: 'wm-size-shared-body (occluded tick still walks tree)',
+        mutate(dir) {
+          const p = 'src/ui/app.cpp';
+          const src = readIn(dir, p);
+          const from = 'if (!occluded && snapshot &&';
+          if (!src.includes(from)) {
+            throw new Error('wm-size-shared-body: the occluded-tick guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'if (snapshot &&'));
+        },
+        needle: /the occlusion guard does not gate the snapshot Update\(\) call/,
+      },
     ];
 
 const failures = [];
