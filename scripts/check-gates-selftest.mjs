@@ -1068,6 +1068,29 @@ const CASES = [
         needle: /override HasActiveAnimation but do not implement SettleAnimation/,
       },
       {
+        // P396: the settle sweep must not copy the frame walk's visible prune.
+        // Router keeps every page host mounted and only flips visibility, so a
+        // hidden dashboard still holds a pulsing dot that would stay frozen.
+        script: 'check-reduced-motion-coverage.mjs',
+        name: 'reduced-motion-coverage (settle sweep prunes hidden)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const src = readIn(dir, p);
+          const from = `            if (node == nullptr) {
+                return false;
+            }
+            bool moved = node->SettleAnimation();`;
+          if (!src.includes(from)) {
+            throw new Error('reduced-motion-coverage: the settle body moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, `            if (node == nullptr || !node->visible) {
+                return false;
+            }
+            bool moved = node->SettleAnimation();`));
+        },
+        needle: /SettleAnimations prunes on visibility/,
+      },
+      {
         // P270: the native portmap status line lost its standalone fault
         // branch, so a relay that swallowed failures WITHOUT failing a bind
         // said "forwarding is live" on the desktop page. The gate compares the

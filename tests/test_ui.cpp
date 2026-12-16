@@ -31453,6 +31453,75 @@ static void TestP395DisablingAnimationsMidFlightSettlesEveryAnimator() {
     SetAnimationsEnabled(true);
 }
 
+// P396: P395's settle sweep copied the frame walk's VISIBLE PRUNE. Advancing a
+// frame for a subtree nobody can see is waste, but SETTLING is a one-shot
+// state convergence - skipping a hidden subtree leaves its animator frozen at a
+// fractional value. Router keeps every page host mounted and only flips
+// visibility, so the hidden dashboard page still holds a pulsing status dot:
+// switch the preference off on another page, come back to the dashboard, and
+// the dot is semi-transparent with the clock off for the rest of the session.
+static void TestP396HiddenSubtreeSettlesToo() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    SetAnimationsEnabled(true);
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+
+    auto hidden_page = std::make_unique<StackPanel>(Orientation::Vertical, 0.0f);
+    StackPanel* hidden_page_raw =
+        static_cast<StackPanel*>(mount->Add(std::move(hidden_page)));
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    StatusDotElement* dot_raw = dot.get();
+    hidden_page_raw->Add(std::move(dot));
+
+    auto visible_page = std::make_unique<StackPanel>(Orientation::Vertical, 0.0f);
+    StackPanel* visible_page_raw =
+        static_cast<StackPanel*>(mount->Add(std::move(visible_page)));
+
+    mount->Arrange(Rect{0.0f, 0.0f, 800.0f, 600.0f});
+
+    // Both are mid-flight: the dot breathing, the page fading in.
+    dot_raw->AdvanceAnimation(0.3f);
+    hidden_page_raw->BeginEntrance();
+    hidden_page_raw->AdvanceAnimation(0.05f);
+    visible_page_raw->BeginEntrance();
+    visible_page_raw->AdvanceAnimation(0.05f);
+    CHECK(dot_raw->dot_alpha() != 1.0f);
+    CHECK(hidden_page_raw->entrance_progress() < 1.0f);
+    CHECK(visible_page_raw->entrance_progress() < 1.0f);
+
+    // Router::Navigate keeps the outgoing page mounted and only flips
+    // visibility - no destruction, no other state change.
+    hidden_page_raw->visible = false;
+
+    VgwwWindow window;
+    window.SetRoot(mount.get());
+    window.ApplyAnimationPreferenceForTest(false);
+    CHECK(!AnimationsEnabled());
+
+    std::printf("p396 after disable: visible=%.3f hidden=%.3f dot=%.3f\n",
+                static_cast<double>(visible_page_raw->entrance_progress()),
+                static_cast<double>(hidden_page_raw->entrance_progress()),
+                static_cast<double>(dot_raw->dot_alpha()));
+
+    // The visible page is settled (P395 behaviour still holds).
+    CHECK(visible_page_raw->entrance_progress() == 1.0f);
+    // The hidden page and its dot must be settled too: coming back to that page
+    // is a normal navigation and must not reveal a frozen frame.
+    CHECK(hidden_page_raw->entrance_progress() == 1.0f);
+    CHECK(dot_raw->dot_alpha() == 1.0f);
+    CHECK(!dot_raw->HasActiveAnimation());
+
+    // Coming back must not resurrect a frozen value.
+    hidden_page_raw->visible = true;
+    visible_page_raw->visible = false;
+    CHECK(dot_raw->dot_alpha() == 1.0f);
+
+    window.SetRoot(nullptr);
+    SetAnimationsEnabled(true);
+}
+
 // P386: the animation clock kept running while the window was hidden in the
 // tray. StatusDotElement pulses for as long as the service runs, so the
 // dashboard dot held the 33 ms clock alive forever: after closing to the tray
@@ -42791,6 +42860,7 @@ int main() {
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
     TestP395DisablingAnimationsMidFlightSettlesEveryAnimator();
+    TestP396HiddenSubtreeSettlesToo();
     TestP392DisabledInputRejectsImeCommit();
     TestP391DisabledFocusedControlIgnoresKeys();
     TestP383TableShowsFocusEmphasis();

@@ -349,6 +349,53 @@ if (!/if \(root_ != nullptr && SettleAnimations\(root_\)\) \{\s*\n\s*Invalidate\
   }
 }
 
+// --- 4. P396: the sweep must NOT prune hidden subtrees ----------------------
+//
+// The frame walk prunes on `visible` on purpose (advancing a hidden subtree is
+// pure waste). Copying that prune into the settle sweep is a defect: settling
+// is a one-shot state convergence, not a per-frame cost, and Router keeps every
+// page host mounted while only flipping visibility. A hidden dashboard page
+// still holds a pulsing status dot - flip the preference off on another page,
+// come back, and the dot is semi-transparent with the clock off for the rest of
+// the session.
+const settleBody = (() => {
+  const at = windowSrc.indexOf('bool VgwwWindow::SettleAnimations(Element* node) {');
+  if (at < 0) return '';
+  const open = windowSrc.indexOf('{', at);
+  let depth = 0;
+  for (let i = open; i < windowSrc.length; ++i) {
+    if (windowSrc[i] === '{') ++depth;
+    else if (windowSrc[i] === '}') {
+      --depth;
+      if (depth === 0) return windowSrc.slice(open, i + 1);
+    }
+  }
+  return '';
+})();
+if (settleBody === '') {
+  fail('VgwwWindow::SettleAnimations body not found - the sweep shape moved (P396)');
+}
+for (const banned of [/!\s*\w+->visible/, /\bvisible\s*==/]) {
+  if (banned.test(settleBody)) {
+    fail('SettleAnimations prunes on visibility - the hidden page hosts keep ' +
+         'their animators frozen at a fractional value while their subtree is ' +
+         'not shown (P396)');
+  }
+}
+for (const skipped of [/if\s*\(\s*!node->visible\s*\)/, /if\s*\(\s*!child->visible\s*\)/]) {
+  if (skipped.test(settleBody)) {
+    fail('SettleAnimations skips a hidden subtree - a mid-flight animator ' +
+         'inside a hidden page host stays frozen (P396)');
+  }
+}
+// A TERNARY on the node's own visibility is the same defect one level in: it
+// settles the children of a hidden host but not the host's own animator.
+if (/node->visible\s*[?\:]/.test(settleBody) ||
+    /[?\:][^\n]*node->visible/.test(settleBody)) {
+  fail('SettleAnimations gates its OWN settle on visibility - a hidden container ' +
+       'that is itself an animator (a page host mid-entrance) stays frozen (P396)');
+}
+
 if (hasActiveSites === 0) {
   fail('scanned 0 HasActiveAnimation overrides - the pattern no longer matches the code');
 }

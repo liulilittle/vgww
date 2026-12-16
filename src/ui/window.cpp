@@ -1121,9 +1121,15 @@ namespace vgww {
         }
 
         bool VgwwWindow::SettleAnimations(Element* node) {
-            // Visible-prune contract of the frame walk: a subtree nobody can
-            // see cannot have a frozen frame the user is looking at.
-            if (node == nullptr || !node->visible) {
+            // P396: no visible prune here, unlike the frame walk. Advancing a
+            // frame for a subtree nobody can see is waste; settling is a
+            // one-shot state convergence, and skipping a hidden subtree leaves
+            // its animator frozen at a fractional value. Router keeps every
+            // page host mounted and only flips visibility, so the hidden
+            // dashboard still holds a pulsing status dot: flip the preference
+            // off on another page, come back, and the dot stays
+            // semi-transparent with the clock off for the rest of the session.
+            if (node == nullptr) {
                 return false;
             }
             bool moved = node->SettleAnimation();
