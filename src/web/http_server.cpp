@@ -791,6 +791,16 @@ namespace vgww {
                             error = "query param too long";
                             return false;
                         }
+                        // P403: a repeated query key is refused like a
+                        // repeated JSON key (P381) and a repeated header field
+                        // (batch98): last-wins would let a proxy and this
+                        // server pick different DELETE targets. Presence is
+                        // checked on the DECODED key, so ?id=1&%69d=2 collides
+                        // with ?id=1&id=2.
+                        if (out.query.end() != out.query.find(key)) {
+                            error = "duplicate query parameter";
+                            return false;
+                        }
                         out.query[key] = value;
                     }
                 }

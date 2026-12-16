@@ -916,6 +916,29 @@ const CASES = [
         needle: /the decoded PATH is never checked/,
       },
       {
+        // P403: a repeated query key is silently last-wins. The DELETE routes
+        // read their target from request.query, so ?id=A&id=B removed one rule
+        // while a first-wins proxy would expect the other.
+        script: 'check-decoded-component-controls.mjs',
+        name: 'decoded-component-controls (duplicate query key last-wins)',
+        mutate(dir) {
+          const p = 'src/web/http_server.cpp';
+          const src = readIn(dir, p);
+          const from = [
+            '                        if (out.query.end() != out.query.find(key)) {',
+            '                            error = "duplicate query parameter";',
+            '                            return false;',
+            '                        }',
+            '',
+          ].join('\n');
+          if (!src.includes(from)) {
+            throw new Error('decoded-component-controls: the query duplicate guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, ''));
+        },
+        needle: /a repeated query key is silently resolved to its last value/,
+      },
+      {
         // P378: a raw 0x01 in a JSON string was pushed straight into the value.
         // The over-strict reverse (rejecting >= 0x80) breaks every UTF-8 value,
         // so the mutation picks the under-strict side.

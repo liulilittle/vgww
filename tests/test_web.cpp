@@ -7135,6 +7135,112 @@ static void TestP401DhcpBindingInvalidHostnameIsRefused() {
 // or CR ({"enabled":\ntrue}, {"enabled":\r\ntrue}) is legal JSON and every
 // standard parser accepts it, but this route answered 400 "enabled must be
 // boolean" and never called the setter.
+// P403: the query string was parsed into a std::map with
+// out.query[key] = value, so a REPEATED key silently resolved to its LAST
+// occurrence. Every other duplicate-key surface in this server refuses instead:
+// repeated JSON keys (RFC 8259 4, P381) and repeated header fields (RFC 9112
+// 6.3, batch98) both answer 400 because a proxy and this server could otherwise
+// disagree about which value is in effect. The DELETE routes read their target
+// from request.query, so
+//   DELETE /api/portmap?id=<rule A>&id=<rule B>
+// deleted rule B (last wins) while a first-wins proxy would expect rule A -
+// "the operator deleted one rule and another disappeared". Refuse the request
+// at the framing layer instead.
+static void TestP403DuplicateQueryKeyIsRejected() {
+    using namespace vgww::web;
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p403_cfg.json").string();
+    std::string audit;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/{}, /*audit_log=*/[&audit](const std::string& l) {
+            audit += l + "\n";
+        });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+
+    RuleStore::Instance().Clear();
+    PortMappingRule a;
+    a.proto = "tcp";
+    a.wan_port = 65311;
+    a.lan_ip = "10.0.0.1";
+    a.lan_port = 80;
+    const uint64_t id_a = RuleStore::Instance().AddPortMapTracked(a);
+    PortMappingRule b;
+    b.proto = "tcp";
+    b.wan_port = 65312;
+    b.lan_ip = "10.0.0.1";
+    b.lan_port = 81;
+    const uint64_t id_b = RuleStore::Instance().AddPortMapTracked(b);
+    CHECK(id_a != 0 && id_b != 0 && id_a != id_b);
+
+    // Baseline: a single id still deletes exactly that rule.
+    {
+        std::string body;
+        const std::string req =
+            "DELETE /api/portmap?id=" + std::to_string(id_a) +
+            " HTTP/1.1\r\nHost: t\r\nX-Auth-Token: s3cr3t\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n";
+        CHECK(200 == HttpRaw(kPort, req, body));
+        CHECK(RuleStore::Instance().PortMaps().size() == 1);
+    }
+
+    // Duplicate key: must be refused, and NEITHER rule may be removed.
+    RuleStore::Instance().Clear();
+    const uint64_t id_c = RuleStore::Instance().AddPortMapTracked(a);
+    const uint64_t id_d = RuleStore::Instance().AddPortMapTracked(b);
+    CHECK(id_c != 0 && id_d != 0);
+    {
+        std::string body;
+        const std::string req =
+            "DELETE /api/portmap?id=" + std::to_string(id_c) + "&id=" +
+            std::to_string(id_d) +
+            " HTTP/1.1\r\nHost: t\r\nX-Auth-Token: s3cr3t\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n";
+        const int st = HttpRaw(kPort, req, body);
+        std::printf("p403 duplicate query key: status=%d body=[%s]\n", st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(2 == RuleStore::Instance().PortMaps().size());
+
+        // A percent-encoded spelling of the SAME key is the same duplicate:
+        // "%69d" decodes to "id".
+        body.clear();
+        const std::string req2 =
+            "DELETE /api/portmap?id=" + std::to_string(id_c) + "&%69d=" +
+            std::to_string(id_d) +
+            " HTTP/1.1\r\nHost: t\r\nX-Auth-Token: s3cr3t\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n";
+        const int st2 = HttpRaw(kPort, req2, body);
+        std::printf("p403 duplicate query key (encoded): status=%d body=[%s]\n",
+                    st2, body.c_str());
+        CHECK(400 == st2);
+        CHECK(2 == RuleStore::Instance().PortMaps().size());
+    }
+    // Distinct keys stay legal: id plus an unrelated second parameter still
+    // deletes the named rule.
+    {
+        std::string body;
+        const std::string req =
+            "DELETE /api/portmap?id=" + std::to_string(id_c) +
+            "&why=cleanup HTTP/1.1\r\nHost: t\r\nX-Auth-Token: s3cr3t\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n";
+        const int st = HttpRaw(kPort, req, body);
+        CHECK(200 == st);
+        CHECK(1 == RuleStore::Instance().PortMaps().size());
+    }
+    api.Stop();
+    RuleStore::Instance().Clear();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 static void TestP402AutostartAcceptsCrLfAfterColon() {
     vgww::core::Config cfg;
     cfg.web.token = "s3cr3t";
@@ -13999,6 +14105,7 @@ int main(int argc, char** argv) {
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();
     TestP402AutostartAcceptsCrLfAfterColon();
+    TestP403DuplicateQueryKeyIsRejected();
     TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();

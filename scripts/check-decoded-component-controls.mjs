@@ -87,5 +87,31 @@ if (queryDecodeAt < 0 || !(queryDecodeAt < src.indexOf(KEY_CALL))) {
   fail('the query control check runs before the decode');
 }
 
+// --- D. a repeated query key is refused, not last-wins (P403) ----------------
+// The DELETE routes read their target from request.query. std::map assignment
+// silently keeps the LAST occurrence, so ?id=A&id=B deleted rule B while a
+// first-wins proxy would expect rule A - a proxy/server split of the same
+// class batch98 (headers) and P381 (JSON) refuse. The duplicate check must
+// run on the DECODED key (so ?id=..&%69d=.. collides) and BEFORE the insert.
+const dupCheck = 'if (out.query.end() != out.query.find(key)) {';
+const dupAt = src.indexOf(dupCheck);
+if (dupAt < 0) {
+  fail('a repeated query key is silently resolved to its last value - a ' +
+       'duplicate DELETE target would delete a rule the caller did not name (P403)');
+}
+if (!/duplicate query parameter/.test(src.slice(dupAt, dupAt + 160))) {
+  fail('the query duplicate check does not answer a distinct ' +
+       '"duplicate query parameter" (P403)');
+}
+const insertAt = src.indexOf('out.query[key] = value;', dupAt);
+if (insertAt < 0 || insertAt < dupAt) {
+  fail('the query duplicate check does not guard the map insert (P403)');
+}
+const keyDecodeAt = src.indexOf('UrlDecode(pair.substr(0, eq), key)');
+if (keyDecodeAt < 0 || keyDecodeAt > dupAt) {
+  fail('the query duplicate check runs before the key is decoded - ' +
+       '?id=1&%69d=2 is the same key after decoding and still collides (P403)');
+}
+
 console.log(`OK ${NAME} (decoded path and query reject C0 and DEL after ` +
-            'percent-decoding)');
+            'percent-decoding; repeated query keys are refused)');
