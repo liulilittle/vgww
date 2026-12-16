@@ -66,49 +66,110 @@ namespace vgww {
                 std::atomic<bool> g_service_running{false};
                 Callbacks g_callbacks;
 
-                /// Extracts the value of --config / --config=... from the
-                /// current process command line (quoted values supported).
+                /// Splits a Windows command line into arguments using the
+                /// CommandLineToArgvW quoting rules: whitespace separates
+                /// tokens, double quotes group, and a run of backslashes before
+                /// a quote is halved (with the quote becoming literal when the
+                /// run is odd).
+                std::vector<std::wstring> SplitCommandLine(
+                    const std::wstring& command) {
+                    std::vector<std::wstring> args;
+                    std::wstring current;
+                    bool in_quotes = false;
+                    bool in_token = false;
+                    size_t i = 0;
+                    while (i < command.size()) {
+                        const wchar_t c = command[i];
+                        if (!in_quotes && (L' ' == c || L'\t' == c)) {
+                            if (in_token) {
+                                args.push_back(std::move(current));
+                                current.clear();
+                                in_token = false;
+                            }
+                            ++i;
+                            continue;
+                        }
+                        in_token = true;
+                        if (L'\\' == c) {
+                            size_t backslashes = 0;
+                            while (i < command.size() && L'\\' == command[i]) {
+                                ++backslashes;
+                                ++i;
+                            }
+                            if (i < command.size() && L'"' == command[i]) {
+                                current.append(backslashes / 2, L'\\');
+                                if (0 == backslashes % 2) {
+                                    in_quotes = !in_quotes;
+                                    ++i;
+                                } else {
+                                    current.push_back(L'"');
+                                    ++i;
+                                }
+                            } else {
+                                current.append(backslashes, L'\\');
+                            }
+                            continue;
+                        }
+                        if (L'"' == c) {
+                            in_quotes = !in_quotes;
+                            ++i;
+                            continue;
+                        }
+                        current.push_back(c);
+                        ++i;
+                    }
+                    if (in_token) {
+                        args.push_back(std::move(current));
+                    }
+                    return args;
+                }
+
+                std::wstring ParseConfigPath(const std::wstring& command) {
+                    const std::vector<std::wstring> args =
+                        SplitCommandLine(command);
+                    const std::wstring eq_key = L"--config=";
+                    std::wstring path;
+                    for (size_t i = 1; i < args.size(); ++i) {
+                        const std::wstring& arg = args[i];
+                        if (arg == L"--config") {
+                            const bool has_value =
+                                i + 1 < args.size() && !args[i + 1].empty() &&
+                                args[i + 1].rfind(L"--", 0) != 0;
+                            if (has_value) {
+                                path = args[i + 1];
+                                ++i;
+                            } else {
+                                path.clear();
+                            }
+                        } else if (arg.rfind(eq_key, 0) == 0) {
+                            path = arg.substr(eq_key.size());
+                        }
+                    }
+                    return path;
+                }
+
                 std::wstring ConfigPathFromCommandLine() {
-                    const std::wstring command = ::GetCommandLineW();
-                    const std::wstring key = L"--config";
-                    const size_t pos = command.find(key);
-                    if (std::wstring::npos == pos) {
-                        return std::wstring();
+                    return ParseConfigPath(::GetCommandLineW());
+                }
+
+                std::wstring BuildAutostartCommand(
+                    const std::wstring& exe_path,
+                    const std::wstring& command) {
+                    std::wstring out = L"\"" + exe_path + L"\"";
+                    const std::wstring config = ParseConfigPath(command);
+                    if (!config.empty()) {
+                        out += L" --config \"" + config + L"\"";
                     }
-                    size_t at = pos + key.size();
-                    if (at < command.size() && L'=' == command[at]) {
-                        ++at;
-                    } else {
-                        while (at < command.size() && L' ' == command[at]) {
-                            ++at;
-                        }
-                    }
-                    std::wstring value;
-                    if (at < command.size() && L'"' == command[at]) {
-                        ++at;
-                        while (at < command.size() && L'"' != command[at]) {
-                            value.push_back(command[at++]);
-                        }
-                    } else {
-                        while (at < command.size() && L' ' != command[at]) {
-                            value.push_back(command[at++]);
-                        }
-                    }
-                    return value;
+                    out += L" --minimized";
+                    return out;
                 }
 
                 std::wstring AutostartCommand() {
                     wchar_t exe[MAX_PATH * 4] = {};
                     const DWORD len =
                         ::GetModuleFileNameW(nullptr, exe, ARRAYSIZE(exe));
-                    std::wstring command =
-                        L"\"" + std::wstring(exe, len) + L"\"";
-                    const std::wstring config = ConfigPathFromCommandLine();
-                    if (!config.empty()) {
-                        command += L" --config \"" + config + L"\"";
-                    }
-                    command += L" --minimized";
-                    return command;
+                    return BuildAutostartCommand(std::wstring(exe, len),
+                                                 ::GetCommandLineW());
                 }
 
                 bool RoundedRectContains(float x, float y, float size,
@@ -531,6 +592,16 @@ namespace vgww {
                     HKEY_CURRENT_USER, kRunKey, kRunValue, RRF_RT_REG_SZ,
                     nullptr, nullptr, nullptr);
                 return ERROR_SUCCESS == status;
+            }
+
+            std::wstring ConfigPathFromCommandLineText(
+                const std::wstring& command) {
+                return ParseConfigPath(command);
+            }
+
+            std::wstring AutostartCommandFor(const std::wstring& exe_path,
+                                             const std::wstring& command) {
+                return BuildAutostartCommand(exe_path, command);
             }
 
             void SetAutostartQueryForTest(std::function<bool()> query) noexcept {

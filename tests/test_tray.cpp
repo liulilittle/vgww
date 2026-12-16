@@ -471,6 +471,54 @@ namespace {
         tray::SetShellNotifyForTest(nullptr);
     }
 
+    // P407: the autostart command used to find "--config" with a raw
+    // substring search over GetCommandLineW(), so a "--config" inside the exe
+    // path or inside another flag's value was taken for the real option and
+    // the Run entry started with a bogus config path.
+    void TestAutostartCommandParsesOnlyRealConfigArg() {
+        // (a) "--config" inside the quoted exe path is not an option.
+        const std::wstring exe_in_path = L"C:\\Program Files\\--config\\vgww.exe";
+        const std::wstring cmd_a =
+            L"\"" + exe_in_path + L"\" --minimized";
+        CHECK(tray::ConfigPathFromCommandLineText(cmd_a).empty());
+        CHECK(tray::AutostartCommandFor(exe_in_path, cmd_a) ==
+              L"\"" + exe_in_path + L"\" --minimized");
+
+        // (b) "--configuration=" is a different flag.
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --configuration=x.json").empty());
+
+        // (c) "--config" inside another argument's value is not an option.
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --ui-page=--config=evil.json").empty());
+
+        // (d) Both spellings are accepted; the last one wins.
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --config=a.json --config b.json") == L"b.json");
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --config=\"C:\\a b\\vgww.json\"") ==
+              L"C:\\a b\\vgww.json");
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --config \"C:\\a b\\vgww.json\"") ==
+              L"C:\\a b\\vgww.json");
+
+        // (e) An option with no usable value contributes no path (the same
+        //     "absent vs unusable" split ParseConfigPathArg uses).
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --config --minimized").empty());
+        CHECK(tray::ConfigPathFromCommandLineText(
+                  L"vgww.exe --config=").empty());
+
+        // (f) The generated Run command quotes exe and config, and appends
+        //     --minimized.
+        CHECK(tray::AutostartCommandFor(
+                  L"C:\\x\\vgww.exe",
+                  L"vgww.exe --config=\"C:\\a b\\vgww.json\"") ==
+              L"\"C:\\x\\vgww.exe\" --config \"C:\\a b\\vgww.json\" --minimized");
+        CHECK(tray::AutostartCommandFor(L"C:\\x\\vgww.exe", L"vgww.exe") ==
+              L"\"C:\\x\\vgww.exe\" --minimized");
+    }
+
     void TestOddSizeIsSafe() {
         // Odd extents exercise the rounding of the +0.5 pixel centre.
         for (const int size : {1, 3, 7, 15, 33}) {
@@ -507,6 +555,7 @@ int main() {
     TestOddSizeIsSafe();
     TestTaskbarCreatedMessageId();
     TestTaskbarCreatedReRegistersTheIcon();
+    TestAutostartCommandParsesOnlyRealConfigArg();
 
     if (0 == g_failures) {
         std::puts("test_tray: ALL PASS");

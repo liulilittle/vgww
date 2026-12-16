@@ -116,6 +116,17 @@ namespace vgww {
             /// menu itself is built on demand).
             void UpdateMenu(bool autostart);
 
+            /// P407: the --config argument of a command line, parsed with
+            /// Windows quoting rules. A raw substring search over the command
+            /// line mistook a "--config" inside the exe path or another flag's
+            /// value for the option itself. Pure: the test seam.
+            std::wstring ConfigPathFromCommandLineText(const std::wstring& command);
+            /// P407: the Run command for exe_path given the current command
+            /// line: quoted exe, the same config path if one was given, and
+            /// --minimized. Pure: the test seam for AutostartCommand.
+            std::wstring AutostartCommandFor(const std::wstring& exe_path,
+                                             const std::wstring& command);
+
             /// Writes/deletes the HKCU Run value. Returns false with `error`
             /// on a registry failure.
             bool SetAutostart(bool enabled, std::string& error);
