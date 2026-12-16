@@ -243,11 +243,26 @@ namespace vgww {
         size_t FindJsonKeyOutsideStrings(const std::string& body,
                                          const std::string& needle,
                                          size_t from) {
-            size_t i = from;
+            // P394: only a member DIRECTLY inside the root object is a
+            // top-level field. Every JsonGet* call site names a FLAT field,
+            // and /api/config (the one route that reads a nested document)
+            // goes through nlohmann::json - so a key found nested inside
+            // another object or an array element is always a field the caller
+            // never sent at the level the route reads. The walk used to scan
+            // the whole buffer and matched nested keys, so the legal payload
+            // {"outer":{"enabled":true}} drove /api/autostart's setter.
+            //
+            // `from` may point past earlier text (JsonKeyIsDuplicated resumes
+            // after the first hit), so the walk always starts at 0 to keep the
+            // depth count meaningful and only REPORTS matches at or after it.
+            std::size_t depth = 0;
+            size_t i = 0;
             while (i < body.size()) {
-                if ('"' == body[i]) {
+                const char c = body[i];
+                if ('"' == c) {
                     // Walk the whole string literal, honouring escapes, then
-                    // continue scanning AFTER it.
+                    // continue scanning AFTER it. Braces inside a literal are
+                    // TEXT and must not move the depth.
                     size_t j = i + 1;
                     while (j < body.size()) {
                         if ('\\' == body[j] && j + 1 < body.size()) {
@@ -259,14 +274,16 @@ namespace vgww {
                         }
                         ++j;
                     }
-                    // The literal that STARTS at i is a key when the needle
-                    // begins exactly here AND a colon follows the literal.
-                    // P393: matching the start alone was not enough - a VALUE
-                    // spelled like a key ("note":"enabled") matched too, and
-                    // the route then latched onto a LATER field's colon, so a
-                    // request with no such field invoked the setter. RFC 8259
-                    // separates a member name from its value by ':'.
-                    if (0 == body.compare(i, needle.size(), needle) &&
+                    // The literal that STARTS at i is a top-level key when it
+                    // sits at depth 1 AND the needle begins exactly here AND a
+                    // colon follows. P393: matching the start alone was not
+                    // enough - a VALUE spelled like a key ("note":"enabled")
+                    // matched too and the route then took a LATER field's
+                    // colon, so a request with no such field invoked the
+                    // setter. RFC 8259 separates a member name from its value
+                    // by ':'.
+                    if (1 == depth && i >= from &&
+                        0 == body.compare(i, needle.size(), needle) &&
                         j < body.size() && '"' == body[j] &&
                         j + 1 == i + needle.size()) {
                         size_t after = j + 1;
@@ -280,6 +297,13 @@ namespace vgww {
                     }
                     i = (j < body.size()) ? j + 1 : body.size();
                     continue;
+                }
+                if ('{' == c || '[' == c) {
+                    ++depth;
+                } else if ('}' == c || ']' == c) {
+                    if (depth > 0) {
+                        --depth;
+                    }
                 }
                 ++i;
             }

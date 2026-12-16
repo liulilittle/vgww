@@ -6872,6 +6872,90 @@ static void TestP380PresenceProbeIgnoresStringValues() {
     api.Stop();
 }
 
+// P394: FindJsonKeyOutsideStrings documents "top level" but walks the WHOLE
+// buffer, so a key nested inside another object matched too. Every one of the
+// 16 JsonGet* call sites names a FLAT field, and /api/config (the only route
+// that reads a nested document) goes through nlohmann::json instead - so a
+// nested match is always a field the caller never sent at the level the route
+// reads. Payload is perfectly legal JSON:
+//
+//   POST /api/autostart  {"outer":{"enabled":true}}
+//
+// must answer 400 "enabled required" and leave the setter alone; the old
+// scanner found the nested key, took the nested colon, and invoked the setter.
+static void TestP394NestedKeyIsNotATopLevelField() {
+    using namespace vgww::web;
+
+    // (1) Scanner: a nested key is not a top-level field.
+    CHECK(std::string::npos ==
+          FindJsonKeyOutsideStrings("{\"outer\":{\"enabled\":true}}",
+                                    "\"enabled\""));
+    CHECK(std::string::npos !=
+          FindJsonKeyOutsideStrings("{\"enabled\":true}",
+                                    "\"enabled\""));
+    // An array element is equally not a top level field.
+    CHECK(std::string::npos ==
+          FindJsonKeyOutsideStrings("{\"list\":[{\"mac\":\"x\"}]}",
+                                    "\"mac\""));
+
+    // (2) Readers: a nested field must not satisfy the read.
+    std::string v;
+    CHECK(!JsonGetString("{\"outer\":{\"mac\":\"aa:bb:cc:dd:ee:01\"}}",
+                         "mac", v));
+    uint32_t n = 0;
+    CHECK(!JsonGetNumber("{\"outer\":{\"p\":10}}", "p", n));
+    // A flat field beside a nested object still reads normally.
+    CHECK(JsonGetString(
+        "{\"outer\":{\"mac\":\"ff:ff:ff:ff:ff:ff\"},"
+        "\"mac\":\"aa:bb:cc:dd:ee:02\"}", "mac", v));
+    CHECK("aa:bb:cc:dd:ee:02" == v);
+
+    // (3) Route level: no top-level "enabled", only a nested one.
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p394_cfg.json").string();
+    std::string audit;
+    bool setter_called = false;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/[&setter_called](bool) {
+            setter_called = true;
+            return true;
+        },
+        /*audit_log=*/[&audit](const std::string& l) { audit += l + "\n"; },
+        /*config_applier=*/{}, /*apply_status=*/{},
+        /*console_dropped=*/{},
+        /*autostart_getter=*/[] { return true; });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+    {
+        std::string body;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t",
+                                "{\"outer\":{\"enabled\":true}}", body);
+        std::printf("p394 autostart(nested enabled): status=%d body=[%s]\n", st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(std::string::npos != body.find("enabled required"));
+        CHECK(!setter_called);
+    }
+    // Baseline: the flat field still works.
+    {
+        std::string body;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t",
+                                "{\"enabled\":true}", body);
+        CHECK(200 == st);
+        CHECK(setter_called);
+    }
+    api.Stop();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 // P393: FindJsonKeyOutsideStrings matched a string literal that merely STARTS
 // with the key name, without checking that a colon follows the literal. A
 // VALUE equal to the key name (perfectly legal JSON: {"note":"enabled"}) is
@@ -13539,6 +13623,7 @@ int main(int argc, char** argv) {
     TestP378JsonStringRejectsRawControlBytes();
     TestP379JsonKeyNotMatchedInsideStringValue();
     TestP380PresenceProbeIgnoresStringValues();
+    TestP394NestedKeyIsNotATopLevelField();
     TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();

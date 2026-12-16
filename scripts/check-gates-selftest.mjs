@@ -936,7 +936,8 @@ const CASES = [
         mutate(dir) {
           const p = 'src/web/web_api.cpp';
           const src = readIn(dir, p);
-          const from = `                    if (0 == body.compare(i, needle.size(), needle) &&
+          const from = `                    if (1 == depth && i >= from &&
+                        0 == body.compare(i, needle.size(), needle) &&
                         j < body.size() && '"' == body[j] &&
                         j + 1 == i + needle.size()) {
                         size_t after = j + 1;
@@ -957,6 +958,24 @@ const CASES = [
                     }`));
         },
         needle: /does not require a colon after the matching literal/,
+      },
+      {
+        // P394: the scanner matched a key nested inside another object or an
+        // array element. Every JsonGet* call site names a FLAT field, so a
+        // nested match is a field the caller never sent at the level the
+        // route reads - {"outer":{"enabled":true}} drove the setter.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (nested key matches)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = '                    if (1 == depth && i >= from &&';
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the depth guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, '                    if (i >= from &&'));
+        },
+        needle: /does not require depth 1 for a match/,
       },
       {
         // P370: the placeholder hint is a third copy of the range. Widening

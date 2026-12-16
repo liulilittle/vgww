@@ -140,6 +140,33 @@ if (!/IsJsonWhitespace\(body\[after\]\)/.test(scanner)) {
        'form {"key" : value} would read as absent');
 }
 
+// --- F. a key must be a TOP-LEVEL member ----------------------------------
+// P394: the scanner walked the whole buffer, so a key nested inside another
+// object or an array element matched. Every JsonGet* call site names a FLAT
+// field and /api/config (the one route that reads a nested document) goes
+// through nlohmann::json, so a nested match is always a field the caller never
+// sent at the level the route reads. The legal payload
+// {"outer":{"enabled":true}} drove /api/autostart's setter.
+if (!/1 == depth/.test(scanner)) {
+  fail('the scanner does not require depth 1 for a match - a key nested ' +
+       'inside another object or array element would be read as a top-level ' +
+       'field (P394)');
+}
+if (!/'\{' == c \|\| '\[' == c/.test(scanner) ||
+    !/'}' == c \|\| ']' == c/.test(scanner)) {
+  fail('the scanner does not track object/array depth, so "depth 1" cannot ' +
+       'mean "directly inside the root object"');
+}
+// The literal walk must come BEFORE the depth counters, so braces inside a
+// string value are TEXT and cannot shift the depth.
+const literalIdx = scanner.indexOf("if ('\"' == c) {");
+const depthIdx = scanner.indexOf("if ('{' == c || '[' == c) {");
+if (literalIdx < 0 || depthIdx < 0 || literalIdx > depthIdx) {
+  fail('the brace counter is not guarded by the string-literal walk - a value ' +
+       'containing "{" or "}" would corrupt the depth');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
-            'counts as a key only when a colon follows it)');
+            'counts as a key only when a colon follows it; only top-level ' +
+            'members match)');
