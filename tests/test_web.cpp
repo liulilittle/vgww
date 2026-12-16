@@ -7128,6 +7128,77 @@ static void TestP401DhcpBindingInvalidHostnameIsRefused() {
     std::remove(lease_path.c_str());
 }
 
+// P402: POST /api/autostart skipped whitespace between the colon and the
+// literal with a hand-rolled loop that only accepted SP and TAB, while the
+// rest of the file (and RFC 8259 2: space, TAB, LF, CR) goes through
+// IsJsonWhitespace. A pretty-printed body whose colon is followed by a newline
+// or CR ({"enabled":\ntrue}, {"enabled":\r\ntrue}) is legal JSON and every
+// standard parser accepts it, but this route answered 400 "enabled must be
+// boolean" and never called the setter.
+static void TestP402AutostartAcceptsCrLfAfterColon() {
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p402_cfg.json").string();
+    std::string audit;
+    int setter_calls = 0;
+    bool last_want = false;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/[&setter_calls, &last_want](bool on) {
+            ++setter_calls;
+            last_want = on;
+            return on;
+        },
+        /*audit_log=*/[&audit](const std::string& l) { audit += l + "\n"; },
+        /*config_applier=*/{}, /*apply_status=*/{},
+        /*console_dropped=*/{},
+        /*autostart_getter=*/[] { return true; });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+
+    // Legal JSON whitespace after the colon: SP/TAB already worked; LF, CR,
+    // and the CRLF of a pretty-printed document must work too.
+    const char* legal[] = {
+        "{\"enabled\": true}",
+        "{\"enabled\":\ttrue}",
+        "{\"enabled\":\ntrue}",
+        "{\"enabled\":\rtrue}",
+        "{\"enabled\": \r\n  true}",
+        "{\"enabled\":\nfalse}",
+        "{\"enabled\":\r\nfalse}",
+    };
+    for (const char* payload : legal) {
+        std::string body;
+        setter_calls = 0;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t", payload,
+                                body);
+        std::printf("p402 autostart(%s): status=%d body=[%s]\n",
+                    payload, st, body.c_str());
+        CHECK(200 == st);
+        CHECK(1 == setter_calls);
+        CHECK(last_want == (std::string::npos != std::string(payload).find("true")));
+    }
+    // The boundary check on the OTHER side of the literal still rejects a
+    // glued continuation (the P399 guarantee must survive the whitespace fix).
+    for (const char* payload : {"{\"enabled\":\ntruex}",
+                                "{\"enabled\":\rfalsey}"}) {
+        std::string body;
+        setter_calls = 0;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t", payload,
+                                body);
+        CHECK(400 == st);
+        CHECK(0 == setter_calls);
+    }
+    api.Stop();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 static void TestP399AutostartBooleanNeedsAWordBoundary() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -13927,6 +13998,7 @@ int main(int argc, char** argv) {
     TestP400JsonNumberRejectsLeadingZero();
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();
+    TestP402AutostartAcceptsCrLfAfterColon();
     TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();

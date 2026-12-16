@@ -262,6 +262,26 @@ if (!/if \(v6_host_present && !JsonGetString\(request\.body, "hostname"/.test(v6
   fail('dhcp v6 binding route accepts a present-but-unparseable hostname (P401)');
 }
 
+// --- J. the autostart colon-gap uses the shared RFC 8259 whitespace helper --
+// P402: POST /api/autostart skipped the gap after the colon with a hand-rolled
+// loop accepting only SP and TAB, so a pretty-printed {"enabled":\ntrue} (legal
+// JSON) was refused with 400 while every other reader goes through
+// IsJsonWhitespace. Pin the shared helper call and the absence of the
+// SP/TAB-only loop.
+const autostartAt = flat.indexOf('POST", "/api/autostart"');
+if (autostartAt < 0) {
+  fail('POST /api/autostart moved - this check needs updating (P402)');
+}
+const autostartWindow = flat.slice(autostartAt, autostartAt + 2500);
+if (/request\.body\[v\] == ' ' \|\| request\.body\[v\] == '\\t'/.test(autostartWindow)) {
+  fail('autostart colon gap uses a hand-rolled SP/TAB loop instead of ' +
+       'IsJsonWhitespace - a newline/CR after the colon (legal, pretty-printed ' +
+       'JSON) is refused (P402)');
+}
+if (!/while \(v < request\.body\.size\(\) && IsJsonWhitespace\(request\.body\[v\]\)\)/.test(autostartWindow)) {
+  fail('autostart colon gap does not skip whitespace through IsJsonWhitespace (P402)');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
             'counts as a key only when a colon follows it; only top-level ' +

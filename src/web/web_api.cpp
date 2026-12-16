@@ -3091,9 +3091,11 @@ namespace vgww {
                         return Response::Error(400, "enabled required");
                     }
                     std::size_t v = colon + 1;
+                    // P402: RFC 8259 2 whitespace is SP, TAB, LF and CR; the
+                    // hand-rolled loop here accepted only SP/TAB, so a
+                    // pretty-printed body ({"enabled":\ntrue}) was refused.
                     while (v < request.body.size() &&
-                           (request.body[v] == ' ' ||
-                            request.body[v] == '\t')) {
+                           IsJsonWhitespace(request.body[v])) {
                         ++v;
                     }
                     // P399: the boolean must END at a token boundary. A

@@ -1074,6 +1074,34 @@ const CASES = [
         needle: /dhcp v6 binding route accepts a present-but-unparseable hostname/,
       },
       {
+        // P402: the autostart colon gap must go through IsJsonWhitespace, not a
+        // SP/TAB-only loop - otherwise a pretty-printed body is refused.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (autostart colon gap whitespace)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = [
+            '                    while (v < request.body.size() &&',
+            '                           IsJsonWhitespace(request.body[v])) {',
+            '                        ++v;',
+            '                    }',
+          ].join('\n');
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the autostart colon whitespace loop moved - update this case');
+          }
+          const to = [
+            '                    while (v < request.body.size() &&',
+            "                           (request.body[v] == ' ' ||",
+            "                            request.body[v] == '\\t')) {",
+            '                        ++v;',
+            '                    }',
+          ].join('\n');
+          writeIn(dir, p, src.replace(from, to));
+        },
+        needle: /autostart colon gap uses a hand-rolled SP\/TAB loop/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.
