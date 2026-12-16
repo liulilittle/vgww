@@ -232,6 +232,51 @@ if (/ShowWindow\s*\(/.test(startMinCode)) {
   fail('ApplyStartMinimized still calls ShowWindow directly');
 }
 
+// (6) P398: the 500 ms caret timer is the SECOND periodic timer the window
+// runs. It must be gated on window_occluded() like the 33 ms clock, and the
+// headless seam must call the same shared body (a seam that reproduces the
+// headless path inline is exactly how the missing guard stayed invisible).
+function bodySlice(sig) {
+  const at = src.indexOf(sig);
+  if (at < 0) return '';
+  const open = src.indexOf('{', at);
+  let depth = 0;
+  for (let i = open; i < src.length; i += 1) {
+    if (src[i] === '{') depth += 1;
+    else if (src[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return src.slice(open + 1, i);
+    }
+  }
+  return '';
+}
+const caretBody = bodySlice('bool VgwwWindow::AdvanceCaretPhase()');
+if (caretBody === '') {
+  fail('AdvanceCaretPhase() definition is missing - the caret phase body must ' +
+       'be a named method so the timer handler and the seam share it (P398)');
+}
+if (!caretBody.includes('window_occluded()')) {
+  fail('AdvanceCaretPhase does not consult window_occluded() - a tray-hidden ' +
+       'or minimized window keeps flipping the caret phase and posting ' +
+       'repaints (P398)');
+}
+const tickBody = bodySlice('void VgwwWindow::OnCaretBlinkTick() noexcept');
+if (tickBody === '') {
+  fail('OnCaretBlinkTick() definition is missing');
+}
+if (!tickBody.includes('AdvanceCaretPhase(')) {
+  fail('OnCaretBlinkTick does not call AdvanceCaretPhase() - the timer path ' +
+       'and the tested path would drift apart (P398)');
+}
+const caretSeamBody = bodySlice('void VgwwWindow::OnCaretBlinkTickForTest(');
+if (caretSeamBody === '') {
+  fail('OnCaretBlinkTickForTest definition is missing');
+}
+if (!caretSeamBody.includes('AdvanceCaretPhase(')) {
+  fail('OnCaretBlinkTickForTest does not call AdvanceCaretPhase() - a ' +
+       're-implemented seam lets the occlusion guard rot while the test stays ' +
+       'green (P398)');
+}
 console.log(`OK ${NAME} (shared WM_SIZE body is called by the case and the ` +
             `seam; tray restore/hide and the --minimized launch go through ` +
             `their shared bodies)`);

@@ -497,6 +497,27 @@ const CASES = [
     needle: /follow a closing brace on the same line/,
   },
   {
+    // P398: the 500 ms caret timer is the SECOND periodic timer the window
+    // runs; it must consult window_occluded() like the 33 ms animation clock,
+    // and the headless seam must run the same shared body.
+    script: 'check-wm-size-shared-body.mjs', name: 'wm-size-shared-body (caret timer ignores occlusion)',
+    mutate(dir) {
+      const p = 'src/ui/window.cpp';
+      const src = readIn(dir, p);
+      const from = `            if (window_occluded() || nullptr == root_ || nullptr == focused_) {
+                return false;
+            }`;
+      if (!src.includes(from)) {
+        throw new Error('wm-size-shared-body: the caret occlusion guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(from,
+        `            if (nullptr == root_ || nullptr == focused_) {
+                return false;
+            }`));
+    },
+    needle: /AdvanceCaretPhase does not consult window_occluded/,
+  },
+  {
     script: 'check-web-logic.mjs', name: 'web-logic (double submit guard)',
     // The only gate that EXECUTES the page script. The defect below is valid
     // JavaScript and passes every static gate - it can only be seen by

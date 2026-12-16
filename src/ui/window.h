@@ -939,6 +939,10 @@ namespace vgww {
             /// (replaces the old full-tree recursive DFS). `logical` is in
             /// logical pixels; H6 re-applies the visible-ancestor prune.
             Element* FindOverlayHit(Point logical) const;
+            /// P398: the ONE caret-phase body. The 500 ms timer handler and the
+            /// headless seam both run it, so the occluded guard the real timer
+            /// needs cannot drift from the tested path.
+            bool AdvanceCaretPhase() noexcept;
             /// One caret-blink phase (S5.19): asks the focused element to
             /// advance its phase and repaints only its bounds when it changed.
             void OnCaretBlinkTick() noexcept;

@@ -31522,6 +31522,89 @@ static void TestP396HiddenSubtreeSettlesToo() {
     SetAnimationsEnabled(true);
 }
 
+// P398: P386/P387/P388/P389/P390 gave window_occluded() its five entry points
+// and suspended the 33 ms ANIMATION clock for every one of them. The window runs
+// a SECOND periodic timer - the 500 ms caret blink - which was never taught the
+// same predicate. OnCaretBlinkTick only guards hwnd_/focused_, so with a focused
+// text field a tray-hidden or minimized window keeps flipping the caret phase
+// twice a second and posting a repaint for a surface nobody can see, for the
+// whole session. The phase is not merely wasted work: when the user restores the
+// window the caret may resume mid-blink with the off phase, i.e. invisible.
+static void TestP398CaretBlinkStopsWhileOccluded() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    SetAnimationsEnabled(true);
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto input = std::make_unique<TextInputElement>();
+    input->Arrange(Rect{0.0f, 0.0f, 200.0f, 28.0f});
+    TextInputElement* input_raw = input.get();
+    mount->Add(std::move(input));
+    mount->Arrange(Rect{0.0f, 0.0f, 400.0f, 300.0f});
+
+    VgwwWindow window;
+    window.SetTrayActiveForTest(true);
+    window.SetRoot(mount.get());
+    window.SetFocusForTest(input_raw);
+
+    // Reset the caret phase to VISIBLE so a tick that runs is observable as a
+    // flip. OnFocus early-returns when already focused, so blur first.
+    const auto phase_to_visible = [input_raw] {
+        input_raw->OnFocus(false);
+        input_raw->OnFocus(true);
+        return input_raw->caret_visible();
+    };
+
+    // Baseline: a VISIBLE window really blinks. Without this the "no flip while
+    // occluded" assertions would pass on a field that never blinks at all.
+    CHECK(phase_to_visible());
+    window.OnCaretBlinkTickForTest(1);
+    const bool visible_flipped = !input_raw->caret_visible();
+    CHECK(visible_flipped);
+    window.OnCaretBlinkTickForTest(1);
+    CHECK(input_raw->caret_visible());
+
+    // ---- occlusion source 1: hidden in the tray (the close-to-tray path) ----
+    window.HideToTrayMenuForTest();
+    CHECK(window.window_occluded());
+    CHECK(phase_to_visible());
+    window.OnCaretBlinkTickForTest(1);
+    std::printf("p398 tray-hidden: occluded=%d caret=%d\n",
+                window.window_occluded() ? 1 : 0,
+                input_raw->caret_visible() ? 1 : 0);
+    // Red: the phase flipped for a window nobody can see.
+    CHECK(input_raw->caret_visible());
+    window.OnCaretBlinkTickForTest(3);
+    CHECK(input_raw->caret_visible());   // and it stays put over many ticks
+
+    // ---- occlusion source 2: minimized (a hand minimize / caption button) ----
+    window.ShowFromTrayForTest();
+    CHECK(!window.window_occluded());
+    window.SetMinimizedForTest(true);
+    CHECK(window.window_occluded());
+    CHECK(phase_to_visible());
+    window.OnCaretBlinkTickForTest(1);
+    std::printf("p398 minimized: occluded=%d caret=%d\n",
+                window.window_occluded() ? 1 : 0,
+                input_raw->caret_visible() ? 1 : 0);
+    CHECK(input_raw->caret_visible());
+    window.OnCaretBlinkTickForTest(3);
+    CHECK(input_raw->caret_visible());
+
+    // ---- restoring RESUMES the blink: this is a pause, not a stop ----------
+    window.SetMinimizedForTest(false);
+    CHECK(!window.window_occluded());
+    CHECK(phase_to_visible());
+    window.OnCaretBlinkTickForTest(1);
+    std::printf("p398 restored: occluded=%d caret=%d\n",
+                window.window_occluded() ? 1 : 0,
+                input_raw->caret_visible() ? 1 : 0);
+    CHECK(!input_raw->caret_visible());
+
+    window.SetRoot(nullptr);
+    SetAnimationsEnabled(true);
+}
+
 // P386: the animation clock kept running while the window was hidden in the
 // tray. StatusDotElement pulses for as long as the service runs, so the
 // dashboard dot held the 33 ms clock alive forever: after closing to the tray
@@ -42862,6 +42945,7 @@ int main() {
     TestP382TableIsKeyboardFocusable();
     TestP395DisablingAnimationsMidFlightSettlesEveryAnimator();
     TestP396HiddenSubtreeSettlesToo();
+    TestP398CaretBlinkStopsWhileOccluded();
     TestP392DisabledInputRejectsImeCommit();
     TestP391DisabledFocusedControlIgnoresKeys();
     TestP383TableShowsFocusEmphasis();

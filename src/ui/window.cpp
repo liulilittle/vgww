@@ -519,24 +519,12 @@ namespace vgww {
         }
 
         void VgwwWindow::OnCaretBlinkTickForTest(int count) noexcept {
-            // Deterministic caret-phase advance. Forward the private timer
-            // handler when a live hwnd exists; headless (the common test case)
-            // its hwnd guard would early-return, so drive the focused element's
-            // phase directly with the same stale-pointer guard. A negative
-            // count is treated as zero.
+            // P398: run the ONE phase body, not a re-implementation. The old
+            // seam required a live hwnd for the product path and reproduced the
+            // headless path inline - which is why the missing occlusion guard
+            // could not be seen by any test. A negative count is treated as zero.
             for (int i = 0; i < count; ++i) {
-                if (hwnd_ != nullptr) {
-                    OnCaretBlinkTick();
-                    continue;
-                }
-                if (focused_ == nullptr) {
-                    continue;
-                }
-                if (!ElementInTree(root_, focused_)) {
-                    focused_ = nullptr;
-                    continue;
-                }
-                focused_->OnCaretBlinkTick();
+                (void)AdvanceCaretPhase();
             }
         }
 
@@ -2634,25 +2622,37 @@ namespace vgww {
         }
 
         void VgwwWindow::OnCaretBlinkTick() noexcept {
-            // Element focus drives the caret phase, not the OS keyboard focus:
-            // the phase used to be dropped whenever ::GetFocus() != hwnd_ (a
-            // console-launched or tray-restored window frequently fails to hold
-            // keyboard focus), which froze the caret on a static line (G1/S1).
-            // The window still only repaints the focused input's bounds.
-            if (nullptr == hwnd_ || nullptr == focused_) {
-                return;
+            (void)AdvanceCaretPhase();
+        }
+
+        bool VgwwWindow::AdvanceCaretPhase() noexcept {
+            // P398: the 500 ms caret timer is the SECOND periodic timer this
+            // window runs, and it needs the same occlusion rule the 33 ms
+            // animation clock got in P386. The phase used to guard only
+            // hwnd_/focused_, so a tray-hidden or minimized window with a
+            // focused field kept flipping the caret twice a second and posting
+            // a repaint for a surface nobody can see.
+            //
+            // Element focus drives the phase, not the OS keyboard focus (the
+            // phase used to be dropped whenever ::GetFocus() != hwnd_, which
+            // froze the caret on a console-launched or tray-restored window,
+            // G1/S1).
+            if (window_occluded() || nullptr == root_ || nullptr == focused_) {
+                return false;
             }
             // Same stale-pointer guard as RouteKey/SetFocusElement: a dialog
             // teardown may have destroyed the focused element.
             if (!ElementInTree(root_, focused_)) {
                 focused_ = nullptr;
-                return;
+                return false;
             }
-            if (focused_->OnCaretBlinkTick()) {
-                // Local invalidation: only the input box repaints, not the
-                // whole window (S5.19 dirty-rect direction).
-                InvalidateRect(focused_->bounds());
+            if (!focused_->OnCaretBlinkTick()) {
+                return false;
             }
+            // Local invalidation: only the input box repaints, not the whole
+            // window (S5.19 dirty-rect direction).
+            InvalidateRect(focused_->bounds());
+            return true;
         }
 
         void VgwwWindow::OnAnimationTimer() {
