@@ -4829,7 +4829,16 @@ async function api(path, opt) {
   if (r.ok) warned401 = false;
 
   if (!r.ok) {
-    const text = await r.text();
+    // P405: reading the error body can reject too (the connection dropped
+    // while the answer was in flight). An unprotected await let the native
+    // English error ("NetworkError: Failed to fetch") reach errMsg() and the
+    // toast - the same leak batch172 fixed for the success body.
+    let text;
+    try {
+      text = await r.text();
+    } catch (e) {
+      throw new Error("err.network");
+    }
     // Backend errors are English JSON like {"error":"..."}; translate the
     // message so the UI never leaks English into a localized page.
     let msg = text;

@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (180 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '180/180 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (181 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '181/181 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (180 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '180/180 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (181 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '181/181 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6393,6 +6393,29 @@ cases.push(['a malformed success body is reported as a network error, not browse
      `a malformed body must read as a network error, got: ${JSON.stringify(shown)}`);
 }]);
 
+// P405: api() reads the ERROR body with `await r.text()` outside any
+// try/catch. When the connection drops while the response is being read (a
+// listener killed mid-answer, a proxy cutting the body), the browser rejects
+// that promise with a native English error ("NetworkError: Failed to fetch" /
+// "body stream already read") which has no err./auth. prefix - errMsg() passed
+// it straight to the toast, the same English leak batch172 fixed for the
+// SUCCESS path. A failed body read is a network failure like any other.
+cases.push(['a failed error-body read is reported as a network error, not browser English', async () => {
+  const realFetch = sandbox.fetch;
+  sandbox.fetch = async () => ({
+    ok: false,
+    status: 500,
+    async json() { throw new Error('body stream already read'); },
+    async text() { throw new TypeError('NetworkError: Failed to fetch'); },
+  });
+  const shown = await vm.runInContext(
+    '(async () => { try { await api("/api/system"); return "<no throw>"; }' +
+    ' catch (e) { return errMsg(e); } })()', context);
+  sandbox.fetch = realFetch;
+  eq(shown, sandbox.t('err.network'),
+     `a failed error-body read must read as a network error, got: ${JSON.stringify(shown)}`);
+}]);
+
 // batch173: all three destructive pages asked the same three words:
 // "Delete this entry?" - for a port mapping, a firewall entry and a rate limit
 // alike. The row buttons already carry the entry in their accessible name
@@ -9735,7 +9758,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 180;
+const MIN_CASES = 181;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');
