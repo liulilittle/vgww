@@ -347,8 +347,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (181 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '181/181 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (182 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '182/182 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +357,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (181 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '181/181 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (182 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '182/182 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -6416,6 +6416,58 @@ cases.push(['a failed error-body read is reported as a network error, not browse
      `a failed error-body read must read as a network error, got: ${JSON.stringify(shown)}`);
 }]);
 
+// P406: the rule routes answer {"ok":true,"persisted":<bool>}. A mutation
+// that landed in memory but could not be written to the rule file is LOST on
+// restart; the native UI reports that verdict (controller.cpp:70), and the
+// rule health line already carries the same fw.persist_failed sentence - but
+// the Web CRUD toasts threw the answer away and announced a plain success.
+cases.push(['a rule change that did not reach disk is not toasted as saved', async () => {
+  const realFetch = sandbox.fetch;
+  const reply = { ok: true, status: 200, async json() { return { ok: true, persisted: false }; }, async text() { return '{"ok":true,"persisted":false}'; } };
+  sandbox.fetch = async (path, opts) => {
+    if (opts && ((opts.method === 'POST') || (opts.method === 'DELETE'))) return reply;
+    return realFetch(path, opts);
+  };
+  try {
+    nodeFor('#page-portmap').hidden = false;
+    nodeFor('#pm-proto').value = 'tcp';
+    nodeFor('#pm-wan').value = '8080';
+    nodeFor('#pm-lanip').value = '192.168.0.7';
+    nodeFor('#pm-lanport').value = '80';
+    nodeFor('#pm-add').disabled = false;
+    vm.runInContext('toasts.length = 0; renderToasts();', context);
+    await sandbox.addMapping();
+    const box = nodeFor('#toast');
+    const texts = box.children.map(c => c.textContent);
+    const failed = sandbox.t('fw.persist_failed');
+    const added = sandbox.t('pm.added');
+    ok(texts.some(x => x.includes(failed)),
+       'a persisted:false rule add must report the durability failure, got: ' + JSON.stringify(texts));
+    ok(!texts.some(x => x.includes(added)),
+       'a persisted:false rule add must NOT report plain success, got: ' + JSON.stringify(texts));
+
+    vm.runInContext('toasts.length = 0; renderToasts();', context);
+    await sandbox.delMapping('1', 'tcp 8080');
+    const delTexts = box.children.map(c => c.textContent);
+    const deleted = sandbox.t('pm.deleted');
+    ok(delTexts.some(x => x.includes(failed)),
+       'a persisted:false delete must report the durability failure, got: ' + JSON.stringify(delTexts));
+    ok(!delTexts.some(x => x.includes(deleted)),
+       'a persisted:false delete must NOT report plain success, got: ' + JSON.stringify(delTexts));
+  } finally {
+    sandbox.fetch = realFetch;
+  }
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  nodeFor('#pm-add').disabled = false;
+  nodeFor('#pm-wan').value = '8080';
+  nodeFor('#pm-lanip').value = '192.168.0.7';
+  nodeFor('#pm-lanport').value = '80';
+  await sandbox.addMapping();
+  ok(nodeFor('#toast').children.map(c => c.textContent).some(x => x.includes(sandbox.t('pm.added'))),
+     'a persisted:true rule add must still report success, got: ' + JSON.stringify(nodeFor('#toast').children.map(c => c.textContent)));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
 // batch173: all three destructive pages asked the same three words:
 // "Delete this entry?" - for a port mapping, a firewall entry and a rate limit
 // alike. The row buttons already carry the entry in their accessible name
@@ -9758,7 +9810,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 181;
+const MIN_CASES = 182;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

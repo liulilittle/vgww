@@ -4783,6 +4783,21 @@ function toastT(key, level) {
   toast(t(key), level, key);
 }
 
+/// P406: the rule routes (portmap / bans / ratelimit) answer
+/// {"ok":true,"persisted":<bool>} - a mutation that reached memory but could
+/// not be written to the rule file is LOST on restart. The native UI already
+/// reports that as a failure (controller.cpp:70 OkIfRulesPersisted); the Web
+/// console threw the answer away and toasted plain success, so the operator
+/// had no sign the rule would not survive. Report the durability verdict with
+/// the same sentence the firewall health line uses.
+function toastRuleOutcome(r, okKey) {
+  if (r && r.persisted === false) {
+    toastT("fw.persist_failed", "error");
+    return;
+  }
+  toastT(okKey, "success");
+}
+
 function authToken() {
   // P146 D2: every request reads the token through here, including the ones the
   // boot chain issues. A storage refusal must mean "no token", never a throw
@@ -6159,12 +6174,12 @@ async function addMapping() {
 
   if (btn) btn.disabled = true;
   try {
-    await api("/api/portmap", {
+    const r = await api("/api/portmap", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(b),
     });
-    toastT("pm.added", "success");
+    toastRuleOutcome(r, "pm.added");
     clearFields(["pm-wan", "pm-lanip", "pm-lanport"]);
     loadPortMap();
   } catch (e) {
@@ -6188,8 +6203,8 @@ async function delMapping(id, entry) {
   // thing. The verb comes from the existing key: no new translation.
   if (!confirm(t("pm.del") + " " + (entry || "") + " ?")) return;
   try {
-    await api("/api/portmap?id=" + id, { method: "DELETE" });
-    toastT("pm.deleted", "success");
+    const r = await api("/api/portmap?id=" + id, { method: "DELETE" });
+    toastRuleOutcome(r, "pm.deleted");
     loadPortMap();
   } catch (e) {
     if (e && e.message && e.message.startsWith("auth.")) return;
@@ -6270,7 +6285,7 @@ async function addBan() {
   const btn = document.getElementById("ban-add");
   if (btn) btn.disabled = true;
   try {
-    await api("/api/bans", {
+    const r = await api("/api/bans", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -6278,7 +6293,7 @@ async function addBan() {
         value: $("#ban-value").value,
       }),
     });
-    toastT("fw.blocked", "success");
+    toastRuleOutcome(r, "fw.blocked");
     clearFields(["ban-value"]);
     loadBans();
   } catch (e) {
@@ -6295,8 +6310,8 @@ async function delBan(id, entry) {
   // batch173: name the entry, same reason as delMapping.
   if (!confirm(t("fw.unblock") + " " + (entry || "") + " ?")) return;
   try {
-    await api("/api/bans?id=" + id, { method: "DELETE" });
-    toastT("fw.unblocked", "success");
+    const r = await api("/api/bans?id=" + id, { method: "DELETE" });
+    toastRuleOutcome(r, "fw.unblocked");
     loadBans();
   } catch (e) {
     if (e && e.message && e.message.startsWith("auth.")) return;
@@ -6438,12 +6453,12 @@ if (btn) btn.disabled = true;
       downlink_kbps: down.value,
     };
     if (oldMac && oldMac !== newMac) body.replace_mac = oldMac;
-    await api("/api/ratelimit", {
+    const r = await api("/api/ratelimit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    toastT("rl.applied", "success");
+    toastRuleOutcome(r, "rl.applied");
     editingMac = null;   // the save landed: the edit is over
     clearFields(["rl-mac", "rl-up", "rl-down"]);
     setRateLimitButtonMode(false);
@@ -6523,8 +6538,8 @@ async function delRateLimit(mac) {
   // only argument here, so it doubles as the row's identifying text.
   if (!confirm(t("rl.remove") + " " + mac + " ?")) return;
   try {
-    await api("/api/ratelimit?mac=" + encodeURIComponent(mac), { method: "DELETE" });
-    toastT("rl.removed", "success");
+    const r = await api("/api/ratelimit?mac=" + encodeURIComponent(mac), { method: "DELETE" });
+    toastRuleOutcome(r, "rl.removed");
     loadRateLimits();
   } catch (e) {
     if (e && e.message && e.message.startsWith("auth.")) return;
