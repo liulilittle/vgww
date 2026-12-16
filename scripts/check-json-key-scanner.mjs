@@ -166,6 +166,32 @@ if (literalIdx < 0 || depthIdx < 0 || literalIdx > depthIdx) {
        'containing "{" or "}" would corrupt the depth');
 }
 
+// --- G. a boolean literal needs a token boundary -----------------------------
+// P399: /api/autostart compared "true" as a PREFIX (body.compare(v, 4, "true")),
+// so "truex", "truefalse" or "falsey" were accepted as booleans and drove the
+// setter. RFC 8259 separates a literal from the next token.
+if (!/request\.body\.compare\(v, 4, "true"\)/.test(src) ||
+    !/request\.body\.compare\(v, 5, "false"\)/.test(src)) {
+  fail('the autostart boolean parse moved - this check needs updating (P399)');
+}
+// The accepted literal must END at a boundary: end-of-input, whitespace, or a
+// structural character. The old shape read the char straight after the match
+// with no boundary test.
+const boolIdx = src.indexOf('request.body.compare(v, 4, "true")');
+const boolWindow = src.slice(boolIdx, boolIdx + 900);
+if (!/IsJsonWhitespace\(request\.body\[v\]\)/.test(boolWindow) ||
+    !/',' != request\.body\[v\]/.test(boolWindow) ||
+    !/'}' != request\.body\[v\]/.test(boolWindow)) {
+  fail('the autostart boolean parse accepts a prefix match - a malformed ' +
+       'request like {"enabled":truex} still drives the setter (P399)');
+}
+// The literal length must actually advance the cursor by its own length, so
+// the boundary check looks at the character AFTER the literal.
+if (!/v \+= 4;/.test(boolWindow) || !/v \+= 5;/.test(boolWindow)) {
+  fail('the autostart boolean parse does not advance past the matched literal ' +
+       '- the boundary check would inspect the literal itself (P399)');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
             'counts as a key only when a colon follows it; only top-level ' +

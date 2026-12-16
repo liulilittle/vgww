@@ -6883,6 +6883,64 @@ static void TestP380PresenceProbeIgnoresStringValues() {
 //
 // must answer 400 "enabled required" and leave the setter alone; the old
 // scanner found the nested key, took the nested colon, and invoked the setter.
+// P399: POST /api/autostart parsed the boolean with a PREFIX compare
+// (body.compare(v, 4, "true")), which accepts "truex", "truesday" or
+// "truefalse" and calls the setter. A malformed request must be refused
+// (400 "enabled must be boolean"), not applied.
+static void TestP399AutostartBooleanNeedsAWordBoundary() {
+    using namespace vgww::web;
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p399_cfg.json").string();
+    std::string audit;
+    bool setter_called = false;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/[&setter_called](bool) {
+            setter_called = true;
+            return true;
+        },
+        /*audit_log=*/[&audit](const std::string& l) { audit += l + "\n"; },
+        /*config_applier=*/{}, /*apply_status=*/{}, /*console_dropped=*/{},
+        /*autostart_getter=*/[] { return true; });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+
+    // Baseline: a bare true/false still works.
+    {
+        std::string body;
+        CHECK(200 == HttpPost(kPort, "/api/autostart", "s3cr3t",
+                              "{\"enabled\":true}", body));
+        CHECK(setter_called);
+        setter_called = false;
+        CHECK(200 == HttpPost(kPort, "/api/autostart", "s3cr3t",
+                              "{\"enabled\":false}", body));
+        CHECK(setter_called);
+        setter_called = false;
+    }
+    // Malformed booleans with a valid prefix must be refused.
+    for (const char* payload : {"{\"enabled\":truex}",
+                                "{\"enabled\":truefalse}",
+                                "{\"enabled\":falsey}",
+                                "{\"enabled\":false1}"}) {
+        std::string body;
+        const int st = HttpPost(kPort, "/api/autostart", "s3cr3t", payload,
+                                body);
+        std::printf("p399 autostart(%s): status=%d\n", payload, st);
+        CHECK(400 == st);
+        CHECK(std::string::npos != body.find("enabled must be boolean"));
+        CHECK(!setter_called);
+    }
+    api.Stop();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 static void TestP394NestedKeyIsNotATopLevelField() {
     using namespace vgww::web;
 
@@ -13624,6 +13682,7 @@ int main(int argc, char** argv) {
     TestP379JsonKeyNotMatchedInsideStringValue();
     TestP380PresenceProbeIgnoresStringValues();
     TestP394NestedKeyIsNotATopLevelField();
+    TestP399AutostartBooleanNeedsAWordBoundary();
     TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();

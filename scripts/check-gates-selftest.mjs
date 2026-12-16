@@ -1005,6 +1005,27 @@ const CASES = [
         needle: /does not require depth 1 for a match/,
       },
       {
+        // P399: the autostart boolean parse must require a token boundary after
+        // "true"/"false" - a prefix compare accepted {"enabled":truex} and drove
+        // the setter for a malformed request.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (boolean prefix match)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = `                    if (!token_ok ||
+                        (v < request.body.size() &&
+                         !IsJsonWhitespace(request.body[v]) &&
+                         ',' != request.body[v] && '}' != request.body[v] &&
+                         ']' != request.body[v])) {`;
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the boolean boundary check moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, `                    if (!token_ok) {`));
+        },
+        needle: /autostart boolean parse accepts a prefix match/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

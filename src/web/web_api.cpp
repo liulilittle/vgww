@@ -3090,10 +3090,27 @@ namespace vgww {
                             request.body[v] == '\t')) {
                         ++v;
                     }
+                    // P399: the boolean must END at a token boundary. A
+                    // prefix compare accepted "truex", "truefalse" or "falsey"
+                    // and drove the setter for a malformed request. RFC 8259
+                    // 3: a literal is followed by whitespace or structural
+                    // punctuation (,) (}) (]) (,) or end of input here.
                     bool want = false;
-                    if (request.body.compare(v, 4, "true") == 0) {
+                    bool token_ok = false;
+                    if (0 == request.body.compare(v, 4, "true")) {
                         want = true;
-                    } else if (request.body.compare(v, 5, "false") != 0) {
+                        v += 4;
+                        token_ok = true;
+                    } else if (0 == request.body.compare(v, 5, "false")) {
+                        want = false;
+                        v += 5;
+                        token_ok = true;
+                    }
+                    if (!token_ok ||
+                        (v < request.body.size() &&
+                         !IsJsonWhitespace(request.body[v]) &&
+                         ',' != request.body[v] && '}' != request.body[v] &&
+                         ']' != request.body[v])) {
                         audit("autostart rejected (enabled must be boolean)");
                         return Response::Error(400, "enabled must be boolean");
                     }
