@@ -6887,6 +6887,76 @@ static void TestP380PresenceProbeIgnoresStringValues() {
 // (body.compare(v, 4, "true")), which accepts "truex", "truesday" or
 // "truefalse" and calls the setter. A malformed request must be refused
 // (400 "enabled must be boolean"), not applied.
+// P400: JsonGetNumber accepted a LEADING ZERO. RFC 8259 6 defines
+//   int = zero / ( digit1-9 *DIGIT )
+// so "012" is not a number: every standard parser rejects it (measured with
+// node's JSON.parse). This server read it as 12, so a body a conformant client
+// considers malformed created a rule with a value the caller never wrote.
+static void TestP400JsonNumberRejectsLeadingZero() {
+    using namespace vgww::web;
+    uint32_t n = 0;
+
+    // Baseline: legal forms still parse.
+    CHECK(JsonGetNumber("{\"p\":0}", "p", n));
+    CHECK(0u == n);
+    CHECK(JsonGetNumber("{\"p\":10}", "p", n));
+    CHECK(10u == n);
+    CHECK(JsonGetNumber("{\"p\":65535}", "p", n));
+    CHECK(65535u == n);
+
+    // Red: a leading zero is not a number. The old reader returned 12 / 0 / 1.
+    const char* bad[] = {"{\"p\":012}", "{\"p\":00}", "{\"p\":01}",
+                         "{\"p\":0123}"};
+    for (const char* body : bad) {
+        const bool got = JsonGetNumber(body, "p", n);
+        std::printf("p400 JsonGetNumber(%s): got=%d value=%u\n", body,
+                    got ? 1 : 0, n);
+        CHECK(!got);
+    }
+    // A legal trailing zero INSIDE the token (10, 100) still works.
+    CHECK(JsonGetNumber("{\"p\":100}", "p", n));
+    CHECK(100u == n);
+    CHECK(JsonGetNumber("{\"p\":10}", "p", n));
+
+    // Route level: /api/portmap with a leading-zero port must be refused,
+    // not silently reinterpreted as a different port.
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p400_cfg.json").string();
+    std::string audit;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/{}, /*audit_log=*/[&audit](const std::string& l) {
+            audit += l + "\n";
+        });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+    {
+        std::string body;
+        const int st = HttpPost(
+            kPort, "/api/portmap", "s3cr3t",
+            "{\"proto\":\"tcp\",\"wan_port\":012,\"lan_ip\":\"10.0.0.1\","
+            "\"lan_port\":80}", body);
+        std::printf("p400 portmap(wan_port=012): status=%d body=[%s]\n", st,
+                    body.c_str());
+        CHECK(400 == st);
+        // The token was rejected, so no rule was created. (Like any other
+        // unparseable port, the route's own message is "ports must be non-zero"
+        // because the field is left at 0.)
+        std::string list_body;
+        CHECK(HttpGet("/api/portmap", kPort, list_body) == 200);
+        CHECK(list_body == "[]");
+    }
+    api.Stop();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 static void TestP399AutostartBooleanNeedsAWordBoundary() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -13683,6 +13753,7 @@ int main(int argc, char** argv) {
     TestP380PresenceProbeIgnoresStringValues();
     TestP394NestedKeyIsNotATopLevelField();
     TestP399AutostartBooleanNeedsAWordBoundary();
+    TestP400JsonNumberRejectsLeadingZero();
     TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();

@@ -192,6 +192,27 @@ if (!/v \+= 4;/.test(boolWindow) || !/v \+= 5;/.test(boolWindow)) {
        '- the boundary check would inspect the literal itself (P399)');
 }
 
+// --- H. a JSON number must not carry a leading zero -------------------------
+// P400: JsonGetNumber accepted "012" as 12. RFC 8259 6 defines
+//   int = zero / ( digit1-9 *DIGIT )
+// so every standard parser rejects it (measured with JSON.parse). The reader
+// must refuse a multi-character token whose FIRST digit is 0, while still
+// accepting the bare "0".
+const numIdx = src.indexOf('bool JsonGetNumber(const std::string& body');
+if (numIdx < 0) {
+  fail('JsonGetNumber moved - this check needs updating (P400)');
+}
+const numBody = src.slice(numIdx, numIdx + 3000);
+if (!/'0' == body\[start\]/.test(numBody)) {
+  fail('JsonGetNumber does not refuse a leading zero - a malformed body like ' +
+       '{"p":012} is read as 12 instead of being rejected (P400)');
+}
+// It must refuse only MULTI-character tokens starting with 0, not the bare "0".
+if (!/stop - start > 1/.test(numBody)) {
+  fail('JsonGetNumber leading-zero guard must be scoped to multi-char tokens ' +
+       '- refusing the bare "0" would break every zero-valued field (P400)');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
             'counts as a key only when a colon follows it; only top-level ' +

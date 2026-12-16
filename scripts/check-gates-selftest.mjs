@@ -1026,6 +1026,23 @@ const CASES = [
         needle: /autostart boolean parse accepts a prefix match/,
       },
       {
+        // P400: JsonGetNumber must refuse a leading zero (RFC 8259 6). A
+        // prefix read of "012" as 12 created a rule carrying a value the
+        // caller never wrote.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (leading zero in number)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = "            if (stop - start > 1 && '0' == body[start]) return false;";
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the leading-zero guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, '            /* leading-zero guard removed */'));
+        },
+        needle: /JsonGetNumber does not refuse a leading zero/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.

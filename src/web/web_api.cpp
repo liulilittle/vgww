@@ -479,6 +479,12 @@ namespace vgww {
             size_t stop = end;
             while (stop > start && IsJsonWhitespace(body[stop - 1])) --stop;
             if (stop == start) return false;
+            // P400: RFC 8259 6 defines int = zero / (digit1-9 *DIGIT) - "012"
+            // is not a number and every standard parser rejects it (measured
+            // with JSON.parse). This reader used to return 12, so a body a
+            // conformant client considers malformed created a rule carrying a
+            // value the caller never wrote. "0" alone is still legal.
+            if (stop - start > 1 && '0' == body[start]) return false;
             unsigned long long value = 0;
             for (size_t i = start; i < stop; ++i) {
                 const char c = body[i];
