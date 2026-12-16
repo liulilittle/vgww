@@ -809,6 +809,13 @@ namespace vgww {
             if (root_ != nullptr && AnyActiveAnimation(root_)) {
                 RequestAnimationFrame();
             }
+            // P398: never resume mid-blink on the invisible half - a restore
+            // that beats the next 500 ms tick would otherwise show a field
+            // that looks like it lost its cursor.
+            if (focused_ != nullptr && ElementInTree(root_, focused_)) {
+                focused_->ResetCaretPhase();
+            }
+            caret_phase_occluded_ = false;
         }
 
         void VgwwWindow::ShowFromTrayForTest() {
@@ -2637,7 +2644,21 @@ namespace vgww {
             // phase used to be dropped whenever ::GetFocus() != hwnd_, which
             // froze the caret on a console-launched or tray-restored window,
             // G1/S1).
-            if (window_occluded() || nullptr == root_ || nullptr == focused_) {
+            if (window_occluded()) {
+                // P398: entering the occluded state puts the phase back on the
+                // bright half. Otherwise the frozen OFF phase is what the user
+                // sees on restore - a field that looks like it lost its cursor.
+                if (caret_phase_occluded_ == false) {
+                    caret_phase_occluded_ = true;
+                    if (focused_ != nullptr && ElementInTree(root_, focused_)) {
+                        focused_->ResetCaretPhase();
+                        InvalidateRect(focused_->bounds());
+                    }
+                }
+                return false;
+            }
+            caret_phase_occluded_ = false;
+            if (nullptr == root_ || nullptr == focused_) {
                 return false;
             }
             // Same stale-pointer guard as RouteKey/SetFocusElement: a dialog

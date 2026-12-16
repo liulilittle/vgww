@@ -504,16 +504,11 @@ const CASES = [
     mutate(dir) {
       const p = 'src/ui/window.cpp';
       const src = readIn(dir, p);
-      const from = `            if (window_occluded() || nullptr == root_ || nullptr == focused_) {
-                return false;
-            }`;
+      const from = '            if (window_occluded()) {\n                // P398';
       if (!src.includes(from)) {
         throw new Error('wm-size-shared-body: the caret occlusion guard moved - update this case');
       }
-      writeIn(dir, p, src.replace(from,
-        `            if (nullptr == root_ || nullptr == focused_) {
-                return false;
-            }`));
+      writeIn(dir, p, src.replace(from, '            if (false) {\n                // P398'));
     },
     needle: /AdvanceCaretPhase does not consult window_occluded/,
   },

@@ -1584,6 +1584,13 @@ namespace vgww {
             return search_->OnCaretBlinkTick();
         }
 
+        void LanguagePicker::ResetCaretPhase() noexcept {
+            if (!expanded_ || !search_focused_ || search_ == nullptr) {
+                return;
+            }
+            search_->ResetCaretPhase();
+        }
+
         std::wstring LanguagePicker::tooltip_text(Point p) const {
             if (!EffectivelyEnabled() || !bounds_.Contains(p)) {
                 return std::wstring();
@@ -6690,6 +6697,14 @@ namespace vgww {
             caret_visible_ = !caret_visible_;
             ++content_rev;
             return true;
+        }
+
+        void TextInputElement::ResetCaretPhase() noexcept {
+            if (caret_visible_) {
+                return;
+            }
+            caret_visible_ = true;
+            ++content_rev;
         }
 
         void TextInputElement::RenderCore(RenderCtx& ctx) {

@@ -1219,6 +1219,9 @@ namespace vgww {
             ///    an element reports an active animation and self-stops on the
             ///    first quiescent frame.
             bool animation_active_ = false;
+            /// P398: true while the caret phase is parked because the window is
+            /// occluded. Lets the transition back to visible resume cleanly.
+            bool caret_phase_occluded_ = false;
             std::chrono::steady_clock::time_point last_animation_time_{};
             uint64_t animation_frames_ = 0;
             /// batch29 test seam: a headless client size for Relayout().

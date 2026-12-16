@@ -1090,6 +1090,7 @@ namespace vgww {
             /// Forward the caret phase to the private search editor so the
             /// window's blink tick flips it (and repaints the picker bounds).
             bool OnCaretBlinkTick() noexcept override;
+            void ResetCaretPhase() noexcept override;
             /// batch26: full language name for the hovered/collapsed row.
             std::wstring tooltip_text(Point p) const override;
 
@@ -1193,6 +1194,7 @@ namespace vgww {
             bool OnKeyDown(uint32_t vk) override;
             void OnFocus(bool focused) override;
             bool OnCaretBlinkTick() noexcept override;
+            void ResetCaretPhase() noexcept override;
             /// G2: click/drag caret placement + selection.
             bool OnMouseDown(Point p) override;
             bool OnMouseMove(Point p) override;

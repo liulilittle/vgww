@@ -382,6 +382,10 @@ namespace vgww {
             /// default reports no change; TextInputElement flips the caret
             /// visibility here.
             virtual bool OnCaretBlinkTick() noexcept { return false; }
+            /// P398: put the caret phase back on its bright half so a window
+            /// restored from an occluded state does not resume mid-blink with
+            /// the caret invisible. Default: nothing to reset.
+            virtual void ResetCaretPhase() noexcept {}
 
             /// Advances this element's animation by one frame (`dt_seconds`).
             /// Default: no animation (empty implementation).

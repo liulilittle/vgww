@@ -31601,6 +31601,31 @@ static void TestP398CaretBlinkStopsWhileOccluded() {
                 input_raw->caret_visible() ? 1 : 0);
     CHECK(!input_raw->caret_visible());
 
+    // ---- the frozen phase must not survive into the restore ----------------
+    // Put the phase on the INVISIBLE half (one tick while visible), then hide.
+    // The first occluded tick resets it to the bright half, so restoring never
+    // shows a field that looks like it lost its cursor.
+    CHECK(!input_raw->caret_visible());
+    window.HideToTrayMenuForTest();
+    CHECK(window.window_occluded());
+    window.OnCaretBlinkTickForTest(1);
+    std::printf("p398 phase reset on hide: caret=%d\n",
+                input_raw->caret_visible() ? 1 : 0);
+    CHECK(input_raw->caret_visible());
+
+    // And a restore that beats the next tick resets it too.
+    window.ShowFromTrayForTest();
+    CHECK(!window.window_occluded());
+    window.OnCaretBlinkTickForTest(1);
+    CHECK(!input_raw->caret_visible());
+    window.SetMinimizedForTest(true);
+    CHECK(window.window_occluded());
+    window.ShowFromTrayForTest();
+    std::printf("p398 phase reset on restore: caret=%d\n",
+                input_raw->caret_visible() ? 1 : 0);
+    CHECK(input_raw->caret_visible());
+    CHECK(!window.window_occluded());
+
     window.SetRoot(nullptr);
     SetAnimationsEnabled(true);
 }
