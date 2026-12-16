@@ -486,6 +486,17 @@ const CASES = [
     needle: /editor\/merge leftover/,
   },
   {
+    // P397: a closing brace must end its line. A statement written right after
+    // "}" on the same line reads as if it were still inside the block that just
+    // closed (four were hiding in src/ and tests/).
+    script: 'check-source-hygiene.mjs', name: 'source-hygiene (brace-tail statement)',
+    mutate(dir) {
+      writeIn(dir, 'src/P397BraceTail.cpp',
+              'void f() {\n    if (x) {\n        g();\n    }    if (y) {\n    }\n}\n');
+    },
+    needle: /follow a closing brace on the same line/,
+  },
+  {
     script: 'check-web-logic.mjs', name: 'web-logic (double submit guard)',
     // The only gate that EXECUTES the page script. The defect below is valid
     // JavaScript and passes every static gate - it can only be seen by

@@ -121,7 +121,8 @@ namespace vgww {
                             }
                             break;
                         }
-                    }                    return q > 0.0;
+                    }
+                    return q > 0.0;
                 }
                 return false;
             }

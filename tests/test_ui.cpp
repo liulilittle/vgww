@@ -32780,7 +32780,8 @@ static void TestB30TimeFormatting() {
     for (std::size_t i = 0; i < 9; ++i) {
         CHECK(FormatAgo(edges[i]) == expected[i]);
         CHECK(FormatUptime(edges[i]) == expected[i]);
-    }    CHECK(PlaceholderCountParity());
+    }
+    CHECK(PlaceholderCountParity());
     I18n::Instance().SetLang(Lang::ZhCN);
 }
 

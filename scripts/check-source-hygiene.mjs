@@ -641,6 +641,31 @@ const CRAMMED_CASES = [
   }
 }
 
+// P397: a closing brace must END its line. A statement written right after
+// "}" on the same line ("}            if (root == needle) {", "}                    return q > 0.0;")
+// reads as if it were still inside the block that just closed; four such lines
+// were hiding in src/ui/window.cpp, src/web/http_server.cpp and tests/test_ui.cpp.
+// Legitimate continuations are exempt: else/catch/while, punctuation, an
+// aggregate initialiser name ("} sink;", "} cases[] = {"), a macro
+// continuation, and a constructor that ends with an empty body ("{} {}").
+function braceTailProblems(text) {
+  const codeLines = stripCommentsAndStrings(text).split('\n');
+  const rawLines = text.split(/\r?\n/);
+  const bad = [];
+  for (let i = 0; i < codeLines.length; i++) {
+    const m = /\}[ \t]+(\S.*)$/.exec(codeLines[i]);
+    if (!m) continue;
+    const tail = m[1].trim();
+    if (/^(else|catch|while)\b/.test(tail)) continue;
+    if (/^[;,\)\]\}:]/.test(tail)) continue;
+    if (/^[A-Za-z_]\w*\s*[{\[;=]/.test(tail)) continue;
+    if (/\\\s*$/.test(rawLines[i])) continue;
+    if (/^\{/.test(tail)) continue;   // empty function body after an initializer list
+    bad.push({ line: i + 1, text: (rawLines[i] || '').trim() });
+  }
+  return bad;
+}
+
 const SOURCE_EXT = /\.(cpp|cc|cxx|h|hpp|hxx)$/i;
 
 // batch230: the file-level scan is a pure function over (name, text) pairs so
@@ -657,6 +682,7 @@ function scanSources(files) {
   const ci = [];
   const cont = [];
   const crammed = [];
+  const braceTail = [];
   const ws = [];
   const unreadable = [];
   let sources = 0;
@@ -719,8 +745,15 @@ function scanSources(files) {
         text: c.text,
       });
     }
+    for (const c of braceTailProblems(file.text)) {
+      braceTail.push({
+        path: file.path,
+        line: c.line,
+        text: c.text,
+      });
+    }
   }
-  return { dups, aliases, col0, ci, cont, crammed, ws, unreadable, sources };
+  return { dups, aliases, col0, ci, cont, crammed, braceTail, ws, unreadable, sources };
 }
 
 {
@@ -734,7 +767,7 @@ function scanSources(files) {
     { name: 'e.js', path: 'e.js', text: 'let x = 1; \n' },
     { name: 'm.cpp', path: 'm.cpp', text: 'int a;\r\nint b;\n' },
     { name: 'k.cpp', path: 'k.cpp', text: 'a << "x"\n   << "y"\n  << "z";\n' },
-    { name: 'n.cpp', path: 'n.cpp', text: 'void f() {    g();\n    h();\n}\n' },
+    { name: 'n.cpp', path: 'n.cpp', text: 'void f() {    g();\n    h();\n}    h2();\n' },
     { name: 'notes.md', path: 'notes.md', text: '#include <x>\n#include <x>\n' },
     { name: 'c.cpp', path: 'c.cpp', text: null },
   ]);
@@ -750,6 +783,8 @@ function scanSources(files) {
   if (out.cont.length && out.cont[0].path !== 'k.cpp') problems.push(`the continuation-indent finding was attributed to ${JSON.stringify(out.cont[0].path)} instead of k.cpp`);
   if (out.crammed.length !== 1) problems.push(`expected 1 crammed-statement finding from the bait, got ${out.crammed.length}`);
   if (out.crammed.length && out.crammed[0].path !== 'n.cpp') problems.push(`the crammed-statement finding was attributed to ${JSON.stringify(out.crammed[0].path)} instead of n.cpp`);
+  if (out.braceTail.length !== 1) problems.push(`expected 1 brace-tail finding from the bait, got ${out.braceTail.length}`);
+  if (out.braceTail.length && out.braceTail[0].path !== 'n.cpp') problems.push(`the brace-tail finding was attributed to ${JSON.stringify(out.braceTail[0].path)} instead of n.cpp`);
   if (out.ws.length !== 2) problems.push(`expected 2 whitespace findings (trailing space + mixed EOL), got ${out.ws.length}`);
   if (out.ws.length && out.ws[0].path !== 'e.js') problems.push(`the whitespace finding was attributed to ${JSON.stringify(out.ws[0].path)} instead of e.js`);
   if (out.ws.length > 1 && out.ws[1].path !== 'm.cpp') problems.push(`the mixed-EOL finding was attributed to ${JSON.stringify(out.ws[1].path)} instead of m.cpp`);
@@ -816,7 +851,7 @@ for (const rel of TOP_FILES) {
 // testable without needing a dirty checkout on disk.
 //
 // Returns { code, lines } - code 0 means OK, 1 means FAIL.
-function judgeScan({ dups, aliases = [], col0 = [], ci = [], cont = [], crammed = [], ws = [], found, scannedFiles, scannedSources, roots }) {
+function judgeScan({ dups, aliases = [], col0 = [], ci = [], cont = [], crammed = [], braceTail = [], ws = [], found, scannedFiles, scannedSources, roots }) {
   if (scannedFiles === 0) {
     return {
       code: 1,
@@ -864,6 +899,13 @@ function judgeScan({ dups, aliases = [], col0 = [], ci = [], cont = [], crammed 
     }
     return { code: 1, lines };
   }
+  if (braceTail.length) {
+    const lines = [`FAIL ${NAME}: ${braceTail.length} statement(s) follow a closing brace on the same line:`];
+    for (const c of braceTail) {
+      lines.push(`  - ${c.path}:${c.line} "${c.text}" puts code after the '}' that closes a block. The line reads as if the statement were still inside the closed block. Put it on its own line.`);
+    }
+    return { code: 1, lines };
+  }
   if (crammed.length) {
     const lines = [`FAIL ${NAME}: ${crammed.length} statement(s) are crammed onto a body-opening brace:`];
     for (const c of crammed) {
@@ -886,7 +928,7 @@ function judgeScan({ dups, aliases = [], col0 = [], ci = [], cont = [], crammed 
     if (ws.length > 50) lines.push(`  ... and ${ws.length - 50} more.`);
     return { code: 1, lines };
   }
-  return { code: 0, lines: [`OK ${NAME} (${scannedFiles} file(s) in ${scannedDirs} dir(s) across ${roots.join(', ')}, no editor/merge leftovers, no duplicate includes, no duplicate aliases, no column-0 statements, no over-indented comments, no misaligned '<<' continuations, no crammed statements, no whitespace defects)`] };
+  return { code: 0, lines: [`OK ${NAME} (${scannedFiles} file(s) in ${scannedDirs} dir(s) across ${roots.join(', ')}, no editor/merge leftovers, no duplicate includes, no duplicate aliases, no column-0 statements, no over-indented comments, no misaligned '<<' continuations, no crammed statements, no brace-tail statements, no whitespace defects)`] };
 }
 
 {
@@ -900,6 +942,7 @@ function judgeScan({ dups, aliases = [], col0 = [], ci = [], cont = [], crammed 
     { name: 'a column-0 statement', args: { dups: [], aliases: [], col0: [{ path: 'c.cpp', line: 4, text: 'int x = 0;', want: 8 }], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 1, want: /column 0 inside an indented scope/ },
     { name: 'an over-indented comment', args: { dups: [], aliases: [], col0: [], ci: [{ path: 'g.cpp', line: 2, text: '// note', want: 4 }], ws: [], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 1, want: /indented deeper than the code/ },
     { name: 'a misaligned continuation', args: { dups: [], aliases: [], col0: [], ci: [], cont: [{ path: 'k.cpp', line: 2, text: '<< "y"', want: 2 }], ws: [], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 1, want: /continuation line\(s\) are misaligned/ },
+    { name: 'a brace-tail statement', args: { dups: [], aliases: [], col0: [], ci: [], cont: [], crammed: [], braceTail: [{ path: 'p.cpp', line: 3, text: '}    if (x) {' }], ws: [], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 1, want: /follow a closing brace/ },
     { name: 'a crammed statement', args: { dups: [], aliases: [], col0: [], ci: [], cont: [], crammed: [{ path: 'n.cpp', line: 1, text: 'void f() {    g();' }], ws: [], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 1, want: /crammed onto a body-opening brace/ },
     { name: 'a whitespace defect', args: { dups: [], aliases: [], col0: [], ws: [{ path: 'e.cpp', line: 7, what: 'trailing whitespace' }], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 1, want: /whitespace defect/ },
     { name: 'clean', args: { dups: [], aliases: [], col0: [], ci: [], ws: [], found: [], scannedFiles: 10, scannedSources: 10 }, wantCode: 0, want: /^OK / },
@@ -947,6 +990,7 @@ function analyse({ sourceFiles, found, scannedFiles, roots }) {
     ci: scanned.ci,
     cont: scanned.cont,
     crammed: scanned.crammed,
+    braceTail: scanned.braceTail,
     ws: scanned.ws,
     found,
     scannedFiles,
@@ -1009,6 +1053,14 @@ function analyse({ sourceFiles, found, scannedFiles, roots }) {
         found: [], scannedFiles: 1, roots: ROOTS,
       },
       wantCode: 1, want: /indented deeper than the code/,
+    },
+    {
+      name: 'dirty tree reports the brace-tail statement',
+      input: {
+        sourceFiles: [{ name: 'a.cpp', path: 'a.cpp', text: 'void f() {\n    g();\n}    h();\n' }],
+        found: [], scannedFiles: 1, roots: ROOTS,
+      },
+      wantCode: 1, want: /follow a closing brace/,
     },
     {
       name: 'dirty tree reports the crammed statement',

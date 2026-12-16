@@ -3152,7 +3152,8 @@ namespace vgww {
                             return true;
                         }
                     }
-                }                if (focused_) {
+                }
+                if (focused_) {
                     Element* target = focused_;
                     // Snapshot BEFORE the mutation (e.g. Select collapse).
                     const Rect target_old = KeyInvalidationBounds(target);
@@ -3693,7 +3694,8 @@ namespace vgww {
             ++ElementInTreeVisitCount();
             if (nullptr == root || nullptr == needle) {
                 return false;
-            }            if (root == needle) {
+            }
+            if (root == needle) {
                 return true;
             }
             for (const auto& child : root->children()) {
