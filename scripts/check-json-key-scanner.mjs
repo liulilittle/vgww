@@ -213,6 +213,55 @@ if (!/stop - start > 1/.test(numBody)) {
        '- refusing the bare "0" would break every zero-valued field (P400)');
 }
 
+// --- I. a present field must parse, not silently fall back to a default -----
+// P401: /api/portmap read `proto` via JsonGetString and treated every false
+// return as "field absent", keeping the default "tcp"; the two binding routes
+// did the same for the optional `hostname` (stored empty, answered 200).
+// JsonGetString also returns false for a PRESENT non-string, malformed escape
+// or duplicate key, so presence must be probed through the string-aware scanner
+// and a present-but-unparseable field must be refused.
+const flat = src.replace(/\s+/g, ' ');
+function mustHave(label, needle, pattern, why) {
+  const at = flat.indexOf(needle);
+  if (at < 0) {
+    fail(`${label} moved - this check needs updating (P401): ${why}`);
+  }
+  const window = flat.slice(at, at + 500);
+  if (!pattern.test(window)) {
+    fail(`${label} ${why} (P401)`);
+  }
+  return window;
+}
+const protoWindow = mustHave(
+  '/api/portmap proto presence',
+  'FindJsonKeyOutsideStrings(request.body, "\\"proto\\"")',
+  /if \(proto_present && !proto_ok\)/, 
+  'must refuse a present-but-unparseable proto instead of keeping the "tcp" default');
+if (!/invalid proto/.test(protoWindow)) {
+  fail('/api/portmap does not answer a distinct "invalid proto" for a present but unparseable proto (P401)');
+}
+const hostNeedle = 'request.body, "\\"hostname\\"")';
+const v4At = flat.indexOf(hostNeedle);
+if (v4At < 0) {
+  fail('the dhcp v4 hostname presence probe is missing - the optional-hostname ' +
+       'silent-drop bug returned (P401)');
+}
+const v4Window = flat.slice(v4At, v4At + 500);
+if (!/if \(v4_host_present && !JsonGetString\(request\.body, "hostname"/.test(v4Window) ||
+    !/invalid hostname/.test(v4Window)) {
+  fail('dhcp v4 binding route accepts a present-but-unparseable hostname (P401)');
+}
+const v6At = flat.indexOf(hostNeedle, v4At + 1);
+if (v6At < 0) {
+  fail('the dhcp v6 hostname presence probe is missing - the optional-hostname ' +
+       'silent-drop bug would return on the v6 route (P401)');
+}
+const v6Window = flat.slice(v6At, v6At + 500);
+if (!/if \(v6_host_present && !JsonGetString\(request\.body, "hostname"/.test(v6Window) ||
+    !/invalid hostname/.test(v6Window)) {
+  fail('dhcp v6 binding route accepts a present-but-unparseable hostname (P401)');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
             'counts as a key only when a colon follows it; only top-level ' +

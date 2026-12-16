@@ -90,11 +90,13 @@ aa:err.internal error
 aa:err.invalid content-length
 aa:err.invalid duid
 aa:err.invalid duid/ip or hostname too long
+aa:err.invalid hostname
 aa:err.invalid http version
 aa:err.invalid id
 aa:err.invalid kbps
 aa:err.invalid mac
 aa:err.invalid mac/ip or hostname too long
+aa:err.invalid proto
 aa:err.invalid replace_mac
 aa:err.mac and ip required
 aa:err.malformed header field
@@ -364,11 +366,13 @@ ab:err.internal error
 ab:err.invalid content-length
 ab:err.invalid duid
 ab:err.invalid duid/ip or hostname too long
+ab:err.invalid hostname
 ab:err.invalid http version
 ab:err.invalid id
 ab:err.invalid kbps
 ab:err.invalid mac
 ab:err.invalid mac/ip or hostname too long
+ab:err.invalid proto
 ab:err.invalid replace_mac
 ab:err.mac and ip required
 ab:err.malformed header field
@@ -638,11 +642,13 @@ ace:err.internal error
 ace:err.invalid content-length
 ace:err.invalid duid
 ace:err.invalid duid/ip or hostname too long
+ace:err.invalid hostname
 ace:err.invalid http version
 ace:err.invalid id
 ace:err.invalid kbps
 ace:err.invalid mac
 ace:err.invalid mac/ip or hostname too long
+ace:err.invalid proto
 ace:err.invalid replace_mac
 ace:err.mac and ip required
 ace:err.malformed header field
@@ -913,11 +919,13 @@ acf:err.internal error
 acf:err.invalid content-length
 acf:err.invalid duid
 acf:err.invalid duid/ip or hostname too long
+acf:err.invalid hostname
 acf:err.invalid http version
 acf:err.invalid id
 acf:err.invalid kbps
 acf:err.invalid mac
 acf:err.invalid mac/ip or hostname too long
+acf:err.invalid proto
 acf:err.invalid replace_mac
 acf:err.lan_ip required
 acf:err.mac and ip required
@@ -1189,11 +1197,13 @@ acm:err.internal error
 acm:err.invalid content-length
 acm:err.invalid duid
 acm:err.invalid duid/ip or hostname too long
+acm:err.invalid hostname
 acm:err.invalid http version
 acm:err.invalid id
 acm:err.invalid kbps
 acm:err.invalid mac
 acm:err.invalid mac/ip or hostname too long
+acm:err.invalid proto
 acm:err.invalid replace_mac
 acm:err.lan_ip required
 acm:err.mac and ip required
@@ -1465,11 +1475,13 @@ acq:err.internal error
 acq:err.invalid content-length
 acq:err.invalid duid
 acq:err.invalid duid/ip or hostname too long
+acq:err.invalid hostname
 acq:err.invalid http version
 acq:err.invalid id
 acq:err.invalid kbps
 acq:err.invalid mac
 acq:err.invalid mac/ip or hostname too long
+acq:err.invalid proto
 acq:err.invalid replace_mac
 acq:err.lan_ip required
 acq:err.mac and ip required
@@ -1741,11 +1753,13 @@ acw:err.internal error
 acw:err.invalid content-length
 acw:err.invalid duid
 acw:err.invalid duid/ip or hostname too long
+acw:err.invalid hostname
 acw:err.invalid http version
 acw:err.invalid id
 acw:err.invalid kbps
 acw:err.invalid mac
 acw:err.invalid mac/ip or hostname too long
+acw:err.invalid proto
 acw:err.invalid replace_mac
 acw:err.lan_ip required
 acw:err.mac and ip required
@@ -2017,11 +2031,13 @@ ady:err.internal error
 ady:err.invalid content-length
 ady:err.invalid duid
 ady:err.invalid duid/ip or hostname too long
+ady:err.invalid hostname
 ady:err.invalid http version
 ady:err.invalid id
 ady:err.invalid kbps
 ady:err.invalid mac
 ady:err.invalid mac/ip or hostname too long
+ady:err.invalid proto
 ady:err.invalid replace_mac
 ady:err.lan_ip required
 ady:err.mac and ip required
@@ -2292,11 +2308,13 @@ ae:err.internal error
 ae:err.invalid content-length
 ae:err.invalid duid
 ae:err.invalid duid/ip or hostname too long
+ae:err.invalid hostname
 ae:err.invalid http version
 ae:err.invalid id
 ae:err.invalid kbps
 ae:err.invalid mac
 ae:err.invalid mac/ip or hostname too long
+ae:err.invalid proto
 ae:err.invalid replace_mac
 ae:err.mac and ip required
 ae:err.malformed header field
@@ -2568,11 +2586,13 @@ aeb:err.internal error
 aeb:err.invalid content-length
 aeb:err.invalid duid
 aeb:err.invalid duid/ip or hostname too long
+aeb:err.invalid hostname
 aeb:err.invalid http version
 aeb:err.invalid id
 aeb:err.invalid kbps
 aeb:err.invalid mac
 aeb:err.invalid mac/ip or hostname too long
+aeb:err.invalid proto
 aeb:err.invalid replace_mac
 aeb:err.lan_ip required
 aeb:err.mac and ip required
@@ -2844,11 +2864,13 @@ af:err.internal error
 af:err.invalid content-length
 af:err.invalid duid
 af:err.invalid duid/ip or hostname too long
+af:err.invalid hostname
 af:err.invalid http version
 af:err.invalid id
 af:err.invalid kbps
 af:err.invalid mac
 af:err.invalid mac/ip or hostname too long
+af:err.invalid proto
 af:err.invalid replace_mac
 af:err.lan_ip required
 af:err.mac and ip required
@@ -3120,11 +3142,13 @@ afb:err.internal error
 afb:err.invalid content-length
 afb:err.invalid duid
 afb:err.invalid duid/ip or hostname too long
+afb:err.invalid hostname
 afb:err.invalid http version
 afb:err.invalid id
 afb:err.invalid kbps
 afb:err.invalid mac
 afb:err.invalid mac/ip or hostname too long
+afb:err.invalid proto
 afb:err.invalid replace_mac
 afb:err.lan_ip required
 afb:err.mac and ip required
@@ -3396,11 +3420,13 @@ aii:err.internal error
 aii:err.invalid content-length
 aii:err.invalid duid
 aii:err.invalid duid/ip or hostname too long
+aii:err.invalid hostname
 aii:err.invalid http version
 aii:err.invalid id
 aii:err.invalid kbps
 aii:err.invalid mac
 aii:err.invalid mac/ip or hostname too long
+aii:err.invalid proto
 aii:err.invalid replace_mac
 aii:err.lan_ip required
 aii:err.mac and ip required
@@ -3671,11 +3697,13 @@ ain:err.internal error
 ain:err.invalid content-length
 ain:err.invalid duid
 ain:err.invalid duid/ip or hostname too long
+ain:err.invalid hostname
 ain:err.invalid http version
 ain:err.invalid id
 ain:err.invalid kbps
 ain:err.invalid mac
 ain:err.invalid mac/ip or hostname too long
+ain:err.invalid proto
 ain:err.invalid replace_mac
 ain:err.mac and ip required
 ain:err.malformed header field
@@ -3946,11 +3974,13 @@ ajp:err.internal error
 ajp:err.invalid content-length
 ajp:err.invalid duid
 ajp:err.invalid duid/ip or hostname too long
+ajp:err.invalid hostname
 ajp:err.invalid http version
 ajp:err.invalid id
 ajp:err.invalid kbps
 ajp:err.invalid mac
 ajp:err.invalid mac/ip or hostname too long
+ajp:err.invalid proto
 ajp:err.invalid replace_mac
 ajp:err.lan_ip required
 ajp:err.mac and ip required
@@ -4221,11 +4251,13 @@ ak:err.internal error
 ak:err.invalid content-length
 ak:err.invalid duid
 ak:err.invalid duid/ip or hostname too long
+ak:err.invalid hostname
 ak:err.invalid http version
 ak:err.invalid id
 ak:err.invalid kbps
 ak:err.invalid mac
 ak:err.invalid mac/ip or hostname too long
+ak:err.invalid proto
 ak:err.invalid replace_mac
 ak:err.mac and ip required
 ak:err.malformed header field
@@ -4495,11 +4527,13 @@ alt:err.internal error
 alt:err.invalid content-length
 alt:err.invalid duid
 alt:err.invalid duid/ip or hostname too long
+alt:err.invalid hostname
 alt:err.invalid http version
 alt:err.invalid id
 alt:err.invalid kbps
 alt:err.invalid mac
 alt:err.invalid mac/ip or hostname too long
+alt:err.invalid proto
 alt:err.invalid replace_mac
 alt:err.mac and ip required
 alt:err.malformed header field
@@ -4769,11 +4803,13 @@ am:err.internal error
 am:err.invalid content-length
 am:err.invalid duid
 am:err.invalid duid/ip or hostname too long
+am:err.invalid hostname
 am:err.invalid http version
 am:err.invalid id
 am:err.invalid kbps
 am:err.invalid mac
 am:err.invalid mac/ip or hostname too long
+am:err.invalid proto
 am:err.invalid replace_mac
 am:err.mac and ip required
 am:err.malformed header field
@@ -5043,11 +5079,13 @@ an:err.internal error
 an:err.invalid content-length
 an:err.invalid duid
 an:err.invalid duid/ip or hostname too long
+an:err.invalid hostname
 an:err.invalid http version
 an:err.invalid id
 an:err.invalid kbps
 an:err.invalid mac
 an:err.invalid mac/ip or hostname too long
+an:err.invalid proto
 an:err.invalid replace_mac
 an:err.mac and ip required
 an:err.malformed header field
@@ -5318,11 +5356,13 @@ apc:err.internal error
 apc:err.invalid content-length
 apc:err.invalid duid
 apc:err.invalid duid/ip or hostname too long
+apc:err.invalid hostname
 apc:err.invalid http version
 apc:err.invalid id
 apc:err.invalid kbps
 apc:err.invalid mac
 apc:err.invalid mac/ip or hostname too long
+apc:err.invalid proto
 apc:err.invalid replace_mac
 apc:err.lan_ip required
 apc:err.mac and ip required
@@ -5594,11 +5634,13 @@ ar:err.internal error
 ar:err.invalid content-length
 ar:err.invalid duid
 ar:err.invalid duid/ip or hostname too long
+ar:err.invalid hostname
 ar:err.invalid http version
 ar:err.invalid id
 ar:err.invalid kbps
 ar:err.invalid mac
 ar:err.invalid mac/ip or hostname too long
+ar:err.invalid proto
 ar:err.invalid replace_mac
 ar:err.mac and ip required
 ar:err.malformed header field
@@ -5868,11 +5910,13 @@ arn:err.internal error
 arn:err.invalid content-length
 arn:err.invalid duid
 arn:err.invalid duid/ip or hostname too long
+arn:err.invalid hostname
 arn:err.invalid http version
 arn:err.invalid id
 arn:err.invalid kbps
 arn:err.invalid mac
 arn:err.invalid mac/ip or hostname too long
+arn:err.invalid proto
 arn:err.invalid replace_mac
 arn:err.mac and ip required
 arn:err.malformed header field
@@ -6143,11 +6187,13 @@ arq:err.internal error
 arq:err.invalid content-length
 arq:err.invalid duid
 arq:err.invalid duid/ip or hostname too long
+arq:err.invalid hostname
 arq:err.invalid http version
 arq:err.invalid id
 arq:err.invalid kbps
 arq:err.invalid mac
 arq:err.invalid mac/ip or hostname too long
+arq:err.invalid proto
 arq:err.invalid replace_mac
 arq:err.lan_ip required
 arq:err.mac and ip required
@@ -6418,11 +6464,13 @@ ary:err.internal error
 ary:err.invalid content-length
 ary:err.invalid duid
 ary:err.invalid duid/ip or hostname too long
+ary:err.invalid hostname
 ary:err.invalid http version
 ary:err.invalid id
 ary:err.invalid kbps
 ary:err.invalid mac
 ary:err.invalid mac/ip or hostname too long
+ary:err.invalid proto
 ary:err.invalid replace_mac
 ary:err.mac and ip required
 ary:err.malformed header field
@@ -6692,11 +6740,13 @@ arz:err.internal error
 arz:err.invalid content-length
 arz:err.invalid duid
 arz:err.invalid duid/ip or hostname too long
+arz:err.invalid hostname
 arz:err.invalid http version
 arz:err.invalid id
 arz:err.invalid kbps
 arz:err.invalid mac
 arz:err.invalid mac/ip or hostname too long
+arz:err.invalid proto
 arz:err.invalid replace_mac
 arz:err.mac and ip required
 arz:err.malformed header field
@@ -6966,11 +7016,13 @@ as:err.internal error
 as:err.invalid content-length
 as:err.invalid duid
 as:err.invalid duid/ip or hostname too long
+as:err.invalid hostname
 as:err.invalid http version
 as:err.invalid id
 as:err.invalid kbps
 as:err.invalid mac
 as:err.invalid mac/ip or hostname too long
+as:err.invalid proto
 as:err.invalid replace_mac
 as:err.mac and ip required
 as:err.malformed header field
@@ -7240,11 +7292,13 @@ ast:err.internal error
 ast:err.invalid content-length
 ast:err.invalid duid
 ast:err.invalid duid/ip or hostname too long
+ast:err.invalid hostname
 ast:err.invalid http version
 ast:err.invalid id
 ast:err.invalid kbps
 ast:err.invalid mac
 ast:err.invalid mac/ip or hostname too long
+ast:err.invalid proto
 ast:err.invalid replace_mac
 ast:err.mac and ip required
 ast:err.malformed header field
@@ -7514,11 +7568,13 @@ av:err.internal error
 av:err.invalid content-length
 av:err.invalid duid
 av:err.invalid duid/ip or hostname too long
+av:err.invalid hostname
 av:err.invalid http version
 av:err.invalid id
 av:err.invalid kbps
 av:err.invalid mac
 av:err.invalid mac/ip or hostname too long
+av:err.invalid proto
 av:err.invalid replace_mac
 av:err.mac and ip required
 av:err.malformed header field
@@ -7788,11 +7844,13 @@ awa:err.internal error
 awa:err.invalid content-length
 awa:err.invalid duid
 awa:err.invalid duid/ip or hostname too long
+awa:err.invalid hostname
 awa:err.invalid http version
 awa:err.invalid id
 awa:err.invalid kbps
 awa:err.invalid mac
 awa:err.invalid mac/ip or hostname too long
+awa:err.invalid proto
 awa:err.invalid replace_mac
 awa:err.mac and ip required
 awa:err.malformed header field
@@ -8062,11 +8120,13 @@ ay:err.internal error
 ay:err.invalid content-length
 ay:err.invalid duid
 ay:err.invalid duid/ip or hostname too long
+ay:err.invalid hostname
 ay:err.invalid http version
 ay:err.invalid id
 ay:err.invalid kbps
 ay:err.invalid mac
 ay:err.invalid mac/ip or hostname too long
+ay:err.invalid proto
 ay:err.invalid replace_mac
 ay:err.mac and ip required
 ay:err.malformed header field
@@ -8337,11 +8397,13 @@ ayn:err.internal error
 ayn:err.invalid content-length
 ayn:err.invalid duid
 ayn:err.invalid duid/ip or hostname too long
+ayn:err.invalid hostname
 ayn:err.invalid http version
 ayn:err.invalid id
 ayn:err.invalid kbps
 ayn:err.invalid mac
 ayn:err.invalid mac/ip or hostname too long
+ayn:err.invalid proto
 ayn:err.invalid replace_mac
 ayn:err.lan_ip required
 ayn:err.mac and ip required
@@ -8613,11 +8675,13 @@ ayp:err.internal error
 ayp:err.invalid content-length
 ayp:err.invalid duid
 ayp:err.invalid duid/ip or hostname too long
+ayp:err.invalid hostname
 ayp:err.invalid http version
 ayp:err.invalid id
 ayp:err.invalid kbps
 ayp:err.invalid mac
 ayp:err.invalid mac/ip or hostname too long
+ayp:err.invalid proto
 ayp:err.invalid replace_mac
 ayp:err.lan_ip required
 ayp:err.mac and ip required
@@ -8888,11 +8952,13 @@ az:err.internal error
 az:err.invalid content-length
 az:err.invalid duid
 az:err.invalid duid/ip or hostname too long
+az:err.invalid hostname
 az:err.invalid http version
 az:err.invalid id
 az:err.invalid kbps
 az:err.invalid mac
 az:err.invalid mac/ip or hostname too long
+az:err.invalid proto
 az:err.invalid replace_mac
 az:err.mac and ip required
 az:err.malformed header field
@@ -9164,11 +9230,13 @@ azb:err.internal error
 azb:err.invalid content-length
 azb:err.invalid duid
 azb:err.invalid duid/ip or hostname too long
+azb:err.invalid hostname
 azb:err.invalid http version
 azb:err.invalid id
 azb:err.invalid kbps
 azb:err.invalid mac
 azb:err.invalid mac/ip or hostname too long
+azb:err.invalid proto
 azb:err.invalid replace_mac
 azb:err.lan_ip required
 azb:err.mac and ip required
@@ -9439,11 +9507,13 @@ ba:err.internal error
 ba:err.invalid content-length
 ba:err.invalid duid
 ba:err.invalid duid/ip or hostname too long
+ba:err.invalid hostname
 ba:err.invalid http version
 ba:err.invalid id
 ba:err.invalid kbps
 ba:err.invalid mac
 ba:err.invalid mac/ip or hostname too long
+ba:err.invalid proto
 ba:err.invalid replace_mac
 ba:err.mac and ip required
 ba:err.malformed header field
@@ -9713,11 +9783,13 @@ ban:err.internal error
 ban:err.invalid content-length
 ban:err.invalid duid
 ban:err.invalid duid/ip or hostname too long
+ban:err.invalid hostname
 ban:err.invalid http version
 ban:err.invalid id
 ban:err.invalid kbps
 ban:err.invalid mac
 ban:err.invalid mac/ip or hostname too long
+ban:err.invalid proto
 ban:err.invalid replace_mac
 ban:err.mac and ip required
 ban:err.malformed header field
@@ -9988,11 +10060,13 @@ bar:err.internal error
 bar:err.invalid content-length
 bar:err.invalid duid
 bar:err.invalid duid/ip or hostname too long
+bar:err.invalid hostname
 bar:err.invalid http version
 bar:err.invalid id
 bar:err.invalid kbps
 bar:err.invalid mac
 bar:err.invalid mac/ip or hostname too long
+bar:err.invalid proto
 bar:err.invalid replace_mac
 bar:err.lan_ip required
 bar:err.mac and ip required
@@ -10264,11 +10338,13 @@ bas:err.internal error
 bas:err.invalid content-length
 bas:err.invalid duid
 bas:err.invalid duid/ip or hostname too long
+bas:err.invalid hostname
 bas:err.invalid http version
 bas:err.invalid id
 bas:err.invalid kbps
 bas:err.invalid mac
 bas:err.invalid mac/ip or hostname too long
+bas:err.invalid proto
 bas:err.invalid replace_mac
 bas:err.lan_ip required
 bas:err.mac and ip required
@@ -10540,11 +10616,13 @@ bci:err.internal error
 bci:err.invalid content-length
 bci:err.invalid duid
 bci:err.invalid duid/ip or hostname too long
+bci:err.invalid hostname
 bci:err.invalid http version
 bci:err.invalid id
 bci:err.invalid kbps
 bci:err.invalid mac
 bci:err.invalid mac/ip or hostname too long
+bci:err.invalid proto
 bci:err.invalid replace_mac
 bci:err.lan_ip required
 bci:err.mac and ip required
@@ -10816,11 +10894,13 @@ be:err.internal error
 be:err.invalid content-length
 be:err.invalid duid
 be:err.invalid duid/ip or hostname too long
+be:err.invalid hostname
 be:err.invalid http version
 be:err.invalid id
 be:err.invalid kbps
 be:err.invalid mac
 be:err.invalid mac/ip or hostname too long
+be:err.invalid proto
 be:err.invalid replace_mac
 be:err.lan_ip required
 be:err.mac and ip required
@@ -11091,11 +11171,13 @@ bem:err.internal error
 bem:err.invalid content-length
 bem:err.invalid duid
 bem:err.invalid duid/ip or hostname too long
+bem:err.invalid hostname
 bem:err.invalid http version
 bem:err.invalid id
 bem:err.invalid kbps
 bem:err.invalid mac
 bem:err.invalid mac/ip or hostname too long
+bem:err.invalid proto
 bem:err.invalid replace_mac
 bem:err.mac and ip required
 bem:err.malformed header field
@@ -11386,11 +11468,13 @@ bg:err.internal error
 bg:err.invalid content-length
 bg:err.invalid duid
 bg:err.invalid duid/ip or hostname too long
+bg:err.invalid hostname
 bg:err.invalid http version
 bg:err.invalid id
 bg:err.invalid kbps
 bg:err.invalid mac
 bg:err.invalid mac/ip or hostname too long
+bg:err.invalid proto
 bg:err.invalid replace_mac
 bg:err.mac and ip required
 bg:err.malformed header field
@@ -11673,11 +11757,13 @@ bh:err.internal error
 bh:err.invalid content-length
 bh:err.invalid duid
 bh:err.invalid duid/ip or hostname too long
+bh:err.invalid hostname
 bh:err.invalid http version
 bh:err.invalid id
 bh:err.invalid kbps
 bh:err.invalid mac
 bh:err.invalid mac/ip or hostname too long
+bh:err.invalid proto
 bh:err.invalid replace_mac
 bh:err.mac and ip required
 bh:err.malformed header field
@@ -11947,11 +12033,13 @@ bho:err.internal error
 bho:err.invalid content-length
 bho:err.invalid duid
 bho:err.invalid duid/ip or hostname too long
+bho:err.invalid hostname
 bho:err.invalid http version
 bho:err.invalid id
 bho:err.invalid kbps
 bho:err.invalid mac
 bho:err.invalid mac/ip or hostname too long
+bho:err.invalid proto
 bho:err.invalid replace_mac
 bho:err.mac and ip required
 bho:err.malformed header field
@@ -12221,11 +12309,13 @@ bi:err.internal error
 bi:err.invalid content-length
 bi:err.invalid duid
 bi:err.invalid duid/ip or hostname too long
+bi:err.invalid hostname
 bi:err.invalid http version
 bi:err.invalid id
 bi:err.invalid kbps
 bi:err.invalid mac
 bi:err.invalid mac/ip or hostname too long
+bi:err.invalid proto
 bi:err.invalid replace_mac
 bi:err.mac and ip required
 bi:err.malformed header field
@@ -12495,11 +12585,13 @@ bik:err.internal error
 bik:err.invalid content-length
 bik:err.invalid duid
 bik:err.invalid duid/ip or hostname too long
+bik:err.invalid hostname
 bik:err.invalid http version
 bik:err.invalid id
 bik:err.invalid kbps
 bik:err.invalid mac
 bik:err.invalid mac/ip or hostname too long
+bik:err.invalid proto
 bik:err.invalid replace_mac
 bik:err.mac and ip required
 bik:err.malformed header field
@@ -12770,11 +12862,13 @@ bjn:err.internal error
 bjn:err.invalid content-length
 bjn:err.invalid duid
 bjn:err.invalid duid/ip or hostname too long
+bjn:err.invalid hostname
 bjn:err.invalid http version
 bjn:err.invalid id
 bjn:err.invalid kbps
 bjn:err.invalid mac
 bjn:err.invalid mac/ip or hostname too long
+bjn:err.invalid proto
 bjn:err.invalid replace_mac
 bjn:err.lan_ip required
 bjn:err.mac and ip required
@@ -13046,11 +13140,13 @@ blt:err.internal error
 blt:err.invalid content-length
 blt:err.invalid duid
 blt:err.invalid duid/ip or hostname too long
+blt:err.invalid hostname
 blt:err.invalid http version
 blt:err.invalid id
 blt:err.invalid kbps
 blt:err.invalid mac
 blt:err.invalid mac/ip or hostname too long
+blt:err.invalid proto
 blt:err.invalid replace_mac
 blt:err.lan_ip required
 blt:err.mac and ip required
@@ -13321,11 +13417,13 @@ bm:err.internal error
 bm:err.invalid content-length
 bm:err.invalid duid
 bm:err.invalid duid/ip or hostname too long
+bm:err.invalid hostname
 bm:err.invalid http version
 bm:err.invalid id
 bm:err.invalid kbps
 bm:err.invalid mac
 bm:err.invalid mac/ip or hostname too long
+bm:err.invalid proto
 bm:err.invalid replace_mac
 bm:err.mac and ip required
 bm:err.malformed header field
@@ -13595,11 +13693,13 @@ bn:err.internal error
 bn:err.invalid content-length
 bn:err.invalid duid
 bn:err.invalid duid/ip or hostname too long
+bn:err.invalid hostname
 bn:err.invalid http version
 bn:err.invalid id
 bn:err.invalid kbps
 bn:err.invalid mac
 bn:err.invalid mac/ip or hostname too long
+bn:err.invalid proto
 bn:err.invalid replace_mac
 bn:err.mac and ip required
 bn:err.malformed header field
@@ -13869,11 +13969,13 @@ bo:err.internal error
 bo:err.invalid content-length
 bo:err.invalid duid
 bo:err.invalid duid/ip or hostname too long
+bo:err.invalid hostname
 bo:err.invalid http version
 bo:err.invalid id
 bo:err.invalid kbps
 bo:err.invalid mac
 bo:err.invalid mac/ip or hostname too long
+bo:err.invalid proto
 bo:err.invalid replace_mac
 bo:err.mac and ip required
 bo:err.malformed header field
@@ -14145,11 +14247,13 @@ bqi:err.internal error
 bqi:err.invalid content-length
 bqi:err.invalid duid
 bqi:err.invalid duid/ip or hostname too long
+bqi:err.invalid hostname
 bqi:err.invalid http version
 bqi:err.invalid id
 bqi:err.invalid kbps
 bqi:err.invalid mac
 bqi:err.invalid mac/ip or hostname too long
+bqi:err.invalid proto
 bqi:err.invalid replace_mac
 bqi:err.lan_ip required
 bqi:err.mac and ip required
@@ -14420,11 +14524,13 @@ br:err.internal error
 br:err.invalid content-length
 br:err.invalid duid
 br:err.invalid duid/ip or hostname too long
+br:err.invalid hostname
 br:err.invalid http version
 br:err.invalid id
 br:err.invalid kbps
 br:err.invalid mac
 br:err.invalid mac/ip or hostname too long
+br:err.invalid proto
 br:err.invalid replace_mac
 br:err.mac and ip required
 br:err.malformed header field
@@ -14694,11 +14800,13 @@ brx:err.internal error
 brx:err.invalid content-length
 brx:err.invalid duid
 brx:err.invalid duid/ip or hostname too long
+brx:err.invalid hostname
 brx:err.invalid http version
 brx:err.invalid id
 brx:err.invalid kbps
 brx:err.invalid mac
 brx:err.invalid mac/ip or hostname too long
+brx:err.invalid proto
 brx:err.invalid replace_mac
 brx:err.mac and ip required
 brx:err.malformed header field
@@ -14968,11 +15076,13 @@ bs:err.internal error
 bs:err.invalid content-length
 bs:err.invalid duid
 bs:err.invalid duid/ip or hostname too long
+bs:err.invalid hostname
 bs:err.invalid http version
 bs:err.invalid id
 bs:err.invalid kbps
 bs:err.invalid mac
 bs:err.invalid mac/ip or hostname too long
+bs:err.invalid proto
 bs:err.invalid replace_mac
 bs:err.mac and ip required
 bs:err.malformed header field
@@ -15243,11 +15353,13 @@ bua:err.internal error
 bua:err.invalid content-length
 bua:err.invalid duid
 bua:err.invalid duid/ip or hostname too long
+bua:err.invalid hostname
 bua:err.invalid http version
 bua:err.invalid id
 bua:err.invalid kbps
 bua:err.invalid mac
 bua:err.invalid mac/ip or hostname too long
+bua:err.invalid proto
 bua:err.invalid replace_mac
 bua:err.lan_ip required
 bua:err.mac and ip required
@@ -15518,11 +15630,13 @@ bug:err.internal error
 bug:err.invalid content-length
 bug:err.invalid duid
 bug:err.invalid duid/ip or hostname too long
+bug:err.invalid hostname
 bug:err.invalid http version
 bug:err.invalid id
 bug:err.invalid kbps
 bug:err.invalid mac
 bug:err.invalid mac/ip or hostname too long
+bug:err.invalid proto
 bug:err.invalid replace_mac
 bug:err.mac and ip required
 bug:err.malformed header field
@@ -15793,11 +15907,13 @@ byn:err.internal error
 byn:err.invalid content-length
 byn:err.invalid duid
 byn:err.invalid duid/ip or hostname too long
+byn:err.invalid hostname
 byn:err.invalid http version
 byn:err.invalid id
 byn:err.invalid kbps
 byn:err.invalid mac
 byn:err.invalid mac/ip or hostname too long
+byn:err.invalid proto
 byn:err.invalid replace_mac
 byn:err.lan_ip required
 byn:err.mac and ip required
@@ -16069,11 +16185,13 @@ bzj:err.internal error
 bzj:err.invalid content-length
 bzj:err.invalid duid
 bzj:err.invalid duid/ip or hostname too long
+bzj:err.invalid hostname
 bzj:err.invalid http version
 bzj:err.invalid id
 bzj:err.invalid kbps
 bzj:err.invalid mac
 bzj:err.invalid mac/ip or hostname too long
+bzj:err.invalid proto
 bzj:err.invalid replace_mac
 bzj:err.lan_ip required
 bzj:err.mac and ip required
@@ -16344,11 +16462,13 @@ ca:err.internal error
 ca:err.invalid content-length
 ca:err.invalid duid
 ca:err.invalid duid/ip or hostname too long
+ca:err.invalid hostname
 ca:err.invalid http version
 ca:err.invalid id
 ca:err.invalid kbps
 ca:err.invalid mac
 ca:err.invalid mac/ip or hostname too long
+ca:err.invalid proto
 ca:err.invalid replace_mac
 ca:err.mac and ip required
 ca:err.malformed header field
@@ -16618,11 +16738,13 @@ cak:err.internal error
 cak:err.invalid content-length
 cak:err.invalid duid
 cak:err.invalid duid/ip or hostname too long
+cak:err.invalid hostname
 cak:err.invalid http version
 cak:err.invalid id
 cak:err.invalid kbps
 cak:err.invalid mac
 cak:err.invalid mac/ip or hostname too long
+cak:err.invalid proto
 cak:err.invalid replace_mac
 cak:err.mac and ip required
 cak:err.malformed header field
@@ -16893,11 +17015,13 @@ cal:err.internal error
 cal:err.invalid content-length
 cal:err.invalid duid
 cal:err.invalid duid/ip or hostname too long
+cal:err.invalid hostname
 cal:err.invalid http version
 cal:err.invalid id
 cal:err.invalid kbps
 cal:err.invalid mac
 cal:err.invalid mac/ip or hostname too long
+cal:err.invalid proto
 cal:err.invalid replace_mac
 cal:err.lan_ip required
 cal:err.mac and ip required
@@ -17169,11 +17293,13 @@ cbk:err.internal error
 cbk:err.invalid content-length
 cbk:err.invalid duid
 cbk:err.invalid duid/ip or hostname too long
+cbk:err.invalid hostname
 cbk:err.invalid http version
 cbk:err.invalid id
 cbk:err.invalid kbps
 cbk:err.invalid mac
 cbk:err.invalid mac/ip or hostname too long
+cbk:err.invalid proto
 cbk:err.invalid replace_mac
 cbk:err.lan_ip required
 cbk:err.mac and ip required
@@ -17445,11 +17571,13 @@ ccp:err.internal error
 ccp:err.invalid content-length
 ccp:err.invalid duid
 ccp:err.invalid duid/ip or hostname too long
+ccp:err.invalid hostname
 ccp:err.invalid http version
 ccp:err.invalid id
 ccp:err.invalid kbps
 ccp:err.invalid mac
 ccp:err.invalid mac/ip or hostname too long
+ccp:err.invalid proto
 ccp:err.invalid replace_mac
 ccp:err.lan_ip required
 ccp:err.mac and ip required
@@ -17720,11 +17848,13 @@ cdo:err.internal error
 cdo:err.invalid content-length
 cdo:err.invalid duid
 cdo:err.invalid duid/ip or hostname too long
+cdo:err.invalid hostname
 cdo:err.invalid http version
 cdo:err.invalid id
 cdo:err.invalid kbps
 cdo:err.invalid mac
 cdo:err.invalid mac/ip or hostname too long
+cdo:err.invalid proto
 cdo:err.invalid replace_mac
 cdo:err.mac and ip required
 cdo:err.malformed header field
@@ -17994,11 +18124,13 @@ ce:err.internal error
 ce:err.invalid content-length
 ce:err.invalid duid
 ce:err.invalid duid/ip or hostname too long
+ce:err.invalid hostname
 ce:err.invalid http version
 ce:err.invalid id
 ce:err.invalid kbps
 ce:err.invalid mac
 ce:err.invalid mac/ip or hostname too long
+ce:err.invalid proto
 ce:err.invalid replace_mac
 ce:err.mac and ip required
 ce:err.malformed header field
@@ -18268,11 +18400,13 @@ ceb:err.internal error
 ceb:err.invalid content-length
 ceb:err.invalid duid
 ceb:err.invalid duid/ip or hostname too long
+ceb:err.invalid hostname
 ceb:err.invalid http version
 ceb:err.invalid id
 ceb:err.invalid kbps
 ceb:err.invalid mac
 ceb:err.invalid mac/ip or hostname too long
+ceb:err.invalid proto
 ceb:err.invalid replace_mac
 ceb:err.mac and ip required
 ceb:err.malformed header field
@@ -18543,11 +18677,13 @@ cgg:err.internal error
 cgg:err.invalid content-length
 cgg:err.invalid duid
 cgg:err.invalid duid/ip or hostname too long
+cgg:err.invalid hostname
 cgg:err.invalid http version
 cgg:err.invalid id
 cgg:err.invalid kbps
 cgg:err.invalid mac
 cgg:err.invalid mac/ip or hostname too long
+cgg:err.invalid proto
 cgg:err.invalid replace_mac
 cgg:err.lan_ip required
 cgg:err.mac and ip required
@@ -18819,11 +18955,13 @@ ch:err.internal error
 ch:err.invalid content-length
 ch:err.invalid duid
 ch:err.invalid duid/ip or hostname too long
+ch:err.invalid hostname
 ch:err.invalid http version
 ch:err.invalid id
 ch:err.invalid kbps
 ch:err.invalid mac
 ch:err.invalid mac/ip or hostname too long
+ch:err.invalid proto
 ch:err.invalid replace_mac
 ch:err.lan_ip required
 ch:err.mac and ip required
@@ -19095,11 +19233,13 @@ chb:err.internal error
 chb:err.invalid content-length
 chb:err.invalid duid
 chb:err.invalid duid/ip or hostname too long
+chb:err.invalid hostname
 chb:err.invalid http version
 chb:err.invalid id
 chb:err.invalid kbps
 chb:err.invalid mac
 chb:err.invalid mac/ip or hostname too long
+chb:err.invalid proto
 chb:err.invalid replace_mac
 chb:err.lan_ip required
 chb:err.mac and ip required
@@ -19370,11 +19510,13 @@ cho:err.internal error
 cho:err.invalid content-length
 cho:err.invalid duid
 cho:err.invalid duid/ip or hostname too long
+cho:err.invalid hostname
 cho:err.invalid http version
 cho:err.invalid id
 cho:err.invalid kbps
 cho:err.invalid mac
 cho:err.invalid mac/ip or hostname too long
+cho:err.invalid proto
 cho:err.invalid replace_mac
 cho:err.mac and ip required
 cho:err.malformed header field
@@ -19644,11 +19786,13 @@ chr:err.internal error
 chr:err.invalid content-length
 chr:err.invalid duid
 chr:err.invalid duid/ip or hostname too long
+chr:err.invalid hostname
 chr:err.invalid http version
 chr:err.invalid id
 chr:err.invalid kbps
 chr:err.invalid mac
 chr:err.invalid mac/ip or hostname too long
+chr:err.invalid proto
 chr:err.invalid replace_mac
 chr:err.mac and ip required
 chr:err.malformed header field
@@ -19919,11 +20063,13 @@ chu:err.internal error
 chu:err.invalid content-length
 chu:err.invalid duid
 chu:err.invalid duid/ip or hostname too long
+chu:err.invalid hostname
 chu:err.invalid http version
 chu:err.invalid id
 chu:err.invalid kbps
 chu:err.invalid mac
 chu:err.invalid mac/ip or hostname too long
+chu:err.invalid proto
 chu:err.invalid replace_mac
 chu:err.lan_ip required
 chu:err.mac and ip required
@@ -20194,11 +20340,13 @@ chy:err.internal error
 chy:err.invalid content-length
 chy:err.invalid duid
 chy:err.invalid duid/ip or hostname too long
+chy:err.invalid hostname
 chy:err.invalid http version
 chy:err.invalid id
 chy:err.invalid kbps
 chy:err.invalid mac
 chy:err.invalid mac/ip or hostname too long
+chy:err.invalid proto
 chy:err.invalid replace_mac
 chy:err.mac and ip required
 chy:err.malformed header field
@@ -20469,11 +20617,13 @@ cim:err.internal error
 cim:err.invalid content-length
 cim:err.invalid duid
 cim:err.invalid duid/ip or hostname too long
+cim:err.invalid hostname
 cim:err.invalid http version
 cim:err.invalid id
 cim:err.invalid kbps
 cim:err.invalid mac
 cim:err.invalid mac/ip or hostname too long
+cim:err.invalid proto
 cim:err.invalid replace_mac
 cim:err.lan_ip required
 cim:err.mac and ip required
@@ -20745,11 +20895,13 @@ cjm:err.internal error
 cjm:err.invalid content-length
 cjm:err.invalid duid
 cjm:err.invalid duid/ip or hostname too long
+cjm:err.invalid hostname
 cjm:err.invalid http version
 cjm:err.invalid id
 cjm:err.invalid kbps
 cjm:err.invalid mac
 cjm:err.invalid mac/ip or hostname too long
+cjm:err.invalid proto
 cjm:err.invalid replace_mac
 cjm:err.lan_ip required
 cjm:err.mac and ip required
@@ -21022,11 +21174,13 @@ ckb:err.internal error
 ckb:err.invalid content-length
 ckb:err.invalid duid
 ckb:err.invalid duid/ip or hostname too long
+ckb:err.invalid hostname
 ckb:err.invalid http version
 ckb:err.invalid id
 ckb:err.invalid kbps
 ckb:err.invalid mac
 ckb:err.invalid mac/ip or hostname too long
+ckb:err.invalid proto
 ckb:err.invalid replace_mac
 ckb:err.lan_ip required
 ckb:err.mac and ip required
@@ -21297,11 +21451,13 @@ co:err.internal error
 co:err.invalid content-length
 co:err.invalid duid
 co:err.invalid duid/ip or hostname too long
+co:err.invalid hostname
 co:err.invalid http version
 co:err.invalid id
 co:err.invalid kbps
 co:err.invalid mac
 co:err.invalid mac/ip or hostname too long
+co:err.invalid proto
 co:err.invalid replace_mac
 co:err.mac and ip required
 co:err.malformed header field
@@ -21571,11 +21727,13 @@ cr:err.internal error
 cr:err.invalid content-length
 cr:err.invalid duid
 cr:err.invalid duid/ip or hostname too long
+cr:err.invalid hostname
 cr:err.invalid http version
 cr:err.invalid id
 cr:err.invalid kbps
 cr:err.invalid mac
 cr:err.invalid mac/ip or hostname too long
+cr:err.invalid proto
 cr:err.invalid replace_mac
 cr:err.mac and ip required
 cr:err.malformed header field
@@ -21846,11 +22004,13 @@ crh:err.internal error
 crh:err.invalid content-length
 crh:err.invalid duid
 crh:err.invalid duid/ip or hostname too long
+crh:err.invalid hostname
 crh:err.invalid http version
 crh:err.invalid id
 crh:err.invalid kbps
 crh:err.invalid mac
 crh:err.invalid mac/ip or hostname too long
+crh:err.invalid proto
 crh:err.invalid replace_mac
 crh:err.lan_ip required
 crh:err.mac and ip required
@@ -22121,11 +22281,13 @@ crs:err.internal error
 crs:err.invalid content-length
 crs:err.invalid duid
 crs:err.invalid duid/ip or hostname too long
+crs:err.invalid hostname
 crs:err.invalid http version
 crs:err.invalid id
 crs:err.invalid kbps
 crs:err.invalid mac
 crs:err.invalid mac/ip or hostname too long
+crs:err.invalid proto
 crs:err.invalid replace_mac
 crs:err.mac and ip required
 crs:err.malformed header field
@@ -22395,11 +22557,13 @@ cs:err.internal error
 cs:err.invalid content-length
 cs:err.invalid duid
 cs:err.invalid duid/ip or hostname too long
+cs:err.invalid hostname
 cs:err.invalid http version
 cs:err.invalid id
 cs:err.invalid kbps
 cs:err.invalid mac
 cs:err.invalid mac/ip or hostname too long
+cs:err.invalid proto
 cs:err.invalid replace_mac
 cs:err.mac and ip required
 cs:err.malformed header field
@@ -22669,11 +22833,13 @@ csb:err.internal error
 csb:err.invalid content-length
 csb:err.invalid duid
 csb:err.invalid duid/ip or hostname too long
+csb:err.invalid hostname
 csb:err.invalid http version
 csb:err.invalid id
 csb:err.invalid kbps
 csb:err.invalid mac
 csb:err.invalid mac/ip or hostname too long
+csb:err.invalid proto
 csb:err.invalid replace_mac
 csb:err.mac and ip required
 csb:err.malformed header field
@@ -22943,11 +23109,13 @@ cu:err.internal error
 cu:err.invalid content-length
 cu:err.invalid duid
 cu:err.invalid duid/ip or hostname too long
+cu:err.invalid hostname
 cu:err.invalid http version
 cu:err.invalid id
 cu:err.invalid kbps
 cu:err.invalid mac
 cu:err.invalid mac/ip or hostname too long
+cu:err.invalid proto
 cu:err.invalid replace_mac
 cu:err.mac and ip required
 cu:err.malformed header field
@@ -23217,11 +23385,13 @@ cv:err.internal error
 cv:err.invalid content-length
 cv:err.invalid duid
 cv:err.invalid duid/ip or hostname too long
+cv:err.invalid hostname
 cv:err.invalid http version
 cv:err.invalid id
 cv:err.invalid kbps
 cv:err.invalid mac
 cv:err.invalid mac/ip or hostname too long
+cv:err.invalid proto
 cv:err.invalid replace_mac
 cv:err.mac and ip required
 cv:err.malformed header field
@@ -23491,11 +23661,13 @@ cy:err.internal error
 cy:err.invalid content-length
 cy:err.invalid duid
 cy:err.invalid duid/ip or hostname too long
+cy:err.invalid hostname
 cy:err.invalid http version
 cy:err.invalid id
 cy:err.invalid kbps
 cy:err.invalid mac
 cy:err.invalid mac/ip or hostname too long
+cy:err.invalid proto
 cy:err.invalid replace_mac
 cy:err.mac and ip required
 cy:err.malformed header field
@@ -23766,11 +23938,13 @@ cyo:err.internal error
 cyo:err.invalid content-length
 cyo:err.invalid duid
 cyo:err.invalid duid/ip or hostname too long
+cyo:err.invalid hostname
 cyo:err.invalid http version
 cyo:err.invalid id
 cyo:err.invalid kbps
 cyo:err.invalid mac
 cyo:err.invalid mac/ip or hostname too long
+cyo:err.invalid proto
 cyo:err.invalid replace_mac
 cyo:err.lan_ip required
 cyo:err.mac and ip required
@@ -24041,11 +24215,13 @@ da:err.internal error
 da:err.invalid content-length
 da:err.invalid duid
 da:err.invalid duid/ip or hostname too long
+da:err.invalid hostname
 da:err.invalid http version
 da:err.invalid id
 da:err.invalid kbps
 da:err.invalid mac
 da:err.invalid mac/ip or hostname too long
+da:err.invalid proto
 da:err.invalid replace_mac
 da:err.mac and ip required
 da:err.malformed header field
@@ -24315,11 +24491,13 @@ dag:err.internal error
 dag:err.invalid content-length
 dag:err.invalid duid
 dag:err.invalid duid/ip or hostname too long
+dag:err.invalid hostname
 dag:err.invalid http version
 dag:err.invalid id
 dag:err.invalid kbps
 dag:err.invalid mac
 dag:err.invalid mac/ip or hostname too long
+dag:err.invalid proto
 dag:err.invalid replace_mac
 dag:err.mac and ip required
 dag:err.malformed header field
@@ -24590,11 +24768,13 @@ dar:err.internal error
 dar:err.invalid content-length
 dar:err.invalid duid
 dar:err.invalid duid/ip or hostname too long
+dar:err.invalid hostname
 dar:err.invalid http version
 dar:err.invalid id
 dar:err.invalid kbps
 dar:err.invalid mac
 dar:err.invalid mac/ip or hostname too long
+dar:err.invalid proto
 dar:err.invalid replace_mac
 dar:err.lan_ip required
 dar:err.mac and ip required
@@ -24866,11 +25046,13 @@ dav:err.internal error
 dav:err.invalid content-length
 dav:err.invalid duid
 dav:err.invalid duid/ip or hostname too long
+dav:err.invalid hostname
 dav:err.invalid http version
 dav:err.invalid id
 dav:err.invalid kbps
 dav:err.invalid mac
 dav:err.invalid mac/ip or hostname too long
+dav:err.invalid proto
 dav:err.invalid replace_mac
 dav:err.lan_ip required
 dav:err.mac and ip required
@@ -25141,11 +25323,13 @@ de:err.internal error
 de:err.invalid content-length
 de:err.invalid duid
 de:err.invalid duid/ip or hostname too long
+de:err.invalid hostname
 de:err.invalid http version
 de:err.invalid id
 de:err.invalid kbps
 de:err.invalid mac
 de:err.invalid mac/ip or hostname too long
+de:err.invalid proto
 de:err.invalid replace_mac
 de:err.mac and ip required
 de:err.malformed header field
@@ -25415,11 +25599,13 @@ din:err.internal error
 din:err.invalid content-length
 din:err.invalid duid
 din:err.invalid duid/ip or hostname too long
+din:err.invalid hostname
 din:err.invalid http version
 din:err.invalid id
 din:err.invalid kbps
 din:err.invalid mac
 din:err.invalid mac/ip or hostname too long
+din:err.invalid proto
 din:err.invalid replace_mac
 din:err.mac and ip required
 din:err.malformed header field
@@ -25690,11 +25876,13 @@ doi:err.internal error
 doi:err.invalid content-length
 doi:err.invalid duid
 doi:err.invalid duid/ip or hostname too long
+doi:err.invalid hostname
 doi:err.invalid http version
 doi:err.invalid id
 doi:err.invalid kbps
 doi:err.invalid mac
 doi:err.invalid mac/ip or hostname too long
+doi:err.invalid proto
 doi:err.invalid replace_mac
 doi:err.lan_ip required
 doi:err.mac and ip required
@@ -25965,11 +26153,13 @@ dsb:err.internal error
 dsb:err.invalid content-length
 dsb:err.invalid duid
 dsb:err.invalid duid/ip or hostname too long
+dsb:err.invalid hostname
 dsb:err.invalid http version
 dsb:err.invalid id
 dsb:err.invalid kbps
 dsb:err.invalid mac
 dsb:err.invalid mac/ip or hostname too long
+dsb:err.invalid proto
 dsb:err.invalid replace_mac
 dsb:err.mac and ip required
 dsb:err.malformed header field
@@ -26240,11 +26430,13 @@ dty:err.internal error
 dty:err.invalid content-length
 dty:err.invalid duid
 dty:err.invalid duid/ip or hostname too long
+dty:err.invalid hostname
 dty:err.invalid http version
 dty:err.invalid id
 dty:err.invalid kbps
 dty:err.invalid mac
 dty:err.invalid mac/ip or hostname too long
+dty:err.invalid proto
 dty:err.invalid replace_mac
 dty:err.lan_ip required
 dty:err.mac and ip required
@@ -26516,11 +26708,13 @@ dv:err.internal error
 dv:err.invalid content-length
 dv:err.invalid duid
 dv:err.invalid duid/ip or hostname too long
+dv:err.invalid hostname
 dv:err.invalid http version
 dv:err.invalid id
 dv:err.invalid kbps
 dv:err.invalid mac
 dv:err.invalid mac/ip or hostname too long
+dv:err.invalid proto
 dv:err.invalid replace_mac
 dv:err.mac and ip required
 dv:err.malformed header field
@@ -26790,11 +26984,13 @@ dyu:err.internal error
 dyu:err.invalid content-length
 dyu:err.invalid duid
 dyu:err.invalid duid/ip or hostname too long
+dyu:err.invalid hostname
 dyu:err.invalid http version
 dyu:err.invalid id
 dyu:err.invalid kbps
 dyu:err.invalid mac
 dyu:err.invalid mac/ip or hostname too long
+dyu:err.invalid proto
 dyu:err.invalid replace_mac
 dyu:err.mac and ip required
 dyu:err.malformed header field
@@ -27064,11 +27260,13 @@ dz:err.internal error
 dz:err.invalid content-length
 dz:err.invalid duid
 dz:err.invalid duid/ip or hostname too long
+dz:err.invalid hostname
 dz:err.invalid http version
 dz:err.invalid id
 dz:err.invalid kbps
 dz:err.invalid mac
 dz:err.invalid mac/ip or hostname too long
+dz:err.invalid proto
 dz:err.invalid replace_mac
 dz:err.mac and ip required
 dz:err.malformed header field
@@ -27338,11 +27536,13 @@ ee:err.internal error
 ee:err.invalid content-length
 ee:err.invalid duid
 ee:err.invalid duid/ip or hostname too long
+ee:err.invalid hostname
 ee:err.invalid http version
 ee:err.invalid id
 ee:err.invalid kbps
 ee:err.invalid mac
 ee:err.invalid mac/ip or hostname too long
+ee:err.invalid proto
 ee:err.invalid replace_mac
 ee:err.mac and ip required
 ee:err.malformed header field
@@ -27612,11 +27812,13 @@ el:err.internal error
 el:err.invalid content-length
 el:err.invalid duid
 el:err.invalid duid/ip or hostname too long
+el:err.invalid hostname
 el:err.invalid http version
 el:err.invalid id
 el:err.invalid kbps
 el:err.invalid mac
 el:err.invalid mac/ip or hostname too long
+el:err.invalid proto
 el:err.invalid replace_mac
 el:err.mac and ip required
 el:err.malformed header field
@@ -27886,11 +28088,13 @@ eo:err.internal error
 eo:err.invalid content-length
 eo:err.invalid duid
 eo:err.invalid duid/ip or hostname too long
+eo:err.invalid hostname
 eo:err.invalid http version
 eo:err.invalid id
 eo:err.invalid kbps
 eo:err.invalid mac
 eo:err.invalid mac/ip or hostname too long
+eo:err.invalid proto
 eo:err.invalid replace_mac
 eo:err.mac and ip required
 eo:err.malformed header field
@@ -28160,11 +28364,13 @@ es:err.internal error
 es:err.invalid content-length
 es:err.invalid duid
 es:err.invalid duid/ip or hostname too long
+es:err.invalid hostname
 es:err.invalid http version
 es:err.invalid id
 es:err.invalid kbps
 es:err.invalid mac
 es:err.invalid mac/ip or hostname too long
+es:err.invalid proto
 es:err.invalid replace_mac
 es:err.mac and ip required
 es:err.malformed header field
@@ -28434,11 +28640,13 @@ et:err.internal error
 et:err.invalid content-length
 et:err.invalid duid
 et:err.invalid duid/ip or hostname too long
+et:err.invalid hostname
 et:err.invalid http version
 et:err.invalid id
 et:err.invalid kbps
 et:err.invalid mac
 et:err.invalid mac/ip or hostname too long
+et:err.invalid proto
 et:err.invalid replace_mac
 et:err.mac and ip required
 et:err.malformed header field
@@ -28708,11 +28916,13 @@ eu:err.internal error
 eu:err.invalid content-length
 eu:err.invalid duid
 eu:err.invalid duid/ip or hostname too long
+eu:err.invalid hostname
 eu:err.invalid http version
 eu:err.invalid id
 eu:err.invalid kbps
 eu:err.invalid mac
 eu:err.invalid mac/ip or hostname too long
+eu:err.invalid proto
 eu:err.invalid replace_mac
 eu:err.mac and ip required
 eu:err.malformed header field
@@ -28983,11 +29193,13 @@ ewo:err.internal error
 ewo:err.invalid content-length
 ewo:err.invalid duid
 ewo:err.invalid duid/ip or hostname too long
+ewo:err.invalid hostname
 ewo:err.invalid http version
 ewo:err.invalid id
 ewo:err.invalid kbps
 ewo:err.invalid mac
 ewo:err.invalid mac/ip or hostname too long
+ewo:err.invalid proto
 ewo:err.invalid replace_mac
 ewo:err.lan_ip required
 ewo:err.mac and ip required
@@ -29258,11 +29470,13 @@ ext:err.internal error
 ext:err.invalid content-length
 ext:err.invalid duid
 ext:err.invalid duid/ip or hostname too long
+ext:err.invalid hostname
 ext:err.invalid http version
 ext:err.invalid id
 ext:err.invalid kbps
 ext:err.invalid mac
 ext:err.invalid mac/ip or hostname too long
+ext:err.invalid proto
 ext:err.invalid replace_mac
 ext:err.mac and ip required
 ext:err.malformed header field
@@ -29533,11 +29747,13 @@ fa:err.internal error
 fa:err.invalid content-length
 fa:err.invalid duid
 fa:err.invalid duid/ip or hostname too long
+fa:err.invalid hostname
 fa:err.invalid http version
 fa:err.invalid id
 fa:err.invalid kbps
 fa:err.invalid mac
 fa:err.invalid mac/ip or hostname too long
+fa:err.invalid proto
 fa:err.invalid replace_mac
 fa:err.mac and ip required
 fa:err.malformed header field
@@ -29807,11 +30023,13 @@ ff:err.internal error
 ff:err.invalid content-length
 ff:err.invalid duid
 ff:err.invalid duid/ip or hostname too long
+ff:err.invalid hostname
 ff:err.invalid http version
 ff:err.invalid id
 ff:err.invalid kbps
 ff:err.invalid mac
 ff:err.invalid mac/ip or hostname too long
+ff:err.invalid proto
 ff:err.invalid replace_mac
 ff:err.mac and ip required
 ff:err.malformed header field
@@ -30081,11 +30299,13 @@ fi:err.internal error
 fi:err.invalid content-length
 fi:err.invalid duid
 fi:err.invalid duid/ip or hostname too long
+fi:err.invalid hostname
 fi:err.invalid http version
 fi:err.invalid id
 fi:err.invalid kbps
 fi:err.invalid mac
 fi:err.invalid mac/ip or hostname too long
+fi:err.invalid proto
 fi:err.invalid replace_mac
 fi:err.mac and ip required
 fi:err.malformed header field
@@ -30355,11 +30575,13 @@ fj:err.internal error
 fj:err.invalid content-length
 fj:err.invalid duid
 fj:err.invalid duid/ip or hostname too long
+fj:err.invalid hostname
 fj:err.invalid http version
 fj:err.invalid id
 fj:err.invalid kbps
 fj:err.invalid mac
 fj:err.invalid mac/ip or hostname too long
+fj:err.invalid proto
 fj:err.invalid replace_mac
 fj:err.mac and ip required
 fj:err.malformed header field
@@ -30630,11 +30852,13 @@ fkv:err.internal error
 fkv:err.invalid content-length
 fkv:err.invalid duid
 fkv:err.invalid duid/ip or hostname too long
+fkv:err.invalid hostname
 fkv:err.invalid http version
 fkv:err.invalid id
 fkv:err.invalid kbps
 fkv:err.invalid mac
 fkv:err.invalid mac/ip or hostname too long
+fkv:err.invalid proto
 fkv:err.invalid replace_mac
 fkv:err.lan_ip required
 fkv:err.mac and ip required
@@ -30905,11 +31129,13 @@ fo:err.internal error
 fo:err.invalid content-length
 fo:err.invalid duid
 fo:err.invalid duid/ip or hostname too long
+fo:err.invalid hostname
 fo:err.invalid http version
 fo:err.invalid id
 fo:err.invalid kbps
 fo:err.invalid mac
 fo:err.invalid mac/ip or hostname too long
+fo:err.invalid proto
 fo:err.invalid replace_mac
 fo:err.mac and ip required
 fo:err.malformed header field
@@ -31180,11 +31406,13 @@ fon:err.internal error
 fon:err.invalid content-length
 fon:err.invalid duid
 fon:err.invalid duid/ip or hostname too long
+fon:err.invalid hostname
 fon:err.invalid http version
 fon:err.invalid id
 fon:err.invalid kbps
 fon:err.invalid mac
 fon:err.invalid mac/ip or hostname too long
+fon:err.invalid proto
 fon:err.invalid replace_mac
 fon:err.lan_ip required
 fon:err.mac and ip required
@@ -31455,11 +31683,13 @@ fr:err.internal error
 fr:err.invalid content-length
 fr:err.invalid duid
 fr:err.invalid duid/ip or hostname too long
+fr:err.invalid hostname
 fr:err.invalid http version
 fr:err.invalid id
 fr:err.invalid kbps
 fr:err.invalid mac
 fr:err.invalid mac/ip or hostname too long
+fr:err.invalid proto
 fr:err.invalid replace_mac
 fr:err.mac and ip required
 fr:err.malformed header field
@@ -31730,11 +31960,13 @@ frr:err.internal error
 frr:err.invalid content-length
 frr:err.invalid duid
 frr:err.invalid duid/ip or hostname too long
+frr:err.invalid hostname
 frr:err.invalid http version
 frr:err.invalid id
 frr:err.invalid kbps
 frr:err.invalid mac
 frr:err.invalid mac/ip or hostname too long
+frr:err.invalid proto
 frr:err.invalid replace_mac
 frr:err.lan_ip required
 frr:err.mac and ip required
@@ -32005,11 +32237,13 @@ fur:err.internal error
 fur:err.invalid content-length
 fur:err.invalid duid
 fur:err.invalid duid/ip or hostname too long
+fur:err.invalid hostname
 fur:err.invalid http version
 fur:err.invalid id
 fur:err.invalid kbps
 fur:err.invalid mac
 fur:err.invalid mac/ip or hostname too long
+fur:err.invalid proto
 fur:err.invalid replace_mac
 fur:err.mac and ip required
 fur:err.malformed header field
@@ -32280,11 +32514,13 @@ fvr:err.internal error
 fvr:err.invalid content-length
 fvr:err.invalid duid
 fvr:err.invalid duid/ip or hostname too long
+fvr:err.invalid hostname
 fvr:err.invalid http version
 fvr:err.invalid id
 fvr:err.invalid kbps
 fvr:err.invalid mac
 fvr:err.invalid mac/ip or hostname too long
+fvr:err.invalid proto
 fvr:err.invalid replace_mac
 fvr:err.lan_ip required
 fvr:err.mac and ip required
@@ -32555,11 +32791,13 @@ fy:err.internal error
 fy:err.invalid content-length
 fy:err.invalid duid
 fy:err.invalid duid/ip or hostname too long
+fy:err.invalid hostname
 fy:err.invalid http version
 fy:err.invalid id
 fy:err.invalid kbps
 fy:err.invalid mac
 fy:err.invalid mac/ip or hostname too long
+fy:err.invalid proto
 fy:err.invalid replace_mac
 fy:err.mac and ip required
 fy:err.malformed header field
@@ -32829,11 +33067,13 @@ ga:err.internal error
 ga:err.invalid content-length
 ga:err.invalid duid
 ga:err.invalid duid/ip or hostname too long
+ga:err.invalid hostname
 ga:err.invalid http version
 ga:err.invalid id
 ga:err.invalid kbps
 ga:err.invalid mac
 ga:err.invalid mac/ip or hostname too long
+ga:err.invalid proto
 ga:err.invalid replace_mac
 ga:err.mac and ip required
 ga:err.malformed header field
@@ -33104,11 +33344,13 @@ gaa:err.internal error
 gaa:err.invalid content-length
 gaa:err.invalid duid
 gaa:err.invalid duid/ip or hostname too long
+gaa:err.invalid hostname
 gaa:err.invalid http version
 gaa:err.invalid id
 gaa:err.invalid kbps
 gaa:err.invalid mac
 gaa:err.invalid mac/ip or hostname too long
+gaa:err.invalid proto
 gaa:err.invalid replace_mac
 gaa:err.lan_ip required
 gaa:err.mac and ip required
@@ -33380,11 +33622,13 @@ gag:err.internal error
 gag:err.invalid content-length
 gag:err.invalid duid
 gag:err.invalid duid/ip or hostname too long
+gag:err.invalid hostname
 gag:err.invalid http version
 gag:err.invalid id
 gag:err.invalid kbps
 gag:err.invalid mac
 gag:err.invalid mac/ip or hostname too long
+gag:err.invalid proto
 gag:err.invalid replace_mac
 gag:err.lan_ip required
 gag:err.mac and ip required
@@ -33655,11 +33899,13 @@ gan:err.internal error
 gan:err.invalid content-length
 gan:err.invalid duid
 gan:err.invalid duid/ip or hostname too long
+gan:err.invalid hostname
 gan:err.invalid http version
 gan:err.invalid id
 gan:err.invalid kbps
 gan:err.invalid mac
 gan:err.invalid mac/ip or hostname too long
+gan:err.invalid proto
 gan:err.invalid replace_mac
 gan:err.mac and ip required
 gan:err.malformed header field
@@ -33930,11 +34176,13 @@ gbm:err.internal error
 gbm:err.invalid content-length
 gbm:err.invalid duid
 gbm:err.invalid duid/ip or hostname too long
+gbm:err.invalid hostname
 gbm:err.invalid http version
 gbm:err.invalid id
 gbm:err.invalid kbps
 gbm:err.invalid mac
 gbm:err.invalid mac/ip or hostname too long
+gbm:err.invalid proto
 gbm:err.invalid replace_mac
 gbm:err.lan_ip required
 gbm:err.mac and ip required
@@ -34206,11 +34454,13 @@ gcf:err.internal error
 gcf:err.invalid content-length
 gcf:err.invalid duid
 gcf:err.invalid duid/ip or hostname too long
+gcf:err.invalid hostname
 gcf:err.invalid http version
 gcf:err.invalid id
 gcf:err.invalid kbps
 gcf:err.invalid mac
 gcf:err.invalid mac/ip or hostname too long
+gcf:err.invalid proto
 gcf:err.invalid replace_mac
 gcf:err.lan_ip required
 gcf:err.mac and ip required
@@ -34481,11 +34731,13 @@ gd:err.internal error
 gd:err.invalid content-length
 gd:err.invalid duid
 gd:err.invalid duid/ip or hostname too long
+gd:err.invalid hostname
 gd:err.invalid http version
 gd:err.invalid id
 gd:err.invalid kbps
 gd:err.invalid mac
 gd:err.invalid mac/ip or hostname too long
+gd:err.invalid proto
 gd:err.invalid replace_mac
 gd:err.mac and ip required
 gd:err.malformed header field
@@ -34756,11 +35008,13 @@ gez:err.internal error
 gez:err.invalid content-length
 gez:err.invalid duid
 gez:err.invalid duid/ip or hostname too long
+gez:err.invalid hostname
 gez:err.invalid http version
 gez:err.invalid id
 gez:err.invalid kbps
 gez:err.invalid mac
 gez:err.invalid mac/ip or hostname too long
+gez:err.invalid proto
 gez:err.invalid replace_mac
 gez:err.lan_ip required
 gez:err.mac and ip required
@@ -35031,11 +35285,13 @@ gil:err.internal error
 gil:err.invalid content-length
 gil:err.invalid duid
 gil:err.invalid duid/ip or hostname too long
+gil:err.invalid hostname
 gil:err.invalid http version
 gil:err.invalid id
 gil:err.invalid kbps
 gil:err.invalid mac
 gil:err.invalid mac/ip or hostname too long
+gil:err.invalid proto
 gil:err.invalid replace_mac
 gil:err.mac and ip required
 gil:err.malformed header field
@@ -35305,11 +35561,13 @@ gl:err.internal error
 gl:err.invalid content-length
 gl:err.invalid duid
 gl:err.invalid duid/ip or hostname too long
+gl:err.invalid hostname
 gl:err.invalid http version
 gl:err.invalid id
 gl:err.invalid kbps
 gl:err.invalid mac
 gl:err.invalid mac/ip or hostname too long
+gl:err.invalid proto
 gl:err.invalid replace_mac
 gl:err.mac and ip required
 gl:err.malformed header field
@@ -35581,11 +35839,13 @@ glk:err.internal error
 glk:err.invalid content-length
 glk:err.invalid duid
 glk:err.invalid duid/ip or hostname too long
+glk:err.invalid hostname
 glk:err.invalid http version
 glk:err.invalid id
 glk:err.invalid kbps
 glk:err.invalid mac
 glk:err.invalid mac/ip or hostname too long
+glk:err.invalid proto
 glk:err.invalid replace_mac
 glk:err.lan_ip required
 glk:err.mac and ip required
@@ -35856,11 +36116,13 @@ gn:err.internal error
 gn:err.invalid content-length
 gn:err.invalid duid
 gn:err.invalid duid/ip or hostname too long
+gn:err.invalid hostname
 gn:err.invalid http version
 gn:err.invalid id
 gn:err.invalid kbps
 gn:err.invalid mac
 gn:err.invalid mac/ip or hostname too long
+gn:err.invalid proto
 gn:err.invalid replace_mac
 gn:err.mac and ip required
 gn:err.malformed header field
@@ -36131,11 +36393,13 @@ gon:err.internal error
 gon:err.invalid content-length
 gon:err.invalid duid
 gon:err.invalid duid/ip or hostname too long
+gon:err.invalid hostname
 gon:err.invalid http version
 gon:err.invalid id
 gon:err.invalid kbps
 gon:err.invalid mac
 gon:err.invalid mac/ip or hostname too long
+gon:err.invalid proto
 gon:err.invalid replace_mac
 gon:err.lan_ip required
 gon:err.mac and ip required
@@ -36406,11 +36670,13 @@ gor:err.internal error
 gor:err.invalid content-length
 gor:err.invalid duid
 gor:err.invalid duid/ip or hostname too long
+gor:err.invalid hostname
 gor:err.invalid http version
 gor:err.invalid id
 gor:err.invalid kbps
 gor:err.invalid mac
 gor:err.invalid mac/ip or hostname too long
+gor:err.invalid proto
 gor:err.invalid replace_mac
 gor:err.mac and ip required
 gor:err.malformed header field
@@ -36680,11 +36946,13 @@ grc:err.internal error
 grc:err.invalid content-length
 grc:err.invalid duid
 grc:err.invalid duid/ip or hostname too long
+grc:err.invalid hostname
 grc:err.invalid http version
 grc:err.invalid id
 grc:err.invalid kbps
 grc:err.invalid mac
 grc:err.invalid mac/ip or hostname too long
+grc:err.invalid proto
 grc:err.invalid replace_mac
 grc:err.mac and ip required
 grc:err.malformed header field
@@ -36955,11 +37223,13 @@ grt:err.internal error
 grt:err.invalid content-length
 grt:err.invalid duid
 grt:err.invalid duid/ip or hostname too long
+grt:err.invalid hostname
 grt:err.invalid http version
 grt:err.invalid id
 grt:err.invalid kbps
 grt:err.invalid mac
 grt:err.invalid mac/ip or hostname too long
+grt:err.invalid proto
 grt:err.invalid replace_mac
 grt:err.lan_ip required
 grt:err.mac and ip required
@@ -37231,11 +37501,13 @@ gsw:err.internal error
 gsw:err.invalid content-length
 gsw:err.invalid duid
 gsw:err.invalid duid/ip or hostname too long
+gsw:err.invalid hostname
 gsw:err.invalid http version
 gsw:err.invalid id
 gsw:err.invalid kbps
 gsw:err.invalid mac
 gsw:err.invalid mac/ip or hostname too long
+gsw:err.invalid proto
 gsw:err.invalid replace_mac
 gsw:err.lan_ip required
 gsw:err.mac and ip required
@@ -37506,11 +37778,13 @@ gu:err.internal error
 gu:err.invalid content-length
 gu:err.invalid duid
 gu:err.invalid duid/ip or hostname too long
+gu:err.invalid hostname
 gu:err.invalid http version
 gu:err.invalid id
 gu:err.invalid kbps
 gu:err.invalid mac
 gu:err.invalid mac/ip or hostname too long
+gu:err.invalid proto
 gu:err.invalid replace_mac
 gu:err.mac and ip required
 gu:err.malformed header field
@@ -37781,11 +38055,13 @@ guc:err.internal error
 guc:err.invalid content-length
 guc:err.invalid duid
 guc:err.invalid duid/ip or hostname too long
+guc:err.invalid hostname
 guc:err.invalid http version
 guc:err.invalid id
 guc:err.invalid kbps
 guc:err.invalid mac
 guc:err.invalid mac/ip or hostname too long
+guc:err.invalid proto
 guc:err.invalid replace_mac
 guc:err.lan_ip required
 guc:err.mac and ip required
@@ -38057,11 +38333,13 @@ guq:err.internal error
 guq:err.invalid content-length
 guq:err.invalid duid
 guq:err.invalid duid/ip or hostname too long
+guq:err.invalid hostname
 guq:err.invalid http version
 guq:err.invalid id
 guq:err.invalid kbps
 guq:err.invalid mac
 guq:err.invalid mac/ip or hostname too long
+guq:err.invalid proto
 guq:err.invalid replace_mac
 guq:err.lan_ip required
 guq:err.mac and ip required
@@ -38332,11 +38610,13 @@ gur:err.internal error
 gur:err.invalid content-length
 gur:err.invalid duid
 gur:err.invalid duid/ip or hostname too long
+gur:err.invalid hostname
 gur:err.invalid http version
 gur:err.invalid id
 gur:err.invalid kbps
 gur:err.invalid mac
 gur:err.invalid mac/ip or hostname too long
+gur:err.invalid proto
 gur:err.invalid replace_mac
 gur:err.mac and ip required
 gur:err.malformed header field
@@ -38607,11 +38887,13 @@ guw:err.internal error
 guw:err.invalid content-length
 guw:err.invalid duid
 guw:err.invalid duid/ip or hostname too long
+guw:err.invalid hostname
 guw:err.invalid http version
 guw:err.invalid id
 guw:err.invalid kbps
 guw:err.invalid mac
 guw:err.invalid mac/ip or hostname too long
+guw:err.invalid proto
 guw:err.invalid replace_mac
 guw:err.lan_ip required
 guw:err.mac and ip required
@@ -38882,11 +39164,13 @@ gv:err.internal error
 gv:err.invalid content-length
 gv:err.invalid duid
 gv:err.invalid duid/ip or hostname too long
+gv:err.invalid hostname
 gv:err.invalid http version
 gv:err.invalid id
 gv:err.invalid kbps
 gv:err.invalid mac
 gv:err.invalid mac/ip or hostname too long
+gv:err.invalid proto
 gv:err.invalid replace_mac
 gv:err.mac and ip required
 gv:err.malformed header field
@@ -39156,11 +39440,13 @@ ha:err.internal error
 ha:err.invalid content-length
 ha:err.invalid duid
 ha:err.invalid duid/ip or hostname too long
+ha:err.invalid hostname
 ha:err.invalid http version
 ha:err.invalid id
 ha:err.invalid kbps
 ha:err.invalid mac
 ha:err.invalid mac/ip or hostname too long
+ha:err.invalid proto
 ha:err.invalid replace_mac
 ha:err.mac and ip required
 ha:err.malformed header field
@@ -39430,11 +39716,13 @@ hak:err.internal error
 hak:err.invalid content-length
 hak:err.invalid duid
 hak:err.invalid duid/ip or hostname too long
+hak:err.invalid hostname
 hak:err.invalid http version
 hak:err.invalid id
 hak:err.invalid kbps
 hak:err.invalid mac
 hak:err.invalid mac/ip or hostname too long
+hak:err.invalid proto
 hak:err.invalid replace_mac
 hak:err.mac and ip required
 hak:err.malformed header field
@@ -39704,11 +39992,13 @@ haw:err.internal error
 haw:err.invalid content-length
 haw:err.invalid duid
 haw:err.invalid duid/ip or hostname too long
+haw:err.invalid hostname
 haw:err.invalid http version
 haw:err.invalid id
 haw:err.invalid kbps
 haw:err.invalid mac
 haw:err.invalid mac/ip or hostname too long
+haw:err.invalid proto
 haw:err.invalid replace_mac
 haw:err.mac and ip required
 haw:err.malformed header field
@@ -39979,11 +40269,13 @@ he:err.internal error
 he:err.invalid content-length
 he:err.invalid duid
 he:err.invalid duid/ip or hostname too long
+he:err.invalid hostname
 he:err.invalid http version
 he:err.invalid id
 he:err.invalid kbps
 he:err.invalid mac
 he:err.invalid mac/ip or hostname too long
+he:err.invalid proto
 he:err.invalid replace_mac
 he:err.mac and ip required
 he:err.malformed header field
@@ -40253,11 +40545,13 @@ hi:err.internal error
 hi:err.invalid content-length
 hi:err.invalid duid
 hi:err.invalid duid/ip or hostname too long
+hi:err.invalid hostname
 hi:err.invalid http version
 hi:err.invalid id
 hi:err.invalid kbps
 hi:err.invalid mac
 hi:err.invalid mac/ip or hostname too long
+hi:err.invalid proto
 hi:err.invalid replace_mac
 hi:err.mac and ip required
 hi:err.malformed header field
@@ -40527,11 +40821,13 @@ hif:err.internal error
 hif:err.invalid content-length
 hif:err.invalid duid
 hif:err.invalid duid/ip or hostname too long
+hif:err.invalid hostname
 hif:err.invalid http version
 hif:err.invalid id
 hif:err.invalid kbps
 hif:err.invalid mac
 hif:err.invalid mac/ip or hostname too long
+hif:err.invalid proto
 hif:err.invalid replace_mac
 hif:err.mac and ip required
 hif:err.malformed header field
@@ -40801,11 +41097,13 @@ hil:err.internal error
 hil:err.invalid content-length
 hil:err.invalid duid
 hil:err.invalid duid/ip or hostname too long
+hil:err.invalid hostname
 hil:err.invalid http version
 hil:err.invalid id
 hil:err.invalid kbps
 hil:err.invalid mac
 hil:err.invalid mac/ip or hostname too long
+hil:err.invalid proto
 hil:err.invalid replace_mac
 hil:err.mac and ip required
 hil:err.malformed header field
@@ -41075,11 +41373,13 @@ hmn:err.internal error
 hmn:err.invalid content-length
 hmn:err.invalid duid
 hmn:err.invalid duid/ip or hostname too long
+hmn:err.invalid hostname
 hmn:err.invalid http version
 hmn:err.invalid id
 hmn:err.invalid kbps
 hmn:err.invalid mac
 hmn:err.invalid mac/ip or hostname too long
+hmn:err.invalid proto
 hmn:err.invalid replace_mac
 hmn:err.mac and ip required
 hmn:err.malformed header field
@@ -41349,11 +41649,13 @@ hne:err.internal error
 hne:err.invalid content-length
 hne:err.invalid duid
 hne:err.invalid duid/ip or hostname too long
+hne:err.invalid hostname
 hne:err.invalid http version
 hne:err.invalid id
 hne:err.invalid kbps
 hne:err.invalid mac
 hne:err.invalid mac/ip or hostname too long
+hne:err.invalid proto
 hne:err.invalid replace_mac
 hne:err.mac and ip required
 hne:err.malformed header field
@@ -41624,11 +41926,13 @@ hni:err.internal error
 hni:err.invalid content-length
 hni:err.invalid duid
 hni:err.invalid duid/ip or hostname too long
+hni:err.invalid hostname
 hni:err.invalid http version
 hni:err.invalid id
 hni:err.invalid kbps
 hni:err.invalid mac
 hni:err.invalid mac/ip or hostname too long
+hni:err.invalid proto
 hni:err.invalid replace_mac
 hni:err.lan_ip required
 hni:err.mac and ip required
@@ -41900,11 +42204,13 @@ hnj:err.internal error
 hnj:err.invalid content-length
 hnj:err.invalid duid
 hnj:err.invalid duid/ip or hostname too long
+hnj:err.invalid hostname
 hnj:err.invalid http version
 hnj:err.invalid id
 hnj:err.invalid kbps
 hnj:err.invalid mac
 hnj:err.invalid mac/ip or hostname too long
+hnj:err.invalid proto
 hnj:err.invalid replace_mac
 hnj:err.lan_ip required
 hnj:err.mac and ip required
@@ -42176,11 +42482,13 @@ hnn:err.internal error
 hnn:err.invalid content-length
 hnn:err.invalid duid
 hnn:err.invalid duid/ip or hostname too long
+hnn:err.invalid hostname
 hnn:err.invalid http version
 hnn:err.invalid id
 hnn:err.invalid kbps
 hnn:err.invalid mac
 hnn:err.invalid mac/ip or hostname too long
+hnn:err.invalid proto
 hnn:err.invalid replace_mac
 hnn:err.lan_ip required
 hnn:err.mac and ip required
@@ -42452,11 +42760,13 @@ hns:err.internal error
 hns:err.invalid content-length
 hns:err.invalid duid
 hns:err.invalid duid/ip or hostname too long
+hns:err.invalid hostname
 hns:err.invalid http version
 hns:err.invalid id
 hns:err.invalid kbps
 hns:err.invalid mac
 hns:err.invalid mac/ip or hostname too long
+hns:err.invalid proto
 hns:err.invalid replace_mac
 hns:err.lan_ip required
 hns:err.mac and ip required
@@ -42727,11 +43037,13 @@ ho:err.internal error
 ho:err.invalid content-length
 ho:err.invalid duid
 ho:err.invalid duid/ip or hostname too long
+ho:err.invalid hostname
 ho:err.invalid http version
 ho:err.invalid id
 ho:err.invalid kbps
 ho:err.invalid mac
 ho:err.invalid mac/ip or hostname too long
+ho:err.invalid proto
 ho:err.invalid replace_mac
 ho:err.mac and ip required
 ho:err.malformed header field
@@ -43001,11 +43313,13 @@ hr:err.internal error
 hr:err.invalid content-length
 hr:err.invalid duid
 hr:err.invalid duid/ip or hostname too long
+hr:err.invalid hostname
 hr:err.invalid http version
 hr:err.invalid id
 hr:err.invalid kbps
 hr:err.invalid mac
 hr:err.invalid mac/ip or hostname too long
+hr:err.invalid proto
 hr:err.invalid replace_mac
 hr:err.mac and ip required
 hr:err.malformed header field
@@ -43275,11 +43589,13 @@ hsb:err.internal error
 hsb:err.invalid content-length
 hsb:err.invalid duid
 hsb:err.invalid duid/ip or hostname too long
+hsb:err.invalid hostname
 hsb:err.invalid http version
 hsb:err.invalid id
 hsb:err.invalid kbps
 hsb:err.invalid mac
 hsb:err.invalid mac/ip or hostname too long
+hsb:err.invalid proto
 hsb:err.invalid replace_mac
 hsb:err.mac and ip required
 hsb:err.malformed header field
@@ -43549,11 +43865,13 @@ hsn:err.internal error
 hsn:err.invalid content-length
 hsn:err.invalid duid
 hsn:err.invalid duid/ip or hostname too long
+hsn:err.invalid hostname
 hsn:err.invalid http version
 hsn:err.invalid id
 hsn:err.invalid kbps
 hsn:err.invalid mac
 hsn:err.invalid mac/ip or hostname too long
+hsn:err.invalid proto
 hsn:err.invalid replace_mac
 hsn:err.mac and ip required
 hsn:err.malformed header field
@@ -43823,11 +44141,13 @@ ht:err.internal error
 ht:err.invalid content-length
 ht:err.invalid duid
 ht:err.invalid duid/ip or hostname too long
+ht:err.invalid hostname
 ht:err.invalid http version
 ht:err.invalid id
 ht:err.invalid kbps
 ht:err.invalid mac
 ht:err.invalid mac/ip or hostname too long
+ht:err.invalid proto
 ht:err.invalid replace_mac
 ht:err.mac and ip required
 ht:err.malformed header field
@@ -44097,11 +44417,13 @@ hu:err.internal error
 hu:err.invalid content-length
 hu:err.invalid duid
 hu:err.invalid duid/ip or hostname too long
+hu:err.invalid hostname
 hu:err.invalid http version
 hu:err.invalid id
 hu:err.invalid kbps
 hu:err.invalid mac
 hu:err.invalid mac/ip or hostname too long
+hu:err.invalid proto
 hu:err.invalid replace_mac
 hu:err.mac and ip required
 hu:err.malformed header field
@@ -44371,11 +44693,13 @@ hy:err.internal error
 hy:err.invalid content-length
 hy:err.invalid duid
 hy:err.invalid duid/ip or hostname too long
+hy:err.invalid hostname
 hy:err.invalid http version
 hy:err.invalid id
 hy:err.invalid kbps
 hy:err.invalid mac
 hy:err.invalid mac/ip or hostname too long
+hy:err.invalid proto
 hy:err.invalid replace_mac
 hy:err.mac and ip required
 hy:err.malformed header field
@@ -44645,11 +44969,13 @@ hz:err.internal error
 hz:err.invalid content-length
 hz:err.invalid duid
 hz:err.invalid duid/ip or hostname too long
+hz:err.invalid hostname
 hz:err.invalid http version
 hz:err.invalid id
 hz:err.invalid kbps
 hz:err.invalid mac
 hz:err.invalid mac/ip or hostname too long
+hz:err.invalid proto
 hz:err.invalid replace_mac
 hz:err.mac and ip required
 hz:err.malformed header field
@@ -44920,11 +45246,13 @@ ia:err.internal error
 ia:err.invalid content-length
 ia:err.invalid duid
 ia:err.invalid duid/ip or hostname too long
+ia:err.invalid hostname
 ia:err.invalid http version
 ia:err.invalid id
 ia:err.invalid kbps
 ia:err.invalid mac
 ia:err.invalid mac/ip or hostname too long
+ia:err.invalid proto
 ia:err.invalid replace_mac
 ia:err.lan_ip required
 ia:err.mac and ip required
@@ -45195,11 +45523,13 @@ id:err.internal error
 id:err.invalid content-length
 id:err.invalid duid
 id:err.invalid duid/ip or hostname too long
+id:err.invalid hostname
 id:err.invalid http version
 id:err.invalid id
 id:err.invalid kbps
 id:err.invalid mac
 id:err.invalid mac/ip or hostname too long
+id:err.invalid proto
 id:err.invalid replace_mac
 id:err.mac and ip required
 id:err.malformed header field
@@ -45469,11 +45799,13 @@ ie:err.internal error
 ie:err.invalid content-length
 ie:err.invalid duid
 ie:err.invalid duid/ip or hostname too long
+ie:err.invalid hostname
 ie:err.invalid http version
 ie:err.invalid id
 ie:err.invalid kbps
 ie:err.invalid mac
 ie:err.invalid mac/ip or hostname too long
+ie:err.invalid proto
 ie:err.invalid replace_mac
 ie:err.mac and ip required
 ie:err.malformed header field
@@ -45743,11 +46075,13 @@ ig:err.internal error
 ig:err.invalid content-length
 ig:err.invalid duid
 ig:err.invalid duid/ip or hostname too long
+ig:err.invalid hostname
 ig:err.invalid http version
 ig:err.invalid id
 ig:err.invalid kbps
 ig:err.invalid mac
 ig:err.invalid mac/ip or hostname too long
+ig:err.invalid proto
 ig:err.invalid replace_mac
 ig:err.mac and ip required
 ig:err.malformed header field
@@ -46017,11 +46351,13 @@ ii:err.internal error
 ii:err.invalid content-length
 ii:err.invalid duid
 ii:err.invalid duid/ip or hostname too long
+ii:err.invalid hostname
 ii:err.invalid http version
 ii:err.invalid id
 ii:err.invalid kbps
 ii:err.invalid mac
 ii:err.invalid mac/ip or hostname too long
+ii:err.invalid proto
 ii:err.invalid replace_mac
 ii:err.mac and ip required
 ii:err.malformed header field
@@ -46291,11 +46627,13 @@ ik:err.internal error
 ik:err.invalid content-length
 ik:err.invalid duid
 ik:err.invalid duid/ip or hostname too long
+ik:err.invalid hostname
 ik:err.invalid http version
 ik:err.invalid id
 ik:err.invalid kbps
 ik:err.invalid mac
 ik:err.invalid mac/ip or hostname too long
+ik:err.invalid proto
 ik:err.invalid replace_mac
 ik:err.mac and ip required
 ik:err.malformed header field
@@ -46565,11 +46903,13 @@ ilo:err.internal error
 ilo:err.invalid content-length
 ilo:err.invalid duid
 ilo:err.invalid duid/ip or hostname too long
+ilo:err.invalid hostname
 ilo:err.invalid http version
 ilo:err.invalid id
 ilo:err.invalid kbps
 ilo:err.invalid mac
 ilo:err.invalid mac/ip or hostname too long
+ilo:err.invalid proto
 ilo:err.invalid replace_mac
 ilo:err.mac and ip required
 ilo:err.malformed header field
@@ -46839,11 +47179,13 @@ inh:err.internal error
 inh:err.invalid content-length
 inh:err.invalid duid
 inh:err.invalid duid/ip or hostname too long
+inh:err.invalid hostname
 inh:err.invalid http version
 inh:err.invalid id
 inh:err.invalid kbps
 inh:err.invalid mac
 inh:err.invalid mac/ip or hostname too long
+inh:err.invalid proto
 inh:err.invalid replace_mac
 inh:err.mac and ip required
 inh:err.malformed header field
@@ -47114,11 +47456,13 @@ io:err.internal error
 io:err.invalid content-length
 io:err.invalid duid
 io:err.invalid duid/ip or hostname too long
+io:err.invalid hostname
 io:err.invalid http version
 io:err.invalid id
 io:err.invalid kbps
 io:err.invalid mac
 io:err.invalid mac/ip or hostname too long
+io:err.invalid proto
 io:err.invalid replace_mac
 io:err.lan_ip required
 io:err.mac and ip required
@@ -47389,11 +47733,13 @@ is:err.internal error
 is:err.invalid content-length
 is:err.invalid duid
 is:err.invalid duid/ip or hostname too long
+is:err.invalid hostname
 is:err.invalid http version
 is:err.invalid id
 is:err.invalid kbps
 is:err.invalid mac
 is:err.invalid mac/ip or hostname too long
+is:err.invalid proto
 is:err.invalid replace_mac
 is:err.mac and ip required
 is:err.malformed header field
@@ -47663,11 +48009,13 @@ it:err.internal error
 it:err.invalid content-length
 it:err.invalid duid
 it:err.invalid duid/ip or hostname too long
+it:err.invalid hostname
 it:err.invalid http version
 it:err.invalid id
 it:err.invalid kbps
 it:err.invalid mac
 it:err.invalid mac/ip or hostname too long
+it:err.invalid proto
 it:err.invalid replace_mac
 it:err.mac and ip required
 it:err.malformed header field
@@ -47937,11 +48285,13 @@ iu:err.internal error
 iu:err.invalid content-length
 iu:err.invalid duid
 iu:err.invalid duid/ip or hostname too long
+iu:err.invalid hostname
 iu:err.invalid http version
 iu:err.invalid id
 iu:err.invalid kbps
 iu:err.invalid mac
 iu:err.invalid mac/ip or hostname too long
+iu:err.invalid proto
 iu:err.invalid replace_mac
 iu:err.mac and ip required
 iu:err.malformed header field
@@ -48212,11 +48562,13 @@ ixl:err.internal error
 ixl:err.invalid content-length
 ixl:err.invalid duid
 ixl:err.invalid duid/ip or hostname too long
+ixl:err.invalid hostname
 ixl:err.invalid http version
 ixl:err.invalid id
 ixl:err.invalid kbps
 ixl:err.invalid mac
 ixl:err.invalid mac/ip or hostname too long
+ixl:err.invalid proto
 ixl:err.invalid replace_mac
 ixl:err.lan_ip required
 ixl:err.mac and ip required
@@ -48487,11 +48839,13 @@ ja:err.internal error
 ja:err.invalid content-length
 ja:err.invalid duid
 ja:err.invalid duid/ip or hostname too long
+ja:err.invalid hostname
 ja:err.invalid http version
 ja:err.invalid id
 ja:err.invalid kbps
 ja:err.invalid mac
 ja:err.invalid mac/ip or hostname too long
+ja:err.invalid proto
 ja:err.invalid replace_mac
 ja:err.mac and ip required
 ja:err.malformed header field
@@ -48761,11 +49115,13 @@ jam:err.internal error
 jam:err.invalid content-length
 jam:err.invalid duid
 jam:err.invalid duid/ip or hostname too long
+jam:err.invalid hostname
 jam:err.invalid http version
 jam:err.invalid id
 jam:err.invalid kbps
 jam:err.invalid mac
 jam:err.invalid mac/ip or hostname too long
+jam:err.invalid proto
 jam:err.invalid replace_mac
 jam:err.mac and ip required
 jam:err.malformed header field
@@ -49036,11 +49392,13 @@ jbo:err.internal error
 jbo:err.invalid content-length
 jbo:err.invalid duid
 jbo:err.invalid duid/ip or hostname too long
+jbo:err.invalid hostname
 jbo:err.invalid http version
 jbo:err.invalid id
 jbo:err.invalid kbps
 jbo:err.invalid mac
 jbo:err.invalid mac/ip or hostname too long
+jbo:err.invalid proto
 jbo:err.invalid replace_mac
 jbo:err.lan_ip required
 jbo:err.mac and ip required
@@ -49311,11 +49669,13 @@ jv:err.internal error
 jv:err.invalid content-length
 jv:err.invalid duid
 jv:err.invalid duid/ip or hostname too long
+jv:err.invalid hostname
 jv:err.invalid http version
 jv:err.invalid id
 jv:err.invalid kbps
 jv:err.invalid mac
 jv:err.invalid mac/ip or hostname too long
+jv:err.invalid proto
 jv:err.invalid replace_mac
 jv:err.mac and ip required
 jv:err.malformed header field
@@ -49586,11 +49946,13 @@ jvn:err.internal error
 jvn:err.invalid content-length
 jvn:err.invalid duid
 jvn:err.invalid duid/ip or hostname too long
+jvn:err.invalid hostname
 jvn:err.invalid http version
 jvn:err.invalid id
 jvn:err.invalid kbps
 jvn:err.invalid mac
 jvn:err.invalid mac/ip or hostname too long
+jvn:err.invalid proto
 jvn:err.invalid replace_mac
 jvn:err.lan_ip required
 jvn:err.mac and ip required
@@ -49861,11 +50223,13 @@ ka:err.internal error
 ka:err.invalid content-length
 ka:err.invalid duid
 ka:err.invalid duid/ip or hostname too long
+ka:err.invalid hostname
 ka:err.invalid http version
 ka:err.invalid id
 ka:err.invalid kbps
 ka:err.invalid mac
 ka:err.invalid mac/ip or hostname too long
+ka:err.invalid proto
 ka:err.invalid replace_mac
 ka:err.mac and ip required
 ka:err.malformed header field
@@ -50135,11 +50499,13 @@ kaa:err.internal error
 kaa:err.invalid content-length
 kaa:err.invalid duid
 kaa:err.invalid duid/ip or hostname too long
+kaa:err.invalid hostname
 kaa:err.invalid http version
 kaa:err.invalid id
 kaa:err.invalid kbps
 kaa:err.invalid mac
 kaa:err.invalid mac/ip or hostname too long
+kaa:err.invalid proto
 kaa:err.invalid replace_mac
 kaa:err.mac and ip required
 kaa:err.malformed header field
@@ -50410,11 +50776,13 @@ kab:err.internal error
 kab:err.invalid content-length
 kab:err.invalid duid
 kab:err.invalid duid/ip or hostname too long
+kab:err.invalid hostname
 kab:err.invalid http version
 kab:err.invalid id
 kab:err.invalid kbps
 kab:err.invalid mac
 kab:err.invalid mac/ip or hostname too long
+kab:err.invalid proto
 kab:err.invalid replace_mac
 kab:err.lan_ip required
 kab:err.mac and ip required
@@ -50686,11 +51054,13 @@ kac:err.internal error
 kac:err.invalid content-length
 kac:err.invalid duid
 kac:err.invalid duid/ip or hostname too long
+kac:err.invalid hostname
 kac:err.invalid http version
 kac:err.invalid id
 kac:err.invalid kbps
 kac:err.invalid mac
 kac:err.invalid mac/ip or hostname too long
+kac:err.invalid proto
 kac:err.invalid replace_mac
 kac:err.lan_ip required
 kac:err.mac and ip required
@@ -50983,11 +51353,13 @@ kam:err.internal error
 kam:err.invalid content-length
 kam:err.invalid duid
 kam:err.invalid duid/ip or hostname too long
+kam:err.invalid hostname
 kam:err.invalid http version
 kam:err.invalid id
 kam:err.invalid kbps
 kam:err.invalid mac
 kam:err.invalid mac/ip or hostname too long
+kam:err.invalid proto
 kam:err.invalid replace_mac
 kam:err.lan_ip required
 kam:err.mac and ip required
@@ -51272,11 +51644,13 @@ kbd:err.internal error
 kbd:err.invalid content-length
 kbd:err.invalid duid
 kbd:err.invalid duid/ip or hostname too long
+kbd:err.invalid hostname
 kbd:err.invalid http version
 kbd:err.invalid id
 kbd:err.invalid kbps
 kbd:err.invalid mac
 kbd:err.invalid mac/ip or hostname too long
+kbd:err.invalid proto
 kbd:err.invalid replace_mac
 kbd:err.lan_ip required
 kbd:err.mac and ip required
@@ -51547,11 +51921,13 @@ kbp:err.internal error
 kbp:err.invalid content-length
 kbp:err.invalid duid
 kbp:err.invalid duid/ip or hostname too long
+kbp:err.invalid hostname
 kbp:err.invalid http version
 kbp:err.invalid id
 kbp:err.invalid kbps
 kbp:err.invalid mac
 kbp:err.invalid mac/ip or hostname too long
+kbp:err.invalid proto
 kbp:err.invalid replace_mac
 kbp:err.mac and ip required
 kbp:err.malformed header field
@@ -51822,11 +52198,13 @@ kca:err.internal error
 kca:err.invalid content-length
 kca:err.invalid duid
 kca:err.invalid duid/ip or hostname too long
+kca:err.invalid hostname
 kca:err.invalid http version
 kca:err.invalid id
 kca:err.invalid kbps
 kca:err.invalid mac
 kca:err.invalid mac/ip or hostname too long
+kca:err.invalid proto
 kca:err.invalid replace_mac
 kca:err.lan_ip required
 kca:err.mac and ip required
@@ -52098,11 +52476,13 @@ kcg:err.internal error
 kcg:err.invalid content-length
 kcg:err.invalid duid
 kcg:err.invalid duid/ip or hostname too long
+kcg:err.invalid hostname
 kcg:err.invalid http version
 kcg:err.invalid id
 kcg:err.invalid kbps
 kcg:err.invalid mac
 kcg:err.invalid mac/ip or hostname too long
+kcg:err.invalid proto
 kcg:err.invalid replace_mac
 kcg:err.lan_ip required
 kcg:err.mac and ip required
@@ -52374,11 +52754,13 @@ kde:err.internal error
 kde:err.invalid content-length
 kde:err.invalid duid
 kde:err.invalid duid/ip or hostname too long
+kde:err.invalid hostname
 kde:err.invalid http version
 kde:err.invalid id
 kde:err.invalid kbps
 kde:err.invalid mac
 kde:err.invalid mac/ip or hostname too long
+kde:err.invalid proto
 kde:err.invalid replace_mac
 kde:err.lan_ip required
 kde:err.mac and ip required
@@ -52649,11 +53031,13 @@ kea:err.internal error
 kea:err.invalid content-length
 kea:err.invalid duid
 kea:err.invalid duid/ip or hostname too long
+kea:err.invalid hostname
 kea:err.invalid http version
 kea:err.invalid id
 kea:err.invalid kbps
 kea:err.invalid mac
 kea:err.invalid mac/ip or hostname too long
+kea:err.invalid proto
 kea:err.invalid replace_mac
 kea:err.mac and ip required
 kea:err.malformed header field
@@ -52923,11 +53307,13 @@ kek:err.internal error
 kek:err.invalid content-length
 kek:err.invalid duid
 kek:err.invalid duid/ip or hostname too long
+kek:err.invalid hostname
 kek:err.invalid http version
 kek:err.invalid id
 kek:err.invalid kbps
 kek:err.invalid mac
 kek:err.invalid mac/ip or hostname too long
+kek:err.invalid proto
 kek:err.invalid replace_mac
 kek:err.mac and ip required
 kek:err.malformed header field
@@ -53197,11 +53583,13 @@ kg:err.internal error
 kg:err.invalid content-length
 kg:err.invalid duid
 kg:err.invalid duid/ip or hostname too long
+kg:err.invalid hostname
 kg:err.invalid http version
 kg:err.invalid id
 kg:err.invalid kbps
 kg:err.invalid mac
 kg:err.invalid mac/ip or hostname too long
+kg:err.invalid proto
 kg:err.invalid replace_mac
 kg:err.mac and ip required
 kg:err.malformed header field
@@ -53472,11 +53860,13 @@ kha:err.internal error
 kha:err.invalid content-length
 kha:err.invalid duid
 kha:err.invalid duid/ip or hostname too long
+kha:err.invalid hostname
 kha:err.invalid http version
 kha:err.invalid id
 kha:err.invalid kbps
 kha:err.invalid mac
 kha:err.invalid mac/ip or hostname too long
+kha:err.invalid proto
 kha:err.invalid replace_mac
 kha:err.lan_ip required
 kha:err.mac and ip required
@@ -53748,11 +54138,13 @@ khb:err.internal error
 khb:err.invalid content-length
 khb:err.invalid duid
 khb:err.invalid duid/ip or hostname too long
+khb:err.invalid hostname
 khb:err.invalid http version
 khb:err.invalid id
 khb:err.invalid kbps
 khb:err.invalid mac
 khb:err.invalid mac/ip or hostname too long
+khb:err.invalid proto
 khb:err.invalid replace_mac
 khb:err.lan_ip required
 khb:err.mac and ip required
@@ -54023,11 +54415,13 @@ ki:err.internal error
 ki:err.invalid content-length
 ki:err.invalid duid
 ki:err.invalid duid/ip or hostname too long
+ki:err.invalid hostname
 ki:err.invalid http version
 ki:err.invalid id
 ki:err.invalid kbps
 ki:err.invalid mac
 ki:err.invalid mac/ip or hostname too long
+ki:err.invalid proto
 ki:err.invalid replace_mac
 ki:err.mac and ip required
 ki:err.malformed header field
@@ -54297,11 +54691,13 @@ kik:err.internal error
 kik:err.invalid content-length
 kik:err.invalid duid
 kik:err.invalid duid/ip or hostname too long
+kik:err.invalid hostname
 kik:err.invalid http version
 kik:err.invalid id
 kik:err.invalid kbps
 kik:err.invalid mac
 kik:err.invalid mac/ip or hostname too long
+kik:err.invalid proto
 kik:err.invalid replace_mac
 kik:err.mac and ip required
 kik:err.malformed header field
@@ -54571,11 +54967,13 @@ kj:err.internal error
 kj:err.invalid content-length
 kj:err.invalid duid
 kj:err.invalid duid/ip or hostname too long
+kj:err.invalid hostname
 kj:err.invalid http version
 kj:err.invalid id
 kj:err.invalid kbps
 kj:err.invalid mac
 kj:err.invalid mac/ip or hostname too long
+kj:err.invalid proto
 kj:err.invalid replace_mac
 kj:err.mac and ip required
 kj:err.malformed header field
@@ -54845,11 +55243,13 @@ kk:err.internal error
 kk:err.invalid content-length
 kk:err.invalid duid
 kk:err.invalid duid/ip or hostname too long
+kk:err.invalid hostname
 kk:err.invalid http version
 kk:err.invalid id
 kk:err.invalid kbps
 kk:err.invalid mac
 kk:err.invalid mac/ip or hostname too long
+kk:err.invalid proto
 kk:err.invalid replace_mac
 kk:err.mac and ip required
 kk:err.malformed header field
@@ -55119,11 +55519,13 @@ kl:err.internal error
 kl:err.invalid content-length
 kl:err.invalid duid
 kl:err.invalid duid/ip or hostname too long
+kl:err.invalid hostname
 kl:err.invalid http version
 kl:err.invalid id
 kl:err.invalid kbps
 kl:err.invalid mac
 kl:err.invalid mac/ip or hostname too long
+kl:err.invalid proto
 kl:err.invalid replace_mac
 kl:err.mac and ip required
 kl:err.malformed header field
@@ -55393,11 +55795,13 @@ km:err.internal error
 km:err.invalid content-length
 km:err.invalid duid
 km:err.invalid duid/ip or hostname too long
+km:err.invalid hostname
 km:err.invalid http version
 km:err.invalid id
 km:err.invalid kbps
 km:err.invalid mac
 km:err.invalid mac/ip or hostname too long
+km:err.invalid proto
 km:err.invalid replace_mac
 km:err.mac and ip required
 km:err.malformed header field
@@ -55668,11 +56072,13 @@ kmb:err.internal error
 kmb:err.invalid content-length
 kmb:err.invalid duid
 kmb:err.invalid duid/ip or hostname too long
+kmb:err.invalid hostname
 kmb:err.invalid http version
 kmb:err.invalid id
 kmb:err.invalid kbps
 kmb:err.invalid mac
 kmb:err.invalid mac/ip or hostname too long
+kmb:err.invalid proto
 kmb:err.invalid replace_mac
 kmb:err.lan_ip required
 kmb:err.mac and ip required
@@ -55944,11 +56350,13 @@ kmr:err.internal error
 kmr:err.invalid content-length
 kmr:err.invalid duid
 kmr:err.invalid duid/ip or hostname too long
+kmr:err.invalid hostname
 kmr:err.invalid http version
 kmr:err.invalid id
 kmr:err.invalid kbps
 kmr:err.invalid mac
 kmr:err.invalid mac/ip or hostname too long
+kmr:err.invalid proto
 kmr:err.invalid replace_mac
 kmr:err.lan_ip required
 kmr:err.mac and ip required
@@ -56219,11 +56627,13 @@ kn:err.internal error
 kn:err.invalid content-length
 kn:err.invalid duid
 kn:err.invalid duid/ip or hostname too long
+kn:err.invalid hostname
 kn:err.invalid http version
 kn:err.invalid id
 kn:err.invalid kbps
 kn:err.invalid mac
 kn:err.invalid mac/ip or hostname too long
+kn:err.invalid proto
 kn:err.invalid replace_mac
 kn:err.mac and ip required
 kn:err.malformed header field
@@ -56493,11 +56903,13 @@ ko:err.internal error
 ko:err.invalid content-length
 ko:err.invalid duid
 ko:err.invalid duid/ip or hostname too long
+ko:err.invalid hostname
 ko:err.invalid http version
 ko:err.invalid id
 ko:err.invalid kbps
 ko:err.invalid mac
 ko:err.invalid mac/ip or hostname too long
+ko:err.invalid proto
 ko:err.invalid replace_mac
 ko:err.mac and ip required
 ko:err.malformed header field
@@ -56767,11 +57179,13 @@ kok:err.internal error
 kok:err.invalid content-length
 kok:err.invalid duid
 kok:err.invalid duid/ip or hostname too long
+kok:err.invalid hostname
 kok:err.invalid http version
 kok:err.invalid id
 kok:err.invalid kbps
 kok:err.invalid mac
 kok:err.invalid mac/ip or hostname too long
+kok:err.invalid proto
 kok:err.invalid replace_mac
 kok:err.mac and ip required
 kok:err.malformed header field
@@ -57042,11 +57456,13 @@ kos:err.internal error
 kos:err.invalid content-length
 kos:err.invalid duid
 kos:err.invalid duid/ip or hostname too long
+kos:err.invalid hostname
 kos:err.invalid http version
 kos:err.invalid id
 kos:err.invalid kbps
 kos:err.invalid mac
 kos:err.invalid mac/ip or hostname too long
+kos:err.invalid proto
 kos:err.invalid replace_mac
 kos:err.lan_ip required
 kos:err.mac and ip required
@@ -57318,11 +57734,13 @@ kpe:err.internal error
 kpe:err.invalid content-length
 kpe:err.invalid duid
 kpe:err.invalid duid/ip or hostname too long
+kpe:err.invalid hostname
 kpe:err.invalid http version
 kpe:err.invalid id
 kpe:err.invalid kbps
 kpe:err.invalid mac
 kpe:err.invalid mac/ip or hostname too long
+kpe:err.invalid proto
 kpe:err.invalid replace_mac
 kpe:err.lan_ip required
 kpe:err.mac and ip required
@@ -57594,11 +58012,13 @@ kr:err.internal error
 kr:err.invalid content-length
 kr:err.invalid duid
 kr:err.invalid duid/ip or hostname too long
+kr:err.invalid hostname
 kr:err.invalid http version
 kr:err.invalid id
 kr:err.invalid kbps
 kr:err.invalid mac
 kr:err.invalid mac/ip or hostname too long
+kr:err.invalid proto
 kr:err.invalid replace_mac
 kr:err.lan_ip required
 kr:err.mac and ip required
@@ -57869,11 +58289,13 @@ krc:err.internal error
 krc:err.invalid content-length
 krc:err.invalid duid
 krc:err.invalid duid/ip or hostname too long
+krc:err.invalid hostname
 krc:err.invalid http version
 krc:err.invalid id
 krc:err.invalid kbps
 krc:err.invalid mac
 krc:err.invalid mac/ip or hostname too long
+krc:err.invalid proto
 krc:err.invalid replace_mac
 krc:err.mac and ip required
 krc:err.malformed header field
@@ -58144,11 +58566,13 @@ kri:err.internal error
 kri:err.invalid content-length
 kri:err.invalid duid
 kri:err.invalid duid/ip or hostname too long
+kri:err.invalid hostname
 kri:err.invalid http version
 kri:err.invalid id
 kri:err.invalid kbps
 kri:err.invalid mac
 kri:err.invalid mac/ip or hostname too long
+kri:err.invalid proto
 kri:err.invalid replace_mac
 kri:err.lan_ip required
 kri:err.mac and ip required
@@ -58420,11 +58844,13 @@ krl:err.internal error
 krl:err.invalid content-length
 krl:err.invalid duid
 krl:err.invalid duid/ip or hostname too long
+krl:err.invalid hostname
 krl:err.invalid http version
 krl:err.invalid id
 krl:err.invalid kbps
 krl:err.invalid mac
 krl:err.invalid mac/ip or hostname too long
+krl:err.invalid proto
 krl:err.invalid replace_mac
 krl:err.mac and ip required
 krl:err.malformed header field
@@ -58694,11 +59120,13 @@ ks:err.internal error
 ks:err.invalid content-length
 ks:err.invalid duid
 ks:err.invalid duid/ip or hostname too long
+ks:err.invalid hostname
 ks:err.invalid http version
 ks:err.invalid id
 ks:err.invalid kbps
 ks:err.invalid mac
 ks:err.invalid mac/ip or hostname too long
+ks:err.invalid proto
 ks:err.invalid replace_mac
 ks:err.mac and ip required
 ks:err.malformed header field
@@ -58969,11 +59397,13 @@ ksb:err.internal error
 ksb:err.invalid content-length
 ksb:err.invalid duid
 ksb:err.invalid duid/ip or hostname too long
+ksb:err.invalid hostname
 ksb:err.invalid http version
 ksb:err.invalid id
 ksb:err.invalid kbps
 ksb:err.invalid mac
 ksb:err.invalid mac/ip or hostname too long
+ksb:err.invalid proto
 ksb:err.invalid replace_mac
 ksb:err.lan_ip required
 ksb:err.mac and ip required
@@ -59245,11 +59675,13 @@ ksh:err.internal error
 ksh:err.invalid content-length
 ksh:err.invalid duid
 ksh:err.invalid duid/ip or hostname too long
+ksh:err.invalid hostname
 ksh:err.invalid http version
 ksh:err.invalid id
 ksh:err.invalid kbps
 ksh:err.invalid mac
 ksh:err.invalid mac/ip or hostname too long
+ksh:err.invalid proto
 ksh:err.invalid replace_mac
 ksh:err.lan_ip required
 ksh:err.mac and ip required
@@ -59521,11 +59953,13 @@ ksw:err.internal error
 ksw:err.invalid content-length
 ksw:err.invalid duid
 ksw:err.invalid duid/ip or hostname too long
+ksw:err.invalid hostname
 ksw:err.invalid http version
 ksw:err.invalid id
 ksw:err.invalid kbps
 ksw:err.invalid mac
 ksw:err.invalid mac/ip or hostname too long
+ksw:err.invalid proto
 ksw:err.invalid replace_mac
 ksw:err.lan_ip required
 ksw:err.mac and ip required
@@ -59796,11 +60230,13 @@ ku:err.internal error
 ku:err.invalid content-length
 ku:err.invalid duid
 ku:err.invalid duid/ip or hostname too long
+ku:err.invalid hostname
 ku:err.invalid http version
 ku:err.invalid id
 ku:err.invalid kbps
 ku:err.invalid mac
 ku:err.invalid mac/ip or hostname too long
+ku:err.invalid proto
 ku:err.invalid replace_mac
 ku:err.mac and ip required
 ku:err.malformed header field
@@ -60071,11 +60507,13 @@ kui:err.internal error
 kui:err.invalid content-length
 kui:err.invalid duid
 kui:err.invalid duid/ip or hostname too long
+kui:err.invalid hostname
 kui:err.invalid http version
 kui:err.invalid id
 kui:err.invalid kbps
 kui:err.invalid mac
 kui:err.invalid mac/ip or hostname too long
+kui:err.invalid proto
 kui:err.invalid replace_mac
 kui:err.lan_ip required
 kui:err.mac and ip required
@@ -60347,11 +60785,13 @@ kum:err.internal error
 kum:err.invalid content-length
 kum:err.invalid duid
 kum:err.invalid duid/ip or hostname too long
+kum:err.invalid hostname
 kum:err.invalid http version
 kum:err.invalid id
 kum:err.invalid kbps
 kum:err.invalid mac
 kum:err.invalid mac/ip or hostname too long
+kum:err.invalid proto
 kum:err.invalid replace_mac
 kum:err.lan_ip required
 kum:err.mac and ip required
@@ -60622,11 +61062,13 @@ kv:err.internal error
 kv:err.invalid content-length
 kv:err.invalid duid
 kv:err.invalid duid/ip or hostname too long
+kv:err.invalid hostname
 kv:err.invalid http version
 kv:err.invalid id
 kv:err.invalid kbps
 kv:err.invalid mac
 kv:err.invalid mac/ip or hostname too long
+kv:err.invalid proto
 kv:err.invalid replace_mac
 kv:err.mac and ip required
 kv:err.malformed header field
@@ -60896,11 +61338,13 @@ kw:err.internal error
 kw:err.invalid content-length
 kw:err.invalid duid
 kw:err.invalid duid/ip or hostname too long
+kw:err.invalid hostname
 kw:err.invalid http version
 kw:err.invalid id
 kw:err.invalid kbps
 kw:err.invalid mac
 kw:err.invalid mac/ip or hostname too long
+kw:err.invalid proto
 kw:err.invalid replace_mac
 kw:err.mac and ip required
 kw:err.malformed header field
@@ -61171,11 +61615,13 @@ kwn:err.internal error
 kwn:err.invalid content-length
 kwn:err.invalid duid
 kwn:err.invalid duid/ip or hostname too long
+kwn:err.invalid hostname
 kwn:err.invalid http version
 kwn:err.invalid id
 kwn:err.invalid kbps
 kwn:err.invalid mac
 kwn:err.invalid mac/ip or hostname too long
+kwn:err.invalid proto
 kwn:err.invalid replace_mac
 kwn:err.lan_ip required
 kwn:err.mac and ip required
@@ -61446,11 +61892,13 @@ ky:err.internal error
 ky:err.invalid content-length
 ky:err.invalid duid
 ky:err.invalid duid/ip or hostname too long
+ky:err.invalid hostname
 ky:err.invalid http version
 ky:err.invalid id
 ky:err.invalid kbps
 ky:err.invalid mac
 ky:err.invalid mac/ip or hostname too long
+ky:err.invalid proto
 ky:err.invalid replace_mac
 ky:err.mac and ip required
 ky:err.malformed header field
@@ -61720,11 +62168,13 @@ la:err.internal error
 la:err.invalid content-length
 la:err.invalid duid
 la:err.invalid duid/ip or hostname too long
+la:err.invalid hostname
 la:err.invalid http version
 la:err.invalid id
 la:err.invalid kbps
 la:err.invalid mac
 la:err.invalid mac/ip or hostname too long
+la:err.invalid proto
 la:err.invalid replace_mac
 la:err.mac and ip required
 la:err.malformed header field
@@ -61994,11 +62444,13 @@ lad:err.internal error
 lad:err.invalid content-length
 lad:err.invalid duid
 lad:err.invalid duid/ip or hostname too long
+lad:err.invalid hostname
 lad:err.invalid http version
 lad:err.invalid id
 lad:err.invalid kbps
 lad:err.invalid mac
 lad:err.invalid mac/ip or hostname too long
+lad:err.invalid proto
 lad:err.invalid replace_mac
 lad:err.mac and ip required
 lad:err.malformed header field
@@ -62269,11 +62721,13 @@ lam:err.internal error
 lam:err.invalid content-length
 lam:err.invalid duid
 lam:err.invalid duid/ip or hostname too long
+lam:err.invalid hostname
 lam:err.invalid http version
 lam:err.invalid id
 lam:err.invalid kbps
 lam:err.invalid mac
 lam:err.invalid mac/ip or hostname too long
+lam:err.invalid proto
 lam:err.invalid replace_mac
 lam:err.lan_ip required
 lam:err.mac and ip required
@@ -62544,11 +62998,13 @@ lb:err.internal error
 lb:err.invalid content-length
 lb:err.invalid duid
 lb:err.invalid duid/ip or hostname too long
+lb:err.invalid hostname
 lb:err.invalid http version
 lb:err.invalid id
 lb:err.invalid kbps
 lb:err.invalid mac
 lb:err.invalid mac/ip or hostname too long
+lb:err.invalid proto
 lb:err.invalid replace_mac
 lb:err.mac and ip required
 lb:err.malformed header field
@@ -62819,11 +63275,13 @@ lbe:err.internal error
 lbe:err.invalid content-length
 lbe:err.invalid duid
 lbe:err.invalid duid/ip or hostname too long
+lbe:err.invalid hostname
 lbe:err.invalid http version
 lbe:err.invalid id
 lbe:err.invalid kbps
 lbe:err.invalid mac
 lbe:err.invalid mac/ip or hostname too long
+lbe:err.invalid proto
 lbe:err.invalid replace_mac
 lbe:err.lan_ip required
 lbe:err.mac and ip required
@@ -63094,11 +63552,13 @@ lez:err.internal error
 lez:err.invalid content-length
 lez:err.invalid duid
 lez:err.invalid duid/ip or hostname too long
+lez:err.invalid hostname
 lez:err.invalid http version
 lez:err.invalid id
 lez:err.invalid kbps
 lez:err.invalid mac
 lez:err.invalid mac/ip or hostname too long
+lez:err.invalid proto
 lez:err.invalid replace_mac
 lez:err.mac and ip required
 lez:err.malformed header field
@@ -63369,11 +63829,13 @@ lfn:err.internal error
 lfn:err.invalid content-length
 lfn:err.invalid duid
 lfn:err.invalid duid/ip or hostname too long
+lfn:err.invalid hostname
 lfn:err.invalid http version
 lfn:err.invalid id
 lfn:err.invalid kbps
 lfn:err.invalid mac
 lfn:err.invalid mac/ip or hostname too long
+lfn:err.invalid proto
 lfn:err.invalid replace_mac
 lfn:err.lan_ip required
 lfn:err.mac and ip required
@@ -63644,11 +64106,13 @@ lg:err.internal error
 lg:err.invalid content-length
 lg:err.invalid duid
 lg:err.invalid duid/ip or hostname too long
+lg:err.invalid hostname
 lg:err.invalid http version
 lg:err.invalid id
 lg:err.invalid kbps
 lg:err.invalid mac
 lg:err.invalid mac/ip or hostname too long
+lg:err.invalid proto
 lg:err.invalid replace_mac
 lg:err.mac and ip required
 lg:err.malformed header field
@@ -63918,11 +64382,13 @@ li:err.internal error
 li:err.invalid content-length
 li:err.invalid duid
 li:err.invalid duid/ip or hostname too long
+li:err.invalid hostname
 li:err.invalid http version
 li:err.invalid id
 li:err.invalid kbps
 li:err.invalid mac
 li:err.invalid mac/ip or hostname too long
+li:err.invalid proto
 li:err.invalid replace_mac
 li:err.mac and ip required
 li:err.malformed header field
@@ -64193,11 +64659,13 @@ lif:err.internal error
 lif:err.invalid content-length
 lif:err.invalid duid
 lif:err.invalid duid/ip or hostname too long
+lif:err.invalid hostname
 lif:err.invalid http version
 lif:err.invalid id
 lif:err.invalid kbps
 lif:err.invalid mac
 lif:err.invalid mac/ip or hostname too long
+lif:err.invalid proto
 lif:err.invalid replace_mac
 lif:err.lan_ip required
 lif:err.mac and ip required
@@ -64468,11 +64936,13 @@ lij:err.internal error
 lij:err.invalid content-length
 lij:err.invalid duid
 lij:err.invalid duid/ip or hostname too long
+lij:err.invalid hostname
 lij:err.invalid http version
 lij:err.invalid id
 lij:err.invalid kbps
 lij:err.invalid mac
 lij:err.invalid mac/ip or hostname too long
+lij:err.invalid proto
 lij:err.invalid replace_mac
 lij:err.mac and ip required
 lij:err.malformed header field
@@ -64742,11 +65212,13 @@ lkt:err.internal error
 lkt:err.invalid content-length
 lkt:err.invalid duid
 lkt:err.invalid duid/ip or hostname too long
+lkt:err.invalid hostname
 lkt:err.invalid http version
 lkt:err.invalid id
 lkt:err.invalid kbps
 lkt:err.invalid mac
 lkt:err.invalid mac/ip or hostname too long
+lkt:err.invalid proto
 lkt:err.invalid replace_mac
 lkt:err.mac and ip required
 lkt:err.malformed header field
@@ -65017,11 +65489,13 @@ lld:err.internal error
 lld:err.invalid content-length
 lld:err.invalid duid
 lld:err.invalid duid/ip or hostname too long
+lld:err.invalid hostname
 lld:err.invalid http version
 lld:err.invalid id
 lld:err.invalid kbps
 lld:err.invalid mac
 lld:err.invalid mac/ip or hostname too long
+lld:err.invalid proto
 lld:err.invalid replace_mac
 lld:err.lan_ip required
 lld:err.mac and ip required
@@ -65292,11 +65766,13 @@ lmo:err.internal error
 lmo:err.invalid content-length
 lmo:err.invalid duid
 lmo:err.invalid duid/ip or hostname too long
+lmo:err.invalid hostname
 lmo:err.invalid http version
 lmo:err.invalid id
 lmo:err.invalid kbps
 lmo:err.invalid mac
 lmo:err.invalid mac/ip or hostname too long
+lmo:err.invalid proto
 lmo:err.invalid replace_mac
 lmo:err.mac and ip required
 lmo:err.malformed header field
@@ -65566,11 +66042,13 @@ ln:err.internal error
 ln:err.invalid content-length
 ln:err.invalid duid
 ln:err.invalid duid/ip or hostname too long
+ln:err.invalid hostname
 ln:err.invalid http version
 ln:err.invalid id
 ln:err.invalid kbps
 ln:err.invalid mac
 ln:err.invalid mac/ip or hostname too long
+ln:err.invalid proto
 ln:err.invalid replace_mac
 ln:err.mac and ip required
 ln:err.malformed header field
@@ -65840,11 +66318,13 @@ lo:err.internal error
 lo:err.invalid content-length
 lo:err.invalid duid
 lo:err.invalid duid/ip or hostname too long
+lo:err.invalid hostname
 lo:err.invalid http version
 lo:err.invalid id
 lo:err.invalid kbps
 lo:err.invalid mac
 lo:err.invalid mac/ip or hostname too long
+lo:err.invalid proto
 lo:err.invalid replace_mac
 lo:err.mac and ip required
 lo:err.malformed header field
@@ -66115,11 +66595,13 @@ lom:err.internal error
 lom:err.invalid content-length
 lom:err.invalid duid
 lom:err.invalid duid/ip or hostname too long
+lom:err.invalid hostname
 lom:err.invalid http version
 lom:err.invalid id
 lom:err.invalid kbps
 lom:err.invalid mac
 lom:err.invalid mac/ip or hostname too long
+lom:err.invalid proto
 lom:err.invalid replace_mac
 lom:err.lan_ip required
 lom:err.mac and ip required
@@ -66391,11 +66873,13 @@ loz:err.internal error
 loz:err.invalid content-length
 loz:err.invalid duid
 loz:err.invalid duid/ip or hostname too long
+loz:err.invalid hostname
 loz:err.invalid http version
 loz:err.invalid id
 loz:err.invalid kbps
 loz:err.invalid mac
 loz:err.invalid mac/ip or hostname too long
+loz:err.invalid proto
 loz:err.invalid replace_mac
 loz:err.lan_ip required
 loz:err.mac and ip required
@@ -66666,11 +67150,13 @@ lt:err.internal error
 lt:err.invalid content-length
 lt:err.invalid duid
 lt:err.invalid duid/ip or hostname too long
+lt:err.invalid hostname
 lt:err.invalid http version
 lt:err.invalid id
 lt:err.invalid kbps
 lt:err.invalid mac
 lt:err.invalid mac/ip or hostname too long
+lt:err.invalid proto
 lt:err.invalid replace_mac
 lt:err.mac and ip required
 lt:err.malformed header field
@@ -66940,11 +67426,13 @@ lu:err.internal error
 lu:err.invalid content-length
 lu:err.invalid duid
 lu:err.invalid duid/ip or hostname too long
+lu:err.invalid hostname
 lu:err.invalid http version
 lu:err.invalid id
 lu:err.invalid kbps
 lu:err.invalid mac
 lu:err.invalid mac/ip or hostname too long
+lu:err.invalid proto
 lu:err.invalid replace_mac
 lu:err.mac and ip required
 lu:err.malformed header field
@@ -67215,11 +67703,13 @@ lua:err.internal error
 lua:err.invalid content-length
 lua:err.invalid duid
 lua:err.invalid duid/ip or hostname too long
+lua:err.invalid hostname
 lua:err.invalid http version
 lua:err.invalid id
 lua:err.invalid kbps
 lua:err.invalid mac
 lua:err.invalid mac/ip or hostname too long
+lua:err.invalid proto
 lua:err.invalid replace_mac
 lua:err.lan_ip required
 lua:err.mac and ip required
@@ -67490,11 +67980,13 @@ lub:err.internal error
 lub:err.invalid content-length
 lub:err.invalid duid
 lub:err.invalid duid/ip or hostname too long
+lub:err.invalid hostname
 lub:err.invalid http version
 lub:err.invalid id
 lub:err.invalid kbps
 lub:err.invalid mac
 lub:err.invalid mac/ip or hostname too long
+lub:err.invalid proto
 lub:err.invalid replace_mac
 lub:err.mac and ip required
 lub:err.malformed header field
@@ -67764,11 +68256,13 @@ luo:err.internal error
 luo:err.invalid content-length
 luo:err.invalid duid
 luo:err.invalid duid/ip or hostname too long
+luo:err.invalid hostname
 luo:err.invalid http version
 luo:err.invalid id
 luo:err.invalid kbps
 luo:err.invalid mac
 luo:err.invalid mac/ip or hostname too long
+luo:err.invalid proto
 luo:err.invalid replace_mac
 luo:err.mac and ip required
 luo:err.malformed header field
@@ -68039,11 +68533,13 @@ lus:err.internal error
 lus:err.invalid content-length
 lus:err.invalid duid
 lus:err.invalid duid/ip or hostname too long
+lus:err.invalid hostname
 lus:err.invalid http version
 lus:err.invalid id
 lus:err.invalid kbps
 lus:err.invalid mac
 lus:err.invalid mac/ip or hostname too long
+lus:err.invalid proto
 lus:err.invalid replace_mac
 lus:err.lan_ip required
 lus:err.mac and ip required
@@ -68314,11 +68810,13 @@ lv:err.internal error
 lv:err.invalid content-length
 lv:err.invalid duid
 lv:err.invalid duid/ip or hostname too long
+lv:err.invalid hostname
 lv:err.invalid http version
 lv:err.invalid id
 lv:err.invalid kbps
 lv:err.invalid mac
 lv:err.invalid mac/ip or hostname too long
+lv:err.invalid proto
 lv:err.invalid replace_mac
 lv:err.mac and ip required
 lv:err.malformed header field
@@ -68589,11 +69087,13 @@ lzz:err.internal error
 lzz:err.invalid content-length
 lzz:err.invalid duid
 lzz:err.invalid duid/ip or hostname too long
+lzz:err.invalid hostname
 lzz:err.invalid http version
 lzz:err.invalid id
 lzz:err.invalid kbps
 lzz:err.invalid mac
 lzz:err.invalid mac/ip or hostname too long
+lzz:err.invalid proto
 lzz:err.invalid replace_mac
 lzz:err.lan_ip required
 lzz:err.mac and ip required
@@ -68864,11 +69364,13 @@ mad:err.internal error
 mad:err.invalid content-length
 mad:err.invalid duid
 mad:err.invalid duid/ip or hostname too long
+mad:err.invalid hostname
 mad:err.invalid http version
 mad:err.invalid id
 mad:err.invalid kbps
 mad:err.invalid mac
 mad:err.invalid mac/ip or hostname too long
+mad:err.invalid proto
 mad:err.invalid replace_mac
 mad:err.mac and ip required
 mad:err.malformed header field
@@ -69138,11 +69640,13 @@ mag:err.internal error
 mag:err.invalid content-length
 mag:err.invalid duid
 mag:err.invalid duid/ip or hostname too long
+mag:err.invalid hostname
 mag:err.invalid http version
 mag:err.invalid id
 mag:err.invalid kbps
 mag:err.invalid mac
 mag:err.invalid mac/ip or hostname too long
+mag:err.invalid proto
 mag:err.invalid replace_mac
 mag:err.mac and ip required
 mag:err.malformed header field
@@ -69412,11 +69916,13 @@ mai:err.internal error
 mai:err.invalid content-length
 mai:err.invalid duid
 mai:err.invalid duid/ip or hostname too long
+mai:err.invalid hostname
 mai:err.invalid http version
 mai:err.invalid id
 mai:err.invalid kbps
 mai:err.invalid mac
 mai:err.invalid mac/ip or hostname too long
+mai:err.invalid proto
 mai:err.invalid replace_mac
 mai:err.mac and ip required
 mai:err.malformed header field
@@ -69686,11 +70192,13 @@ mam:err.internal error
 mam:err.invalid content-length
 mam:err.invalid duid
 mam:err.invalid duid/ip or hostname too long
+mam:err.invalid hostname
 mam:err.invalid http version
 mam:err.invalid id
 mam:err.invalid kbps
 mam:err.invalid mac
 mam:err.invalid mac/ip or hostname too long
+mam:err.invalid proto
 mam:err.invalid replace_mac
 mam:err.mac and ip required
 mam:err.malformed header field
@@ -69961,11 +70469,13 @@ mas:err.internal error
 mas:err.invalid content-length
 mas:err.invalid duid
 mas:err.invalid duid/ip or hostname too long
+mas:err.invalid hostname
 mas:err.invalid http version
 mas:err.invalid id
 mas:err.invalid kbps
 mas:err.invalid mac
 mas:err.invalid mac/ip or hostname too long
+mas:err.invalid proto
 mas:err.invalid replace_mac
 mas:err.lan_ip required
 mas:err.mac and ip required
@@ -70236,11 +70746,13 @@ mdf:err.internal error
 mdf:err.invalid content-length
 mdf:err.invalid duid
 mdf:err.invalid duid/ip or hostname too long
+mdf:err.invalid hostname
 mdf:err.invalid http version
 mdf:err.invalid id
 mdf:err.invalid kbps
 mdf:err.invalid mac
 mdf:err.invalid mac/ip or hostname too long
+mdf:err.invalid proto
 mdf:err.invalid replace_mac
 mdf:err.mac and ip required
 mdf:err.malformed header field
@@ -70511,11 +71023,13 @@ men:err.internal error
 men:err.invalid content-length
 men:err.invalid duid
 men:err.invalid duid/ip or hostname too long
+men:err.invalid hostname
 men:err.invalid http version
 men:err.invalid id
 men:err.invalid kbps
 men:err.invalid mac
 men:err.invalid mac/ip or hostname too long
+men:err.invalid proto
 men:err.invalid replace_mac
 men:err.lan_ip required
 men:err.mac and ip required
@@ -70787,11 +71301,13 @@ mer:err.internal error
 mer:err.invalid content-length
 mer:err.invalid duid
 mer:err.invalid duid/ip or hostname too long
+mer:err.invalid hostname
 mer:err.invalid http version
 mer:err.invalid id
 mer:err.invalid kbps
 mer:err.invalid mac
 mer:err.invalid mac/ip or hostname too long
+mer:err.invalid proto
 mer:err.invalid replace_mac
 mer:err.lan_ip required
 mer:err.mac and ip required
@@ -71063,11 +71579,13 @@ mfa:err.internal error
 mfa:err.invalid content-length
 mfa:err.invalid duid
 mfa:err.invalid duid/ip or hostname too long
+mfa:err.invalid hostname
 mfa:err.invalid http version
 mfa:err.invalid id
 mfa:err.invalid kbps
 mfa:err.invalid mac
 mfa:err.invalid mac/ip or hostname too long
+mfa:err.invalid proto
 mfa:err.invalid replace_mac
 mfa:err.lan_ip required
 mfa:err.mac and ip required
@@ -71338,11 +71856,13 @@ mfe:err.internal error
 mfe:err.invalid content-length
 mfe:err.invalid duid
 mfe:err.invalid duid/ip or hostname too long
+mfe:err.invalid hostname
 mfe:err.invalid http version
 mfe:err.invalid id
 mfe:err.invalid kbps
 mfe:err.invalid mac
 mfe:err.invalid mac/ip or hostname too long
+mfe:err.invalid proto
 mfe:err.invalid replace_mac
 mfe:err.mac and ip required
 mfe:err.malformed header field
@@ -71612,11 +72132,13 @@ mg:err.internal error
 mg:err.invalid content-length
 mg:err.invalid duid
 mg:err.invalid duid/ip or hostname too long
+mg:err.invalid hostname
 mg:err.invalid http version
 mg:err.invalid id
 mg:err.invalid kbps
 mg:err.invalid mac
 mg:err.invalid mac/ip or hostname too long
+mg:err.invalid proto
 mg:err.invalid replace_mac
 mg:err.mac and ip required
 mg:err.malformed header field
@@ -71886,11 +72408,13 @@ mh:err.internal error
 mh:err.invalid content-length
 mh:err.invalid duid
 mh:err.invalid duid/ip or hostname too long
+mh:err.invalid hostname
 mh:err.invalid http version
 mh:err.invalid id
 mh:err.invalid kbps
 mh:err.invalid mac
 mh:err.invalid mac/ip or hostname too long
+mh:err.invalid proto
 mh:err.invalid replace_mac
 mh:err.mac and ip required
 mh:err.malformed header field
@@ -72160,11 +72684,13 @@ mhr:err.internal error
 mhr:err.invalid content-length
 mhr:err.invalid duid
 mhr:err.invalid duid/ip or hostname too long
+mhr:err.invalid hostname
 mhr:err.invalid http version
 mhr:err.invalid id
 mhr:err.invalid kbps
 mhr:err.invalid mac
 mhr:err.invalid mac/ip or hostname too long
+mhr:err.invalid proto
 mhr:err.invalid replace_mac
 mhr:err.mac and ip required
 mhr:err.malformed header field
@@ -72434,11 +72960,13 @@ mi:err.internal error
 mi:err.invalid content-length
 mi:err.invalid duid
 mi:err.invalid duid/ip or hostname too long
+mi:err.invalid hostname
 mi:err.invalid http version
 mi:err.invalid id
 mi:err.invalid kbps
 mi:err.invalid mac
 mi:err.invalid mac/ip or hostname too long
+mi:err.invalid proto
 mi:err.invalid replace_mac
 mi:err.mac and ip required
 mi:err.malformed header field
@@ -72709,11 +73237,13 @@ mic:err.internal error
 mic:err.invalid content-length
 mic:err.invalid duid
 mic:err.invalid duid/ip or hostname too long
+mic:err.invalid hostname
 mic:err.invalid http version
 mic:err.invalid id
 mic:err.invalid kbps
 mic:err.invalid mac
 mic:err.invalid mac/ip or hostname too long
+mic:err.invalid proto
 mic:err.invalid replace_mac
 mic:err.lan_ip required
 mic:err.mac and ip required
@@ -72984,11 +73514,13 @@ min:err.internal error
 min:err.invalid content-length
 min:err.invalid duid
 min:err.invalid duid/ip or hostname too long
+min:err.invalid hostname
 min:err.invalid http version
 min:err.invalid id
 min:err.invalid kbps
 min:err.invalid mac
 min:err.invalid mac/ip or hostname too long
+min:err.invalid proto
 min:err.invalid replace_mac
 min:err.mac and ip required
 min:err.malformed header field
@@ -73259,11 +73791,13 @@ mix:err.internal error
 mix:err.invalid content-length
 mix:err.invalid duid
 mix:err.invalid duid/ip or hostname too long
+mix:err.invalid hostname
 mix:err.invalid http version
 mix:err.invalid id
 mix:err.invalid kbps
 mix:err.invalid mac
 mix:err.invalid mac/ip or hostname too long
+mix:err.invalid proto
 mix:err.invalid replace_mac
 mix:err.lan_ip required
 mix:err.mac and ip required
@@ -73534,11 +74068,13 @@ mk:err.internal error
 mk:err.invalid content-length
 mk:err.invalid duid
 mk:err.invalid duid/ip or hostname too long
+mk:err.invalid hostname
 mk:err.invalid http version
 mk:err.invalid id
 mk:err.invalid kbps
 mk:err.invalid mac
 mk:err.invalid mac/ip or hostname too long
+mk:err.invalid proto
 mk:err.invalid replace_mac
 mk:err.mac and ip required
 mk:err.malformed header field
@@ -73808,11 +74344,13 @@ ml:err.internal error
 ml:err.invalid content-length
 ml:err.invalid duid
 ml:err.invalid duid/ip or hostname too long
+ml:err.invalid hostname
 ml:err.invalid http version
 ml:err.invalid id
 ml:err.invalid kbps
 ml:err.invalid mac
 ml:err.invalid mac/ip or hostname too long
+ml:err.invalid proto
 ml:err.invalid replace_mac
 ml:err.mac and ip required
 ml:err.malformed header field
@@ -74082,11 +74620,13 @@ mn:err.internal error
 mn:err.invalid content-length
 mn:err.invalid duid
 mn:err.invalid duid/ip or hostname too long
+mn:err.invalid hostname
 mn:err.invalid http version
 mn:err.invalid id
 mn:err.invalid kbps
 mn:err.invalid mac
 mn:err.invalid mac/ip or hostname too long
+mn:err.invalid proto
 mn:err.invalid replace_mac
 mn:err.mac and ip required
 mn:err.malformed header field
@@ -74356,11 +74896,13 @@ mni:err.internal error
 mni:err.invalid content-length
 mni:err.invalid duid
 mni:err.invalid duid/ip or hostname too long
+mni:err.invalid hostname
 mni:err.invalid http version
 mni:err.invalid id
 mni:err.invalid kbps
 mni:err.invalid mac
 mni:err.invalid mac/ip or hostname too long
+mni:err.invalid proto
 mni:err.invalid replace_mac
 mni:err.mac and ip required
 mni:err.malformed header field
@@ -74631,11 +75173,13 @@ mnk:err.internal error
 mnk:err.invalid content-length
 mnk:err.invalid duid
 mnk:err.invalid duid/ip or hostname too long
+mnk:err.invalid hostname
 mnk:err.invalid http version
 mnk:err.invalid id
 mnk:err.invalid kbps
 mnk:err.invalid mac
 mnk:err.invalid mac/ip or hostname too long
+mnk:err.invalid proto
 mnk:err.invalid replace_mac
 mnk:err.lan_ip required
 mnk:err.mac and ip required
@@ -74907,11 +75451,13 @@ mnp:err.internal error
 mnp:err.invalid content-length
 mnp:err.invalid duid
 mnp:err.invalid duid/ip or hostname too long
+mnp:err.invalid hostname
 mnp:err.invalid http version
 mnp:err.invalid id
 mnp:err.invalid kbps
 mnp:err.invalid mac
 mnp:err.invalid mac/ip or hostname too long
+mnp:err.invalid proto
 mnp:err.invalid replace_mac
 mnp:err.lan_ip required
 mnp:err.mac and ip required
@@ -75183,11 +75729,13 @@ mns:err.internal error
 mns:err.invalid content-length
 mns:err.invalid duid
 mns:err.invalid duid/ip or hostname too long
+mns:err.invalid hostname
 mns:err.invalid http version
 mns:err.invalid id
 mns:err.invalid kbps
 mns:err.invalid mac
 mns:err.invalid mac/ip or hostname too long
+mns:err.invalid proto
 mns:err.invalid replace_mac
 mns:err.lan_ip required
 mns:err.mac and ip required
@@ -75458,11 +76006,13 @@ mos:err.internal error
 mos:err.invalid content-length
 mos:err.invalid duid
 mos:err.invalid duid/ip or hostname too long
+mos:err.invalid hostname
 mos:err.invalid http version
 mos:err.invalid id
 mos:err.invalid kbps
 mos:err.invalid mac
 mos:err.invalid mac/ip or hostname too long
+mos:err.invalid proto
 mos:err.invalid replace_mac
 mos:err.mac and ip required
 mos:err.malformed header field
@@ -75732,11 +76282,13 @@ mr:err.internal error
 mr:err.invalid content-length
 mr:err.invalid duid
 mr:err.invalid duid/ip or hostname too long
+mr:err.invalid hostname
 mr:err.invalid http version
 mr:err.invalid id
 mr:err.invalid kbps
 mr:err.invalid mac
 mr:err.invalid mac/ip or hostname too long
+mr:err.invalid proto
 mr:err.invalid replace_mac
 mr:err.mac and ip required
 mr:err.malformed header field
@@ -76007,11 +76559,13 @@ mrw:err.internal error
 mrw:err.invalid content-length
 mrw:err.invalid duid
 mrw:err.invalid duid/ip or hostname too long
+mrw:err.invalid hostname
 mrw:err.invalid http version
 mrw:err.invalid id
 mrw:err.invalid kbps
 mrw:err.invalid mac
 mrw:err.invalid mac/ip or hostname too long
+mrw:err.invalid proto
 mrw:err.invalid replace_mac
 mrw:err.lan_ip required
 mrw:err.mac and ip required
@@ -76282,11 +76836,13 @@ ms:err.internal error
 ms:err.invalid content-length
 ms:err.invalid duid
 ms:err.invalid duid/ip or hostname too long
+ms:err.invalid hostname
 ms:err.invalid http version
 ms:err.invalid id
 ms:err.invalid kbps
 ms:err.invalid mac
 ms:err.invalid mac/ip or hostname too long
+ms:err.invalid proto
 ms:err.invalid replace_mac
 ms:err.mac and ip required
 ms:err.malformed header field
@@ -76556,11 +77112,13 @@ mt:err.internal error
 mt:err.invalid content-length
 mt:err.invalid duid
 mt:err.invalid duid/ip or hostname too long
+mt:err.invalid hostname
 mt:err.invalid http version
 mt:err.invalid id
 mt:err.invalid kbps
 mt:err.invalid mac
 mt:err.invalid mac/ip or hostname too long
+mt:err.invalid proto
 mt:err.invalid replace_mac
 mt:err.mac and ip required
 mt:err.malformed header field
@@ -76831,11 +77389,13 @@ mua:err.internal error
 mua:err.invalid content-length
 mua:err.invalid duid
 mua:err.invalid duid/ip or hostname too long
+mua:err.invalid hostname
 mua:err.invalid http version
 mua:err.invalid id
 mua:err.invalid kbps
 mua:err.invalid mac
 mua:err.invalid mac/ip or hostname too long
+mua:err.invalid proto
 mua:err.invalid replace_mac
 mua:err.lan_ip required
 mua:err.mac and ip required
@@ -77107,11 +77667,13 @@ mus:err.internal error
 mus:err.invalid content-length
 mus:err.invalid duid
 mus:err.invalid duid/ip or hostname too long
+mus:err.invalid hostname
 mus:err.invalid http version
 mus:err.invalid id
 mus:err.invalid kbps
 mus:err.invalid mac
 mus:err.invalid mac/ip or hostname too long
+mus:err.invalid proto
 mus:err.invalid replace_mac
 mus:err.lan_ip required
 mus:err.mac and ip required
@@ -77382,11 +77944,13 @@ mwl:err.internal error
 mwl:err.invalid content-length
 mwl:err.invalid duid
 mwl:err.invalid duid/ip or hostname too long
+mwl:err.invalid hostname
 mwl:err.invalid http version
 mwl:err.invalid id
 mwl:err.invalid kbps
 mwl:err.invalid mac
 mwl:err.invalid mac/ip or hostname too long
+mwl:err.invalid proto
 mwl:err.invalid replace_mac
 mwl:err.mac and ip required
 mwl:err.malformed header field
@@ -77657,11 +78221,13 @@ mww:err.internal error
 mww:err.invalid content-length
 mww:err.invalid duid
 mww:err.invalid duid/ip or hostname too long
+mww:err.invalid hostname
 mww:err.invalid http version
 mww:err.invalid id
 mww:err.invalid kbps
 mww:err.invalid mac
 mww:err.invalid mac/ip or hostname too long
+mww:err.invalid proto
 mww:err.invalid replace_mac
 mww:err.lan_ip required
 mww:err.mac and ip required
@@ -77932,11 +78498,13 @@ my:err.internal error
 my:err.invalid content-length
 my:err.invalid duid
 my:err.invalid duid/ip or hostname too long
+my:err.invalid hostname
 my:err.invalid http version
 my:err.invalid id
 my:err.invalid kbps
 my:err.invalid mac
 my:err.invalid mac/ip or hostname too long
+my:err.invalid proto
 my:err.invalid replace_mac
 my:err.mac and ip required
 my:err.malformed header field
@@ -78206,11 +78774,13 @@ myv:err.internal error
 myv:err.invalid content-length
 myv:err.invalid duid
 myv:err.invalid duid/ip or hostname too long
+myv:err.invalid hostname
 myv:err.invalid http version
 myv:err.invalid id
 myv:err.invalid kbps
 myv:err.invalid mac
 myv:err.invalid mac/ip or hostname too long
+myv:err.invalid proto
 myv:err.invalid replace_mac
 myv:err.mac and ip required
 myv:err.malformed header field
@@ -78482,11 +79052,13 @@ mzn:err.internal error
 mzn:err.invalid content-length
 mzn:err.invalid duid
 mzn:err.invalid duid/ip or hostname too long
+mzn:err.invalid hostname
 mzn:err.invalid http version
 mzn:err.invalid id
 mzn:err.invalid kbps
 mzn:err.invalid mac
 mzn:err.invalid mac/ip or hostname too long
+mzn:err.invalid proto
 mzn:err.invalid replace_mac
 mzn:err.lan_ip required
 mzn:err.mac and ip required
@@ -78757,11 +79329,13 @@ na:err.internal error
 na:err.invalid content-length
 na:err.invalid duid
 na:err.invalid duid/ip or hostname too long
+na:err.invalid hostname
 na:err.invalid http version
 na:err.invalid id
 na:err.invalid kbps
 na:err.invalid mac
 na:err.invalid mac/ip or hostname too long
+na:err.invalid proto
 na:err.invalid replace_mac
 na:err.mac and ip required
 na:err.malformed header field
@@ -79031,11 +79605,13 @@ nah:err.internal error
 nah:err.invalid content-length
 nah:err.invalid duid
 nah:err.invalid duid/ip or hostname too long
+nah:err.invalid hostname
 nah:err.invalid http version
 nah:err.invalid id
 nah:err.invalid kbps
 nah:err.invalid mac
 nah:err.invalid mac/ip or hostname too long
+nah:err.invalid proto
 nah:err.invalid replace_mac
 nah:err.mac and ip required
 nah:err.malformed header field
@@ -79305,11 +79881,13 @@ nan:err.internal error
 nan:err.invalid content-length
 nan:err.invalid duid
 nan:err.invalid duid/ip or hostname too long
+nan:err.invalid hostname
 nan:err.invalid http version
 nan:err.invalid id
 nan:err.invalid kbps
 nan:err.invalid mac
 nan:err.invalid mac/ip or hostname too long
+nan:err.invalid proto
 nan:err.invalid replace_mac
 nan:err.mac and ip required
 nan:err.malformed header field
@@ -79579,11 +80157,13 @@ nap:err.internal error
 nap:err.invalid content-length
 nap:err.invalid duid
 nap:err.invalid duid/ip or hostname too long
+nap:err.invalid hostname
 nap:err.invalid http version
 nap:err.invalid id
 nap:err.invalid kbps
 nap:err.invalid mac
 nap:err.invalid mac/ip or hostname too long
+nap:err.invalid proto
 nap:err.invalid replace_mac
 nap:err.mac and ip required
 nap:err.malformed header field
@@ -79853,11 +80433,13 @@ nb:err.internal error
 nb:err.invalid content-length
 nb:err.invalid duid
 nb:err.invalid duid/ip or hostname too long
+nb:err.invalid hostname
 nb:err.invalid http version
 nb:err.invalid id
 nb:err.invalid kbps
 nb:err.invalid mac
 nb:err.invalid mac/ip or hostname too long
+nb:err.invalid proto
 nb:err.invalid replace_mac
 nb:err.mac and ip required
 nb:err.malformed header field
@@ -80127,11 +80709,13 @@ nd:err.internal error
 nd:err.invalid content-length
 nd:err.invalid duid
 nd:err.invalid duid/ip or hostname too long
+nd:err.invalid hostname
 nd:err.invalid http version
 nd:err.invalid id
 nd:err.invalid kbps
 nd:err.invalid mac
 nd:err.invalid mac/ip or hostname too long
+nd:err.invalid proto
 nd:err.invalid replace_mac
 nd:err.mac and ip required
 nd:err.malformed header field
@@ -80401,11 +80985,13 @@ nds:err.internal error
 nds:err.invalid content-length
 nds:err.invalid duid
 nds:err.invalid duid/ip or hostname too long
+nds:err.invalid hostname
 nds:err.invalid http version
 nds:err.invalid id
 nds:err.invalid kbps
 nds:err.invalid mac
 nds:err.invalid mac/ip or hostname too long
+nds:err.invalid proto
 nds:err.invalid replace_mac
 nds:err.mac and ip required
 nds:err.malformed header field
@@ -80675,11 +81261,13 @@ ne:err.internal error
 ne:err.invalid content-length
 ne:err.invalid duid
 ne:err.invalid duid/ip or hostname too long
+ne:err.invalid hostname
 ne:err.invalid http version
 ne:err.invalid id
 ne:err.invalid kbps
 ne:err.invalid mac
 ne:err.invalid mac/ip or hostname too long
+ne:err.invalid proto
 ne:err.invalid replace_mac
 ne:err.mac and ip required
 ne:err.malformed header field
@@ -80949,11 +81537,13 @@ new:err.internal error
 new:err.invalid content-length
 new:err.invalid duid
 new:err.invalid duid/ip or hostname too long
+new:err.invalid hostname
 new:err.invalid http version
 new:err.invalid id
 new:err.invalid kbps
 new:err.invalid mac
 new:err.invalid mac/ip or hostname too long
+new:err.invalid proto
 new:err.invalid replace_mac
 new:err.mac and ip required
 new:err.malformed header field
@@ -81223,11 +81813,13 @@ ng:err.internal error
 ng:err.invalid content-length
 ng:err.invalid duid
 ng:err.invalid duid/ip or hostname too long
+ng:err.invalid hostname
 ng:err.invalid http version
 ng:err.invalid id
 ng:err.invalid kbps
 ng:err.invalid mac
 ng:err.invalid mac/ip or hostname too long
+ng:err.invalid proto
 ng:err.invalid replace_mac
 ng:err.mac and ip required
 ng:err.malformed header field
@@ -81497,11 +82089,13 @@ niu:err.internal error
 niu:err.invalid content-length
 niu:err.invalid duid
 niu:err.invalid duid/ip or hostname too long
+niu:err.invalid hostname
 niu:err.invalid http version
 niu:err.invalid id
 niu:err.invalid kbps
 niu:err.invalid mac
 niu:err.invalid mac/ip or hostname too long
+niu:err.invalid proto
 niu:err.invalid replace_mac
 niu:err.mac and ip required
 niu:err.malformed header field
@@ -81771,11 +82365,13 @@ nl:err.internal error
 nl:err.invalid content-length
 nl:err.invalid duid
 nl:err.invalid duid/ip or hostname too long
+nl:err.invalid hostname
 nl:err.invalid http version
 nl:err.invalid id
 nl:err.invalid kbps
 nl:err.invalid mac
 nl:err.invalid mac/ip or hostname too long
+nl:err.invalid proto
 nl:err.invalid replace_mac
 nl:err.mac and ip required
 nl:err.malformed header field
@@ -82047,11 +82643,13 @@ nn:err.internal error
 nn:err.invalid content-length
 nn:err.invalid duid
 nn:err.invalid duid/ip or hostname too long
+nn:err.invalid hostname
 nn:err.invalid http version
 nn:err.invalid id
 nn:err.invalid kbps
 nn:err.invalid mac
 nn:err.invalid mac/ip or hostname too long
+nn:err.invalid proto
 nn:err.invalid replace_mac
 nn:err.mac and ip required
 nn:err.malformed header field
@@ -82322,11 +82920,13 @@ no:err.internal error
 no:err.invalid content-length
 no:err.invalid duid
 no:err.invalid duid/ip or hostname too long
+no:err.invalid hostname
 no:err.invalid http version
 no:err.invalid id
 no:err.invalid kbps
 no:err.invalid mac
 no:err.invalid mac/ip or hostname too long
+no:err.invalid proto
 no:err.invalid replace_mac
 no:err.mac and ip required
 no:err.malformed header field
@@ -82597,11 +83197,13 @@ nog:err.internal error
 nog:err.invalid content-length
 nog:err.invalid duid
 nog:err.invalid duid/ip or hostname too long
+nog:err.invalid hostname
 nog:err.invalid http version
 nog:err.invalid id
 nog:err.invalid kbps
 nog:err.invalid mac
 nog:err.invalid mac/ip or hostname too long
+nog:err.invalid proto
 nog:err.invalid replace_mac
 nog:err.lan_ip required
 nog:err.mac and ip required
@@ -82872,11 +83474,13 @@ nr:err.internal error
 nr:err.invalid content-length
 nr:err.invalid duid
 nr:err.invalid duid/ip or hostname too long
+nr:err.invalid hostname
 nr:err.invalid http version
 nr:err.invalid id
 nr:err.invalid kbps
 nr:err.invalid mac
 nr:err.invalid mac/ip or hostname too long
+nr:err.invalid proto
 nr:err.invalid replace_mac
 nr:err.mac and ip required
 nr:err.malformed header field
@@ -83146,11 +83750,13 @@ nrm:err.internal error
 nrm:err.invalid content-length
 nrm:err.invalid duid
 nrm:err.invalid duid/ip or hostname too long
+nrm:err.invalid hostname
 nrm:err.invalid http version
 nrm:err.invalid id
 nrm:err.invalid kbps
 nrm:err.invalid mac
 nrm:err.invalid mac/ip or hostname too long
+nrm:err.invalid proto
 nrm:err.invalid replace_mac
 nrm:err.mac and ip required
 nrm:err.malformed header field
@@ -83420,11 +84026,13 @@ nso:err.internal error
 nso:err.invalid content-length
 nso:err.invalid duid
 nso:err.invalid duid/ip or hostname too long
+nso:err.invalid hostname
 nso:err.invalid http version
 nso:err.invalid id
 nso:err.invalid kbps
 nso:err.invalid mac
 nso:err.invalid mac/ip or hostname too long
+nso:err.invalid proto
 nso:err.invalid replace_mac
 nso:err.mac and ip required
 nso:err.malformed header field
@@ -83695,11 +84303,13 @@ nus:err.internal error
 nus:err.invalid content-length
 nus:err.invalid duid
 nus:err.invalid duid/ip or hostname too long
+nus:err.invalid hostname
 nus:err.invalid http version
 nus:err.invalid id
 nus:err.invalid kbps
 nus:err.invalid mac
 nus:err.invalid mac/ip or hostname too long
+nus:err.invalid proto
 nus:err.invalid replace_mac
 nus:err.lan_ip required
 nus:err.mac and ip required
@@ -83970,11 +84580,13 @@ nv:err.internal error
 nv:err.invalid content-length
 nv:err.invalid duid
 nv:err.invalid duid/ip or hostname too long
+nv:err.invalid hostname
 nv:err.invalid http version
 nv:err.invalid id
 nv:err.invalid kbps
 nv:err.invalid mac
 nv:err.invalid mac/ip or hostname too long
+nv:err.invalid proto
 nv:err.invalid replace_mac
 nv:err.mac and ip required
 nv:err.malformed header field
@@ -84244,11 +84856,13 @@ ny:err.internal error
 ny:err.invalid content-length
 ny:err.invalid duid
 ny:err.invalid duid/ip or hostname too long
+ny:err.invalid hostname
 ny:err.invalid http version
 ny:err.invalid id
 ny:err.invalid kbps
 ny:err.invalid mac
 ny:err.invalid mac/ip or hostname too long
+ny:err.invalid proto
 ny:err.invalid replace_mac
 ny:err.mac and ip required
 ny:err.malformed header field
@@ -84539,11 +85153,13 @@ nyn:err.internal error
 nyn:err.invalid content-length
 nyn:err.invalid duid
 nyn:err.invalid duid/ip or hostname too long
+nyn:err.invalid hostname
 nyn:err.invalid http version
 nyn:err.invalid id
 nyn:err.invalid kbps
 nyn:err.invalid mac
 nyn:err.invalid mac/ip or hostname too long
+nyn:err.invalid proto
 nyn:err.invalid replace_mac
 nyn:err.mac and ip required
 nyn:err.malformed header field
@@ -84826,11 +85442,13 @@ oc:err.internal error
 oc:err.invalid content-length
 oc:err.invalid duid
 oc:err.invalid duid/ip or hostname too long
+oc:err.invalid hostname
 oc:err.invalid http version
 oc:err.invalid id
 oc:err.invalid kbps
 oc:err.invalid mac
 oc:err.invalid mac/ip or hostname too long
+oc:err.invalid proto
 oc:err.invalid replace_mac
 oc:err.mac and ip required
 oc:err.malformed header field
@@ -85100,11 +85718,13 @@ oj:err.internal error
 oj:err.invalid content-length
 oj:err.invalid duid
 oj:err.invalid duid/ip or hostname too long
+oj:err.invalid hostname
 oj:err.invalid http version
 oj:err.invalid id
 oj:err.invalid kbps
 oj:err.invalid mac
 oj:err.invalid mac/ip or hostname too long
+oj:err.invalid proto
 oj:err.invalid replace_mac
 oj:err.mac and ip required
 oj:err.malformed header field
@@ -85375,11 +85995,13 @@ olo:err.internal error
 olo:err.invalid content-length
 olo:err.invalid duid
 olo:err.invalid duid/ip or hostname too long
+olo:err.invalid hostname
 olo:err.invalid http version
 olo:err.invalid id
 olo:err.invalid kbps
 olo:err.invalid mac
 olo:err.invalid mac/ip or hostname too long
+olo:err.invalid proto
 olo:err.invalid replace_mac
 olo:err.lan_ip required
 olo:err.mac and ip required
@@ -85650,11 +86272,13 @@ om:err.internal error
 om:err.invalid content-length
 om:err.invalid duid
 om:err.invalid duid/ip or hostname too long
+om:err.invalid hostname
 om:err.invalid http version
 om:err.invalid id
 om:err.invalid kbps
 om:err.invalid mac
 om:err.invalid mac/ip or hostname too long
+om:err.invalid proto
 om:err.invalid replace_mac
 om:err.mac and ip required
 om:err.malformed header field
@@ -85924,11 +86548,13 @@ or:err.internal error
 or:err.invalid content-length
 or:err.invalid duid
 or:err.invalid duid/ip or hostname too long
+or:err.invalid hostname
 or:err.invalid http version
 or:err.invalid id
 or:err.invalid kbps
 or:err.invalid mac
 or:err.invalid mac/ip or hostname too long
+or:err.invalid proto
 or:err.invalid replace_mac
 or:err.mac and ip required
 or:err.malformed header field
@@ -86198,11 +86824,13 @@ os:err.internal error
 os:err.invalid content-length
 os:err.invalid duid
 os:err.invalid duid/ip or hostname too long
+os:err.invalid hostname
 os:err.invalid http version
 os:err.invalid id
 os:err.invalid kbps
 os:err.invalid mac
 os:err.invalid mac/ip or hostname too long
+os:err.invalid proto
 os:err.invalid replace_mac
 os:err.mac and ip required
 os:err.malformed header field
@@ -86473,11 +87101,13 @@ oto:err.internal error
 oto:err.invalid content-length
 oto:err.invalid duid
 oto:err.invalid duid/ip or hostname too long
+oto:err.invalid hostname
 oto:err.invalid http version
 oto:err.invalid id
 oto:err.invalid kbps
 oto:err.invalid mac
 oto:err.invalid mac/ip or hostname too long
+oto:err.invalid proto
 oto:err.invalid replace_mac
 oto:err.lan_ip required
 oto:err.mac and ip required
@@ -86748,11 +87378,13 @@ pa:err.internal error
 pa:err.invalid content-length
 pa:err.invalid duid
 pa:err.invalid duid/ip or hostname too long
+pa:err.invalid hostname
 pa:err.invalid http version
 pa:err.invalid id
 pa:err.invalid kbps
 pa:err.invalid mac
 pa:err.invalid mac/ip or hostname too long
+pa:err.invalid proto
 pa:err.invalid replace_mac
 pa:err.mac and ip required
 pa:err.malformed header field
@@ -87022,11 +87654,13 @@ pag:err.internal error
 pag:err.invalid content-length
 pag:err.invalid duid
 pag:err.invalid duid/ip or hostname too long
+pag:err.invalid hostname
 pag:err.invalid http version
 pag:err.invalid id
 pag:err.invalid kbps
 pag:err.invalid mac
 pag:err.invalid mac/ip or hostname too long
+pag:err.invalid proto
 pag:err.invalid replace_mac
 pag:err.mac and ip required
 pag:err.malformed header field
@@ -87296,11 +87930,13 @@ pam:err.internal error
 pam:err.invalid content-length
 pam:err.invalid duid
 pam:err.invalid duid/ip or hostname too long
+pam:err.invalid hostname
 pam:err.invalid http version
 pam:err.invalid id
 pam:err.invalid kbps
 pam:err.invalid mac
 pam:err.invalid mac/ip or hostname too long
+pam:err.invalid proto
 pam:err.invalid replace_mac
 pam:err.mac and ip required
 pam:err.malformed header field
@@ -87570,11 +88206,13 @@ pap:err.internal error
 pap:err.invalid content-length
 pap:err.invalid duid
 pap:err.invalid duid/ip or hostname too long
+pap:err.invalid hostname
 pap:err.invalid http version
 pap:err.invalid id
 pap:err.invalid kbps
 pap:err.invalid mac
 pap:err.invalid mac/ip or hostname too long
+pap:err.invalid proto
 pap:err.invalid replace_mac
 pap:err.mac and ip required
 pap:err.malformed header field
@@ -87844,11 +88482,13 @@ pau:err.internal error
 pau:err.invalid content-length
 pau:err.invalid duid
 pau:err.invalid duid/ip or hostname too long
+pau:err.invalid hostname
 pau:err.invalid http version
 pau:err.invalid id
 pau:err.invalid kbps
 pau:err.invalid mac
 pau:err.invalid mac/ip or hostname too long
+pau:err.invalid proto
 pau:err.invalid replace_mac
 pau:err.mac and ip required
 pau:err.malformed header field
@@ -88119,11 +88759,13 @@ pcc:err.internal error
 pcc:err.invalid content-length
 pcc:err.invalid duid
 pcc:err.invalid duid/ip or hostname too long
+pcc:err.invalid hostname
 pcc:err.invalid http version
 pcc:err.invalid id
 pcc:err.invalid kbps
 pcc:err.invalid mac
 pcc:err.invalid mac/ip or hostname too long
+pcc:err.invalid proto
 pcc:err.invalid replace_mac
 pcc:err.lan_ip required
 pcc:err.mac and ip required
@@ -88394,11 +89036,13 @@ pcd:err.internal error
 pcd:err.invalid content-length
 pcd:err.invalid duid
 pcd:err.invalid duid/ip or hostname too long
+pcd:err.invalid hostname
 pcd:err.invalid http version
 pcd:err.invalid id
 pcd:err.invalid kbps
 pcd:err.invalid mac
 pcd:err.invalid mac/ip or hostname too long
+pcd:err.invalid proto
 pcd:err.invalid replace_mac
 pcd:err.mac and ip required
 pcd:err.malformed header field
@@ -88669,11 +89313,13 @@ pcm:err.internal error
 pcm:err.invalid content-length
 pcm:err.invalid duid
 pcm:err.invalid duid/ip or hostname too long
+pcm:err.invalid hostname
 pcm:err.invalid http version
 pcm:err.invalid id
 pcm:err.invalid kbps
 pcm:err.invalid mac
 pcm:err.invalid mac/ip or hostname too long
+pcm:err.invalid proto
 pcm:err.invalid replace_mac
 pcm:err.lan_ip required
 pcm:err.mac and ip required
@@ -88945,11 +89591,13 @@ pdc:err.internal error
 pdc:err.invalid content-length
 pdc:err.invalid duid
 pdc:err.invalid duid/ip or hostname too long
+pdc:err.invalid hostname
 pdc:err.invalid http version
 pdc:err.invalid id
 pdc:err.invalid kbps
 pdc:err.invalid mac
 pdc:err.invalid mac/ip or hostname too long
+pdc:err.invalid proto
 pdc:err.invalid replace_mac
 pdc:err.lan_ip required
 pdc:err.mac and ip required
@@ -89221,11 +89869,13 @@ pfl:err.internal error
 pfl:err.invalid content-length
 pfl:err.invalid duid
 pfl:err.invalid duid/ip or hostname too long
+pfl:err.invalid hostname
 pfl:err.invalid http version
 pfl:err.invalid id
 pfl:err.invalid kbps
 pfl:err.invalid mac
 pfl:err.invalid mac/ip or hostname too long
+pfl:err.invalid proto
 pfl:err.invalid replace_mac
 pfl:err.lan_ip required
 pfl:err.mac and ip required
@@ -89497,11 +90147,13 @@ pga:err.internal error
 pga:err.invalid content-length
 pga:err.invalid duid
 pga:err.invalid duid/ip or hostname too long
+pga:err.invalid hostname
 pga:err.invalid http version
 pga:err.invalid id
 pga:err.invalid kbps
 pga:err.invalid mac
 pga:err.invalid mac/ip or hostname too long
+pga:err.invalid proto
 pga:err.invalid replace_mac
 pga:err.lan_ip required
 pga:err.mac and ip required
@@ -89772,11 +90424,13 @@ pi:err.internal error
 pi:err.invalid content-length
 pi:err.invalid duid
 pi:err.invalid duid/ip or hostname too long
+pi:err.invalid hostname
 pi:err.invalid http version
 pi:err.invalid id
 pi:err.invalid kbps
 pi:err.invalid mac
 pi:err.invalid mac/ip or hostname too long
+pi:err.invalid proto
 pi:err.invalid replace_mac
 pi:err.mac and ip required
 pi:err.malformed header field
@@ -90046,11 +90700,13 @@ pl:err.internal error
 pl:err.invalid content-length
 pl:err.invalid duid
 pl:err.invalid duid/ip or hostname too long
+pl:err.invalid hostname
 pl:err.invalid http version
 pl:err.invalid id
 pl:err.invalid kbps
 pl:err.invalid mac
 pl:err.invalid mac/ip or hostname too long
+pl:err.invalid proto
 pl:err.invalid replace_mac
 pl:err.mac and ip required
 pl:err.malformed header field
@@ -90320,11 +90976,13 @@ pms:err.internal error
 pms:err.invalid content-length
 pms:err.invalid duid
 pms:err.invalid duid/ip or hostname too long
+pms:err.invalid hostname
 pms:err.invalid http version
 pms:err.invalid id
 pms:err.invalid kbps
 pms:err.invalid mac
 pms:err.invalid mac/ip or hostname too long
+pms:err.invalid proto
 pms:err.invalid replace_mac
 pms:err.mac and ip required
 pms:err.malformed header field
@@ -90596,11 +91254,13 @@ pnb:err.internal error
 pnb:err.invalid content-length
 pnb:err.invalid duid
 pnb:err.invalid duid/ip or hostname too long
+pnb:err.invalid hostname
 pnb:err.invalid http version
 pnb:err.invalid id
 pnb:err.invalid kbps
 pnb:err.invalid mac
 pnb:err.invalid mac/ip or hostname too long
+pnb:err.invalid proto
 pnb:err.invalid replace_mac
 pnb:err.lan_ip required
 pnb:err.mac and ip required
@@ -90872,11 +91532,13 @@ pon:err.internal error
 pon:err.invalid content-length
 pon:err.invalid duid
 pon:err.invalid duid/ip or hostname too long
+pon:err.invalid hostname
 pon:err.invalid http version
 pon:err.invalid id
 pon:err.invalid kbps
 pon:err.invalid mac
 pon:err.invalid mac/ip or hostname too long
+pon:err.invalid proto
 pon:err.invalid replace_mac
 pon:err.lan_ip required
 pon:err.mac and ip required
@@ -91148,11 +91810,13 @@ ps:err.internal error
 ps:err.invalid content-length
 ps:err.invalid duid
 ps:err.invalid duid/ip or hostname too long
+ps:err.invalid hostname
 ps:err.invalid http version
 ps:err.invalid id
 ps:err.invalid kbps
 ps:err.invalid mac
 ps:err.invalid mac/ip or hostname too long
+ps:err.invalid proto
 ps:err.invalid replace_mac
 ps:err.mac and ip required
 ps:err.malformed header field
@@ -91422,11 +92086,13 @@ pt:err.internal error
 pt:err.invalid content-length
 pt:err.invalid duid
 pt:err.invalid duid/ip or hostname too long
+pt:err.invalid hostname
 pt:err.invalid http version
 pt:err.invalid id
 pt:err.invalid kbps
 pt:err.invalid mac
 pt:err.invalid mac/ip or hostname too long
+pt:err.invalid proto
 pt:err.invalid replace_mac
 pt:err.mac and ip required
 pt:err.malformed header field
@@ -91696,11 +92362,13 @@ qu:err.internal error
 qu:err.invalid content-length
 qu:err.invalid duid
 qu:err.invalid duid/ip or hostname too long
+qu:err.invalid hostname
 qu:err.invalid http version
 qu:err.invalid id
 qu:err.invalid kbps
 qu:err.invalid mac
 qu:err.invalid mac/ip or hostname too long
+qu:err.invalid proto
 qu:err.invalid replace_mac
 qu:err.mac and ip required
 qu:err.malformed header field
@@ -91970,11 +92638,13 @@ quc:err.internal error
 quc:err.invalid content-length
 quc:err.invalid duid
 quc:err.invalid duid/ip or hostname too long
+quc:err.invalid hostname
 quc:err.invalid http version
 quc:err.invalid id
 quc:err.invalid kbps
 quc:err.invalid mac
 quc:err.invalid mac/ip or hostname too long
+quc:err.invalid proto
 quc:err.invalid replace_mac
 quc:err.mac and ip required
 quc:err.malformed header field
@@ -92245,11 +92915,13 @@ qug:err.internal error
 qug:err.invalid content-length
 qug:err.invalid duid
 qug:err.invalid duid/ip or hostname too long
+qug:err.invalid hostname
 qug:err.invalid http version
 qug:err.invalid id
 qug:err.invalid kbps
 qug:err.invalid mac
 qug:err.invalid mac/ip or hostname too long
+qug:err.invalid proto
 qug:err.invalid replace_mac
 qug:err.lan_ip required
 qug:err.mac and ip required
@@ -92521,11 +93193,13 @@ quh:err.internal error
 quh:err.invalid content-length
 quh:err.invalid duid
 quh:err.invalid duid/ip or hostname too long
+quh:err.invalid hostname
 quh:err.invalid http version
 quh:err.invalid id
 quh:err.invalid kbps
 quh:err.invalid mac
 quh:err.invalid mac/ip or hostname too long
+quh:err.invalid proto
 quh:err.invalid replace_mac
 quh:err.lan_ip required
 quh:err.mac and ip required
@@ -92797,11 +93471,13 @@ qus:err.internal error
 qus:err.invalid content-length
 qus:err.invalid duid
 qus:err.invalid duid/ip or hostname too long
+qus:err.invalid hostname
 qus:err.invalid http version
 qus:err.invalid id
 qus:err.invalid kbps
 qus:err.invalid mac
 qus:err.invalid mac/ip or hostname too long
+qus:err.invalid proto
 qus:err.invalid replace_mac
 qus:err.lan_ip required
 qus:err.mac and ip required
@@ -93073,11 +93749,13 @@ rar:err.internal error
 rar:err.invalid content-length
 rar:err.invalid duid
 rar:err.invalid duid/ip or hostname too long
+rar:err.invalid hostname
 rar:err.invalid http version
 rar:err.invalid id
 rar:err.invalid kbps
 rar:err.invalid mac
 rar:err.invalid mac/ip or hostname too long
+rar:err.invalid proto
 rar:err.invalid replace_mac
 rar:err.lan_ip required
 rar:err.mac and ip required
@@ -93349,11 +94027,13 @@ rif:err.internal error
 rif:err.invalid content-length
 rif:err.invalid duid
 rif:err.invalid duid/ip or hostname too long
+rif:err.invalid hostname
 rif:err.invalid http version
 rif:err.invalid id
 rif:err.invalid kbps
 rif:err.invalid mac
 rif:err.invalid mac/ip or hostname too long
+rif:err.invalid proto
 rif:err.invalid replace_mac
 rif:err.lan_ip required
 rif:err.mac and ip required
@@ -93624,11 +94304,13 @@ rm:err.internal error
 rm:err.invalid content-length
 rm:err.invalid duid
 rm:err.invalid duid/ip or hostname too long
+rm:err.invalid hostname
 rm:err.invalid http version
 rm:err.invalid id
 rm:err.invalid kbps
 rm:err.invalid mac
 rm:err.invalid mac/ip or hostname too long
+rm:err.invalid proto
 rm:err.invalid replace_mac
 rm:err.mac and ip required
 rm:err.malformed header field
@@ -93898,11 +94580,13 @@ rmy:err.internal error
 rmy:err.invalid content-length
 rmy:err.invalid duid
 rmy:err.invalid duid/ip or hostname too long
+rmy:err.invalid hostname
 rmy:err.invalid http version
 rmy:err.invalid id
 rmy:err.invalid kbps
 rmy:err.invalid mac
 rmy:err.invalid mac/ip or hostname too long
+rmy:err.invalid proto
 rmy:err.invalid replace_mac
 rmy:err.mac and ip required
 rmy:err.malformed header field
@@ -94172,11 +94856,13 @@ rn:err.internal error
 rn:err.invalid content-length
 rn:err.invalid duid
 rn:err.invalid duid/ip or hostname too long
+rn:err.invalid hostname
 rn:err.invalid http version
 rn:err.invalid id
 rn:err.invalid kbps
 rn:err.invalid mac
 rn:err.invalid mac/ip or hostname too long
+rn:err.invalid proto
 rn:err.invalid replace_mac
 rn:err.mac and ip required
 rn:err.malformed header field
@@ -94446,11 +95132,13 @@ ro:err.internal error
 ro:err.invalid content-length
 ro:err.invalid duid
 ro:err.invalid duid/ip or hostname too long
+ro:err.invalid hostname
 ro:err.invalid http version
 ro:err.invalid id
 ro:err.invalid kbps
 ro:err.invalid mac
 ro:err.invalid mac/ip or hostname too long
+ro:err.invalid proto
 ro:err.invalid replace_mac
 ro:err.mac and ip required
 ro:err.malformed header field
@@ -94720,11 +95408,13 @@ ru:err.internal error
 ru:err.invalid content-length
 ru:err.invalid duid
 ru:err.invalid duid/ip or hostname too long
+ru:err.invalid hostname
 ru:err.invalid http version
 ru:err.invalid id
 ru:err.invalid kbps
 ru:err.invalid mac
 ru:err.invalid mac/ip or hostname too long
+ru:err.invalid proto
 ru:err.invalid replace_mac
 ru:err.mac and ip required
 ru:err.malformed header field
@@ -94995,11 +95685,13 @@ rue:err.internal error
 rue:err.invalid content-length
 rue:err.invalid duid
 rue:err.invalid duid/ip or hostname too long
+rue:err.invalid hostname
 rue:err.invalid http version
 rue:err.invalid id
 rue:err.invalid kbps
 rue:err.invalid mac
 rue:err.invalid mac/ip or hostname too long
+rue:err.invalid proto
 rue:err.invalid replace_mac
 rue:err.lan_ip required
 rue:err.mac and ip required
@@ -95270,11 +95962,13 @@ rw:err.internal error
 rw:err.invalid content-length
 rw:err.invalid duid
 rw:err.invalid duid/ip or hostname too long
+rw:err.invalid hostname
 rw:err.invalid http version
 rw:err.invalid id
 rw:err.invalid kbps
 rw:err.invalid mac
 rw:err.invalid mac/ip or hostname too long
+rw:err.invalid proto
 rw:err.invalid replace_mac
 rw:err.mac and ip required
 rw:err.malformed header field
@@ -95545,11 +96239,13 @@ rwk:err.internal error
 rwk:err.invalid content-length
 rwk:err.invalid duid
 rwk:err.invalid duid/ip or hostname too long
+rwk:err.invalid hostname
 rwk:err.invalid http version
 rwk:err.invalid id
 rwk:err.invalid kbps
 rwk:err.invalid mac
 rwk:err.invalid mac/ip or hostname too long
+rwk:err.invalid proto
 rwk:err.invalid replace_mac
 rwk:err.lan_ip required
 rwk:err.mac and ip required
@@ -95820,11 +96516,13 @@ sa:err.internal error
 sa:err.invalid content-length
 sa:err.invalid duid
 sa:err.invalid duid/ip or hostname too long
+sa:err.invalid hostname
 sa:err.invalid http version
 sa:err.invalid id
 sa:err.invalid kbps
 sa:err.invalid mac
 sa:err.invalid mac/ip or hostname too long
+sa:err.invalid proto
 sa:err.invalid replace_mac
 sa:err.mac and ip required
 sa:err.malformed header field
@@ -96094,11 +96792,13 @@ sah:err.internal error
 sah:err.invalid content-length
 sah:err.invalid duid
 sah:err.invalid duid/ip or hostname too long
+sah:err.invalid hostname
 sah:err.invalid http version
 sah:err.invalid id
 sah:err.invalid kbps
 sah:err.invalid mac
 sah:err.invalid mac/ip or hostname too long
+sah:err.invalid proto
 sah:err.invalid replace_mac
 sah:err.mac and ip required
 sah:err.malformed header field
@@ -96368,11 +97068,13 @@ sas:err.internal error
 sas:err.invalid content-length
 sas:err.invalid duid
 sas:err.invalid duid/ip or hostname too long
+sas:err.invalid hostname
 sas:err.invalid http version
 sas:err.invalid id
 sas:err.invalid kbps
 sas:err.invalid mac
 sas:err.invalid mac/ip or hostname too long
+sas:err.invalid proto
 sas:err.invalid replace_mac
 sas:err.mac and ip required
 sas:err.malformed header field
@@ -96642,11 +97344,13 @@ sat:err.internal error
 sat:err.invalid content-length
 sat:err.invalid duid
 sat:err.invalid duid/ip or hostname too long
+sat:err.invalid hostname
 sat:err.invalid http version
 sat:err.invalid id
 sat:err.invalid kbps
 sat:err.invalid mac
 sat:err.invalid mac/ip or hostname too long
+sat:err.invalid proto
 sat:err.invalid replace_mac
 sat:err.mac and ip required
 sat:err.malformed header field
@@ -96916,11 +97620,13 @@ sc:err.internal error
 sc:err.invalid content-length
 sc:err.invalid duid
 sc:err.invalid duid/ip or hostname too long
+sc:err.invalid hostname
 sc:err.invalid http version
 sc:err.invalid id
 sc:err.invalid kbps
 sc:err.invalid mac
 sc:err.invalid mac/ip or hostname too long
+sc:err.invalid proto
 sc:err.invalid replace_mac
 sc:err.mac and ip required
 sc:err.malformed header field
@@ -97190,11 +97896,13 @@ scn:err.internal error
 scn:err.invalid content-length
 scn:err.invalid duid
 scn:err.invalid duid/ip or hostname too long
+scn:err.invalid hostname
 scn:err.invalid http version
 scn:err.invalid id
 scn:err.invalid kbps
 scn:err.invalid mac
 scn:err.invalid mac/ip or hostname too long
+scn:err.invalid proto
 scn:err.invalid replace_mac
 scn:err.mac and ip required
 scn:err.malformed header field
@@ -97464,11 +98172,13 @@ sco:err.internal error
 sco:err.invalid content-length
 sco:err.invalid duid
 sco:err.invalid duid/ip or hostname too long
+sco:err.invalid hostname
 sco:err.invalid http version
 sco:err.invalid id
 sco:err.invalid kbps
 sco:err.invalid mac
 sco:err.invalid mac/ip or hostname too long
+sco:err.invalid proto
 sco:err.invalid replace_mac
 sco:err.mac and ip required
 sco:err.malformed header field
@@ -97739,11 +98449,13 @@ sd:err.internal error
 sd:err.invalid content-length
 sd:err.invalid duid
 sd:err.invalid duid/ip or hostname too long
+sd:err.invalid hostname
 sd:err.invalid http version
 sd:err.invalid id
 sd:err.invalid kbps
 sd:err.invalid mac
 sd:err.invalid mac/ip or hostname too long
+sd:err.invalid proto
 sd:err.invalid replace_mac
 sd:err.mac and ip required
 sd:err.malformed header field
@@ -98013,11 +98725,13 @@ sda:err.internal error
 sda:err.invalid content-length
 sda:err.invalid duid
 sda:err.invalid duid/ip or hostname too long
+sda:err.invalid hostname
 sda:err.invalid http version
 sda:err.invalid id
 sda:err.invalid kbps
 sda:err.invalid mac
 sda:err.invalid mac/ip or hostname too long
+sda:err.invalid proto
 sda:err.invalid replace_mac
 sda:err.mac and ip required
 sda:err.malformed header field
@@ -98288,11 +99002,13 @@ sdc:err.internal error
 sdc:err.invalid content-length
 sdc:err.invalid duid
 sdc:err.invalid duid/ip or hostname too long
+sdc:err.invalid hostname
 sdc:err.invalid http version
 sdc:err.invalid id
 sdc:err.invalid kbps
 sdc:err.invalid mac
 sdc:err.invalid mac/ip or hostname too long
+sdc:err.invalid proto
 sdc:err.invalid replace_mac
 sdc:err.lan_ip required
 sdc:err.mac and ip required
@@ -98564,11 +99280,13 @@ sdn:err.internal error
 sdn:err.invalid content-length
 sdn:err.invalid duid
 sdn:err.invalid duid/ip or hostname too long
+sdn:err.invalid hostname
 sdn:err.invalid http version
 sdn:err.invalid id
 sdn:err.invalid kbps
 sdn:err.invalid mac
 sdn:err.invalid mac/ip or hostname too long
+sdn:err.invalid proto
 sdn:err.invalid replace_mac
 sdn:err.lan_ip required
 sdn:err.mac and ip required
@@ -98839,11 +99557,13 @@ se:err.internal error
 se:err.invalid content-length
 se:err.invalid duid
 se:err.invalid duid/ip or hostname too long
+se:err.invalid hostname
 se:err.invalid http version
 se:err.invalid id
 se:err.invalid kbps
 se:err.invalid mac
 se:err.invalid mac/ip or hostname too long
+se:err.invalid proto
 se:err.invalid replace_mac
 se:err.mac and ip required
 se:err.malformed header field
@@ -99114,11 +99834,13 @@ ses:err.internal error
 ses:err.invalid content-length
 ses:err.invalid duid
 ses:err.invalid duid/ip or hostname too long
+ses:err.invalid hostname
 ses:err.invalid http version
 ses:err.invalid id
 ses:err.invalid kbps
 ses:err.invalid mac
 ses:err.invalid mac/ip or hostname too long
+ses:err.invalid proto
 ses:err.invalid replace_mac
 ses:err.lan_ip required
 ses:err.mac and ip required
@@ -99389,11 +100111,13 @@ sg:err.internal error
 sg:err.invalid content-length
 sg:err.invalid duid
 sg:err.invalid duid/ip or hostname too long
+sg:err.invalid hostname
 sg:err.invalid http version
 sg:err.invalid id
 sg:err.invalid kbps
 sg:err.invalid mac
 sg:err.invalid mac/ip or hostname too long
+sg:err.invalid proto
 sg:err.invalid replace_mac
 sg:err.mac and ip required
 sg:err.malformed header field
@@ -99664,11 +100388,13 @@ shi:err.internal error
 shi:err.invalid content-length
 shi:err.invalid duid
 shi:err.invalid duid/ip or hostname too long
+shi:err.invalid hostname
 shi:err.invalid http version
 shi:err.invalid id
 shi:err.invalid kbps
 shi:err.invalid mac
 shi:err.invalid mac/ip or hostname too long
+shi:err.invalid proto
 shi:err.invalid replace_mac
 shi:err.lan_ip required
 shi:err.mac and ip required
@@ -99940,11 +100666,13 @@ shn:err.internal error
 shn:err.invalid content-length
 shn:err.invalid duid
 shn:err.invalid duid/ip or hostname too long
+shn:err.invalid hostname
 shn:err.invalid http version
 shn:err.invalid id
 shn:err.invalid kbps
 shn:err.invalid mac
 shn:err.invalid mac/ip or hostname too long
+shn:err.invalid proto
 shn:err.invalid replace_mac
 shn:err.lan_ip required
 shn:err.mac and ip required
@@ -100216,11 +100944,13 @@ shp:err.internal error
 shp:err.invalid content-length
 shp:err.invalid duid
 shp:err.invalid duid/ip or hostname too long
+shp:err.invalid hostname
 shp:err.invalid http version
 shp:err.invalid id
 shp:err.invalid kbps
 shp:err.invalid mac
 shp:err.invalid mac/ip or hostname too long
+shp:err.invalid proto
 shp:err.invalid replace_mac
 shp:err.lan_ip required
 shp:err.mac and ip required
@@ -100491,11 +101221,13 @@ si:err.internal error
 si:err.invalid content-length
 si:err.invalid duid
 si:err.invalid duid/ip or hostname too long
+si:err.invalid hostname
 si:err.invalid http version
 si:err.invalid id
 si:err.invalid kbps
 si:err.invalid mac
 si:err.invalid mac/ip or hostname too long
+si:err.invalid proto
 si:err.invalid replace_mac
 si:err.mac and ip required
 si:err.malformed header field
@@ -100766,11 +101498,13 @@ sjd:err.internal error
 sjd:err.invalid content-length
 sjd:err.invalid duid
 sjd:err.invalid duid/ip or hostname too long
+sjd:err.invalid hostname
 sjd:err.invalid http version
 sjd:err.invalid id
 sjd:err.invalid kbps
 sjd:err.invalid mac
 sjd:err.invalid mac/ip or hostname too long
+sjd:err.invalid proto
 sjd:err.invalid replace_mac
 sjd:err.lan_ip required
 sjd:err.mac and ip required
@@ -101041,11 +101775,13 @@ sk:err.internal error
 sk:err.invalid content-length
 sk:err.invalid duid
 sk:err.invalid duid/ip or hostname too long
+sk:err.invalid hostname
 sk:err.invalid http version
 sk:err.invalid id
 sk:err.invalid kbps
 sk:err.invalid mac
 sk:err.invalid mac/ip or hostname too long
+sk:err.invalid proto
 sk:err.invalid replace_mac
 sk:err.mac and ip required
 sk:err.malformed header field
@@ -101317,11 +102053,13 @@ skr:err.internal error
 skr:err.invalid content-length
 skr:err.invalid duid
 skr:err.invalid duid/ip or hostname too long
+skr:err.invalid hostname
 skr:err.invalid http version
 skr:err.invalid id
 skr:err.invalid kbps
 skr:err.invalid mac
 skr:err.invalid mac/ip or hostname too long
+skr:err.invalid proto
 skr:err.invalid replace_mac
 skr:err.lan_ip required
 skr:err.mac and ip required
@@ -101592,11 +102330,13 @@ sl:err.internal error
 sl:err.invalid content-length
 sl:err.invalid duid
 sl:err.invalid duid/ip or hostname too long
+sl:err.invalid hostname
 sl:err.invalid http version
 sl:err.invalid id
 sl:err.invalid kbps
 sl:err.invalid mac
 sl:err.invalid mac/ip or hostname too long
+sl:err.invalid proto
 sl:err.invalid replace_mac
 sl:err.mac and ip required
 sl:err.malformed header field
@@ -101866,11 +102606,13 @@ sm:err.internal error
 sm:err.invalid content-length
 sm:err.invalid duid
 sm:err.invalid duid/ip or hostname too long
+sm:err.invalid hostname
 sm:err.invalid http version
 sm:err.invalid id
 sm:err.invalid kbps
 sm:err.invalid mac
 sm:err.invalid mac/ip or hostname too long
+sm:err.invalid proto
 sm:err.invalid replace_mac
 sm:err.mac and ip required
 sm:err.malformed header field
@@ -102140,11 +102882,13 @@ sn:err.internal error
 sn:err.invalid content-length
 sn:err.invalid duid
 sn:err.invalid duid/ip or hostname too long
+sn:err.invalid hostname
 sn:err.invalid http version
 sn:err.invalid id
 sn:err.invalid kbps
 sn:err.invalid mac
 sn:err.invalid mac/ip or hostname too long
+sn:err.invalid proto
 sn:err.invalid replace_mac
 sn:err.mac and ip required
 sn:err.malformed header field
@@ -102415,11 +103159,13 @@ snk:err.internal error
 snk:err.invalid content-length
 snk:err.invalid duid
 snk:err.invalid duid/ip or hostname too long
+snk:err.invalid hostname
 snk:err.invalid http version
 snk:err.invalid id
 snk:err.invalid kbps
 snk:err.invalid mac
 snk:err.invalid mac/ip or hostname too long
+snk:err.invalid proto
 snk:err.invalid replace_mac
 snk:err.lan_ip required
 snk:err.mac and ip required
@@ -102690,11 +103436,13 @@ so:err.internal error
 so:err.invalid content-length
 so:err.invalid duid
 so:err.invalid duid/ip or hostname too long
+so:err.invalid hostname
 so:err.invalid http version
 so:err.invalid id
 so:err.invalid kbps
 so:err.invalid mac
 so:err.invalid mac/ip or hostname too long
+so:err.invalid proto
 so:err.invalid replace_mac
 so:err.mac and ip required
 so:err.malformed header field
@@ -102964,11 +103712,13 @@ sq:err.internal error
 sq:err.invalid content-length
 sq:err.invalid duid
 sq:err.invalid duid/ip or hostname too long
+sq:err.invalid hostname
 sq:err.invalid http version
 sq:err.invalid id
 sq:err.invalid kbps
 sq:err.invalid mac
 sq:err.invalid mac/ip or hostname too long
+sq:err.invalid proto
 sq:err.invalid replace_mac
 sq:err.mac and ip required
 sq:err.malformed header field
@@ -103238,11 +103988,13 @@ sr:err.internal error
 sr:err.invalid content-length
 sr:err.invalid duid
 sr:err.invalid duid/ip or hostname too long
+sr:err.invalid hostname
 sr:err.invalid http version
 sr:err.invalid id
 sr:err.invalid kbps
 sr:err.invalid mac
 sr:err.invalid mac/ip or hostname too long
+sr:err.invalid proto
 sr:err.invalid replace_mac
 sr:err.mac and ip required
 sr:err.malformed header field
@@ -103512,11 +104264,13 @@ srn:err.internal error
 srn:err.invalid content-length
 srn:err.invalid duid
 srn:err.invalid duid/ip or hostname too long
+srn:err.invalid hostname
 srn:err.invalid http version
 srn:err.invalid id
 srn:err.invalid kbps
 srn:err.invalid mac
 srn:err.invalid mac/ip or hostname too long
+srn:err.invalid proto
 srn:err.invalid replace_mac
 srn:err.mac and ip required
 srn:err.malformed header field
@@ -103786,11 +104540,13 @@ ss:err.internal error
 ss:err.invalid content-length
 ss:err.invalid duid
 ss:err.invalid duid/ip or hostname too long
+ss:err.invalid hostname
 ss:err.invalid http version
 ss:err.invalid id
 ss:err.invalid kbps
 ss:err.invalid mac
 ss:err.invalid mac/ip or hostname too long
+ss:err.invalid proto
 ss:err.invalid replace_mac
 ss:err.mac and ip required
 ss:err.malformed header field
@@ -104061,11 +104817,13 @@ ssh:err.internal error
 ssh:err.invalid content-length
 ssh:err.invalid duid
 ssh:err.invalid duid/ip or hostname too long
+ssh:err.invalid hostname
 ssh:err.invalid http version
 ssh:err.invalid id
 ssh:err.invalid kbps
 ssh:err.invalid mac
 ssh:err.invalid mac/ip or hostname too long
+ssh:err.invalid proto
 ssh:err.invalid replace_mac
 ssh:err.lan_ip required
 ssh:err.mac and ip required
@@ -104336,11 +105094,13 @@ st:err.internal error
 st:err.invalid content-length
 st:err.invalid duid
 st:err.invalid duid/ip or hostname too long
+st:err.invalid hostname
 st:err.invalid http version
 st:err.invalid id
 st:err.invalid kbps
 st:err.invalid mac
 st:err.invalid mac/ip or hostname too long
+st:err.invalid proto
 st:err.invalid replace_mac
 st:err.mac and ip required
 st:err.malformed header field
@@ -104611,11 +105371,13 @@ stq:err.internal error
 stq:err.invalid content-length
 stq:err.invalid duid
 stq:err.invalid duid/ip or hostname too long
+stq:err.invalid hostname
 stq:err.invalid http version
 stq:err.invalid id
 stq:err.invalid kbps
 stq:err.invalid mac
 stq:err.invalid mac/ip or hostname too long
+stq:err.invalid proto
 stq:err.invalid replace_mac
 stq:err.lan_ip required
 stq:err.mac and ip required
@@ -104886,11 +105648,13 @@ su:err.internal error
 su:err.invalid content-length
 su:err.invalid duid
 su:err.invalid duid/ip or hostname too long
+su:err.invalid hostname
 su:err.invalid http version
 su:err.invalid id
 su:err.invalid kbps
 su:err.invalid mac
 su:err.invalid mac/ip or hostname too long
+su:err.invalid proto
 su:err.invalid replace_mac
 su:err.mac and ip required
 su:err.malformed header field
@@ -105161,11 +105925,13 @@ suk:err.internal error
 suk:err.invalid content-length
 suk:err.invalid duid
 suk:err.invalid duid/ip or hostname too long
+suk:err.invalid hostname
 suk:err.invalid http version
 suk:err.invalid id
 suk:err.invalid kbps
 suk:err.invalid mac
 suk:err.invalid mac/ip or hostname too long
+suk:err.invalid proto
 suk:err.invalid replace_mac
 suk:err.lan_ip required
 suk:err.mac and ip required
@@ -105437,11 +106203,13 @@ sus:err.internal error
 sus:err.invalid content-length
 sus:err.invalid duid
 sus:err.invalid duid/ip or hostname too long
+sus:err.invalid hostname
 sus:err.invalid http version
 sus:err.invalid id
 sus:err.invalid kbps
 sus:err.invalid mac
 sus:err.invalid mac/ip or hostname too long
+sus:err.invalid proto
 sus:err.invalid replace_mac
 sus:err.lan_ip required
 sus:err.mac and ip required
@@ -105712,11 +106480,13 @@ sv:err.internal error
 sv:err.invalid content-length
 sv:err.invalid duid
 sv:err.invalid duid/ip or hostname too long
+sv:err.invalid hostname
 sv:err.invalid http version
 sv:err.invalid id
 sv:err.invalid kbps
 sv:err.invalid mac
 sv:err.invalid mac/ip or hostname too long
+sv:err.invalid proto
 sv:err.invalid replace_mac
 sv:err.mac and ip required
 sv:err.malformed header field
@@ -105986,11 +106756,13 @@ sw:err.internal error
 sw:err.invalid content-length
 sw:err.invalid duid
 sw:err.invalid duid/ip or hostname too long
+sw:err.invalid hostname
 sw:err.invalid http version
 sw:err.invalid id
 sw:err.invalid kbps
 sw:err.invalid mac
 sw:err.invalid mac/ip or hostname too long
+sw:err.invalid proto
 sw:err.invalid replace_mac
 sw:err.mac and ip required
 sw:err.malformed header field
@@ -106261,11 +107033,13 @@ syl:err.internal error
 syl:err.invalid content-length
 syl:err.invalid duid
 syl:err.invalid duid/ip or hostname too long
+syl:err.invalid hostname
 syl:err.invalid http version
 syl:err.invalid id
 syl:err.invalid kbps
 syl:err.invalid mac
 syl:err.invalid mac/ip or hostname too long
+syl:err.invalid proto
 syl:err.invalid replace_mac
 syl:err.lan_ip required
 syl:err.mac and ip required
@@ -106536,11 +107310,13 @@ szl:err.internal error
 szl:err.invalid content-length
 szl:err.invalid duid
 szl:err.invalid duid/ip or hostname too long
+szl:err.invalid hostname
 szl:err.invalid http version
 szl:err.invalid id
 szl:err.invalid kbps
 szl:err.invalid mac
 szl:err.invalid mac/ip or hostname too long
+szl:err.invalid proto
 szl:err.invalid replace_mac
 szl:err.mac and ip required
 szl:err.malformed header field
@@ -106810,11 +107586,13 @@ ta:err.internal error
 ta:err.invalid content-length
 ta:err.invalid duid
 ta:err.invalid duid/ip or hostname too long
+ta:err.invalid hostname
 ta:err.invalid http version
 ta:err.invalid id
 ta:err.invalid kbps
 ta:err.invalid mac
 ta:err.invalid mac/ip or hostname too long
+ta:err.invalid proto
 ta:err.invalid replace_mac
 ta:err.mac and ip required
 ta:err.malformed header field
@@ -107085,11 +107863,13 @@ tab:err.internal error
 tab:err.invalid content-length
 tab:err.invalid duid
 tab:err.invalid duid/ip or hostname too long
+tab:err.invalid hostname
 tab:err.invalid http version
 tab:err.invalid id
 tab:err.invalid kbps
 tab:err.invalid mac
 tab:err.invalid mac/ip or hostname too long
+tab:err.invalid proto
 tab:err.invalid replace_mac
 tab:err.lan_ip required
 tab:err.mac and ip required
@@ -107361,11 +108141,13 @@ tcy:err.internal error
 tcy:err.invalid content-length
 tcy:err.invalid duid
 tcy:err.invalid duid/ip or hostname too long
+tcy:err.invalid hostname
 tcy:err.invalid http version
 tcy:err.invalid id
 tcy:err.invalid kbps
 tcy:err.invalid mac
 tcy:err.invalid mac/ip or hostname too long
+tcy:err.invalid proto
 tcy:err.invalid replace_mac
 tcy:err.lan_ip required
 tcy:err.mac and ip required
@@ -107637,11 +108419,13 @@ tdd:err.internal error
 tdd:err.invalid content-length
 tdd:err.invalid duid
 tdd:err.invalid duid/ip or hostname too long
+tdd:err.invalid hostname
 tdd:err.invalid http version
 tdd:err.invalid id
 tdd:err.invalid kbps
 tdd:err.invalid mac
 tdd:err.invalid mac/ip or hostname too long
+tdd:err.invalid proto
 tdd:err.invalid replace_mac
 tdd:err.lan_ip required
 tdd:err.mac and ip required
@@ -107912,11 +108696,13 @@ te:err.internal error
 te:err.invalid content-length
 te:err.invalid duid
 te:err.invalid duid/ip or hostname too long
+te:err.invalid hostname
 te:err.invalid http version
 te:err.invalid id
 te:err.invalid kbps
 te:err.invalid mac
 te:err.invalid mac/ip or hostname too long
+te:err.invalid proto
 te:err.invalid replace_mac
 te:err.mac and ip required
 te:err.malformed header field
@@ -108187,11 +108973,13 @@ tem:err.internal error
 tem:err.invalid content-length
 tem:err.invalid duid
 tem:err.invalid duid/ip or hostname too long
+tem:err.invalid hostname
 tem:err.invalid http version
 tem:err.invalid id
 tem:err.invalid kbps
 tem:err.invalid mac
 tem:err.invalid mac/ip or hostname too long
+tem:err.invalid proto
 tem:err.invalid replace_mac
 tem:err.lan_ip required
 tem:err.mac and ip required
@@ -108463,11 +109251,13 @@ teo:err.internal error
 teo:err.invalid content-length
 teo:err.invalid duid
 teo:err.invalid duid/ip or hostname too long
+teo:err.invalid hostname
 teo:err.invalid http version
 teo:err.invalid id
 teo:err.invalid kbps
 teo:err.invalid mac
 teo:err.invalid mac/ip or hostname too long
+teo:err.invalid proto
 teo:err.invalid replace_mac
 teo:err.lan_ip required
 teo:err.mac and ip required
@@ -108738,11 +109528,13 @@ tet:err.internal error
 tet:err.invalid content-length
 tet:err.invalid duid
 tet:err.invalid duid/ip or hostname too long
+tet:err.invalid hostname
 tet:err.invalid http version
 tet:err.invalid id
 tet:err.invalid kbps
 tet:err.invalid mac
 tet:err.invalid mac/ip or hostname too long
+tet:err.invalid proto
 tet:err.invalid replace_mac
 tet:err.mac and ip required
 tet:err.malformed header field
@@ -109012,11 +109804,13 @@ tg:err.internal error
 tg:err.invalid content-length
 tg:err.invalid duid
 tg:err.invalid duid/ip or hostname too long
+tg:err.invalid hostname
 tg:err.invalid http version
 tg:err.invalid id
 tg:err.invalid kbps
 tg:err.invalid mac
 tg:err.invalid mac/ip or hostname too long
+tg:err.invalid proto
 tg:err.invalid replace_mac
 tg:err.mac and ip required
 tg:err.malformed header field
@@ -109286,11 +110080,13 @@ th:err.internal error
 th:err.invalid content-length
 th:err.invalid duid
 th:err.invalid duid/ip or hostname too long
+th:err.invalid hostname
 th:err.invalid http version
 th:err.invalid id
 th:err.invalid kbps
 th:err.invalid mac
 th:err.invalid mac/ip or hostname too long
+th:err.invalid proto
 th:err.invalid replace_mac
 th:err.mac and ip required
 th:err.malformed header field
@@ -109560,11 +110356,13 @@ ti:err.internal error
 ti:err.invalid content-length
 ti:err.invalid duid
 ti:err.invalid duid/ip or hostname too long
+ti:err.invalid hostname
 ti:err.invalid http version
 ti:err.invalid id
 ti:err.invalid kbps
 ti:err.invalid mac
 ti:err.invalid mac/ip or hostname too long
+ti:err.invalid proto
 ti:err.invalid replace_mac
 ti:err.mac and ip required
 ti:err.malformed header field
@@ -109835,11 +110633,13 @@ tig:err.internal error
 tig:err.invalid content-length
 tig:err.invalid duid
 tig:err.invalid duid/ip or hostname too long
+tig:err.invalid hostname
 tig:err.invalid http version
 tig:err.invalid id
 tig:err.invalid kbps
 tig:err.invalid mac
 tig:err.invalid mac/ip or hostname too long
+tig:err.invalid proto
 tig:err.invalid replace_mac
 tig:err.lan_ip required
 tig:err.mac and ip required
@@ -110110,11 +110910,13 @@ tiv:err.internal error
 tiv:err.invalid content-length
 tiv:err.invalid duid
 tiv:err.invalid duid/ip or hostname too long
+tiv:err.invalid hostname
 tiv:err.invalid http version
 tiv:err.invalid id
 tiv:err.invalid kbps
 tiv:err.invalid mac
 tiv:err.invalid mac/ip or hostname too long
+tiv:err.invalid proto
 tiv:err.invalid replace_mac
 tiv:err.mac and ip required
 tiv:err.malformed header field
@@ -110384,11 +111186,13 @@ tk:err.internal error
 tk:err.invalid content-length
 tk:err.invalid duid
 tk:err.invalid duid/ip or hostname too long
+tk:err.invalid hostname
 tk:err.invalid http version
 tk:err.invalid id
 tk:err.invalid kbps
 tk:err.invalid mac
 tk:err.invalid mac/ip or hostname too long
+tk:err.invalid proto
 tk:err.invalid replace_mac
 tk:err.mac and ip required
 tk:err.malformed header field
@@ -110658,11 +111462,13 @@ tl:err.internal error
 tl:err.invalid content-length
 tl:err.invalid duid
 tl:err.invalid duid/ip or hostname too long
+tl:err.invalid hostname
 tl:err.invalid http version
 tl:err.invalid id
 tl:err.invalid kbps
 tl:err.invalid mac
 tl:err.invalid mac/ip or hostname too long
+tl:err.invalid proto
 tl:err.invalid replace_mac
 tl:err.mac and ip required
 tl:err.malformed header field
@@ -110933,11 +111739,13 @@ tlh:err.internal error
 tlh:err.invalid content-length
 tlh:err.invalid duid
 tlh:err.invalid duid/ip or hostname too long
+tlh:err.invalid hostname
 tlh:err.invalid http version
 tlh:err.invalid id
 tlh:err.invalid kbps
 tlh:err.invalid mac
 tlh:err.invalid mac/ip or hostname too long
+tlh:err.invalid proto
 tlh:err.invalid replace_mac
 tlh:err.lan_ip required
 tlh:err.mac and ip required
@@ -111209,11 +112017,13 @@ tly:err.internal error
 tly:err.invalid content-length
 tly:err.invalid duid
 tly:err.invalid duid/ip or hostname too long
+tly:err.invalid hostname
 tly:err.invalid http version
 tly:err.invalid id
 tly:err.invalid kbps
 tly:err.invalid mac
 tly:err.invalid mac/ip or hostname too long
+tly:err.invalid proto
 tly:err.invalid replace_mac
 tly:err.lan_ip required
 tly:err.mac and ip required
@@ -111485,11 +112295,13 @@ tmh:err.internal error
 tmh:err.invalid content-length
 tmh:err.invalid duid
 tmh:err.invalid duid/ip or hostname too long
+tmh:err.invalid hostname
 tmh:err.invalid http version
 tmh:err.invalid id
 tmh:err.invalid kbps
 tmh:err.invalid mac
 tmh:err.invalid mac/ip or hostname too long
+tmh:err.invalid proto
 tmh:err.invalid replace_mac
 tmh:err.lan_ip required
 tmh:err.mac and ip required
@@ -111761,11 +112573,13 @@ tmz:err.internal error
 tmz:err.invalid content-length
 tmz:err.invalid duid
 tmz:err.invalid duid/ip or hostname too long
+tmz:err.invalid hostname
 tmz:err.invalid http version
 tmz:err.invalid id
 tmz:err.invalid kbps
 tmz:err.invalid mac
 tmz:err.invalid mac/ip or hostname too long
+tmz:err.invalid proto
 tmz:err.invalid replace_mac
 tmz:err.lan_ip required
 tmz:err.mac and ip required
@@ -112036,11 +112850,13 @@ tn:err.internal error
 tn:err.invalid content-length
 tn:err.invalid duid
 tn:err.invalid duid/ip or hostname too long
+tn:err.invalid hostname
 tn:err.invalid http version
 tn:err.invalid id
 tn:err.invalid kbps
 tn:err.invalid mac
 tn:err.invalid mac/ip or hostname too long
+tn:err.invalid proto
 tn:err.invalid replace_mac
 tn:err.mac and ip required
 tn:err.malformed header field
@@ -112310,11 +113126,13 @@ to:err.internal error
 to:err.invalid content-length
 to:err.invalid duid
 to:err.invalid duid/ip or hostname too long
+to:err.invalid hostname
 to:err.invalid http version
 to:err.invalid id
 to:err.invalid kbps
 to:err.invalid mac
 to:err.invalid mac/ip or hostname too long
+to:err.invalid proto
 to:err.invalid replace_mac
 to:err.mac and ip required
 to:err.malformed header field
@@ -112585,11 +113403,13 @@ toj:err.internal error
 toj:err.invalid content-length
 toj:err.invalid duid
 toj:err.invalid duid/ip or hostname too long
+toj:err.invalid hostname
 toj:err.invalid http version
 toj:err.invalid id
 toj:err.invalid kbps
 toj:err.invalid mac
 toj:err.invalid mac/ip or hostname too long
+toj:err.invalid proto
 toj:err.invalid replace_mac
 toj:err.lan_ip required
 toj:err.mac and ip required
@@ -112861,11 +113681,13 @@ tok:err.internal error
 tok:err.invalid content-length
 tok:err.invalid duid
 tok:err.invalid duid/ip or hostname too long
+tok:err.invalid hostname
 tok:err.invalid http version
 tok:err.invalid id
 tok:err.invalid kbps
 tok:err.invalid mac
 tok:err.invalid mac/ip or hostname too long
+tok:err.invalid proto
 tok:err.invalid replace_mac
 tok:err.lan_ip required
 tok:err.mac and ip required
@@ -113136,11 +113958,13 @@ tpi:err.internal error
 tpi:err.invalid content-length
 tpi:err.invalid duid
 tpi:err.invalid duid/ip or hostname too long
+tpi:err.invalid hostname
 tpi:err.invalid http version
 tpi:err.invalid id
 tpi:err.invalid kbps
 tpi:err.invalid mac
 tpi:err.invalid mac/ip or hostname too long
+tpi:err.invalid proto
 tpi:err.invalid replace_mac
 tpi:err.mac and ip required
 tpi:err.malformed header field
@@ -113410,11 +114234,13 @@ tr:err.internal error
 tr:err.invalid content-length
 tr:err.invalid duid
 tr:err.invalid duid/ip or hostname too long
+tr:err.invalid hostname
 tr:err.invalid http version
 tr:err.invalid id
 tr:err.invalid kbps
 tr:err.invalid mac
 tr:err.invalid mac/ip or hostname too long
+tr:err.invalid proto
 tr:err.invalid replace_mac
 tr:err.mac and ip required
 tr:err.malformed header field
@@ -113684,11 +114510,13 @@ ts:err.internal error
 ts:err.invalid content-length
 ts:err.invalid duid
 ts:err.invalid duid/ip or hostname too long
+ts:err.invalid hostname
 ts:err.invalid http version
 ts:err.invalid id
 ts:err.invalid kbps
 ts:err.invalid mac
 ts:err.invalid mac/ip or hostname too long
+ts:err.invalid proto
 ts:err.invalid replace_mac
 ts:err.mac and ip required
 ts:err.malformed header field
@@ -113958,11 +114786,13 @@ tsg:err.internal error
 tsg:err.invalid content-length
 tsg:err.invalid duid
 tsg:err.invalid duid/ip or hostname too long
+tsg:err.invalid hostname
 tsg:err.invalid http version
 tsg:err.invalid id
 tsg:err.invalid kbps
 tsg:err.invalid mac
 tsg:err.invalid mac/ip or hostname too long
+tsg:err.invalid proto
 tsg:err.invalid replace_mac
 tsg:err.mac and ip required
 tsg:err.malformed header field
@@ -114232,11 +115062,13 @@ tt:err.internal error
 tt:err.invalid content-length
 tt:err.invalid duid
 tt:err.invalid duid/ip or hostname too long
+tt:err.invalid hostname
 tt:err.invalid http version
 tt:err.invalid id
 tt:err.invalid kbps
 tt:err.invalid mac
 tt:err.invalid mac/ip or hostname too long
+tt:err.invalid proto
 tt:err.invalid replace_mac
 tt:err.mac and ip required
 tt:err.malformed header field
@@ -114507,11 +115339,13 @@ tum:err.internal error
 tum:err.invalid content-length
 tum:err.invalid duid
 tum:err.invalid duid/ip or hostname too long
+tum:err.invalid hostname
 tum:err.invalid http version
 tum:err.invalid id
 tum:err.invalid kbps
 tum:err.invalid mac
 tum:err.invalid mac/ip or hostname too long
+tum:err.invalid proto
 tum:err.invalid replace_mac
 tum:err.lan_ip required
 tum:err.mac and ip required
@@ -114782,11 +115616,13 @@ tw:err.internal error
 tw:err.invalid content-length
 tw:err.invalid duid
 tw:err.invalid duid/ip or hostname too long
+tw:err.invalid hostname
 tw:err.invalid http version
 tw:err.invalid id
 tw:err.invalid kbps
 tw:err.invalid mac
 tw:err.invalid mac/ip or hostname too long
+tw:err.invalid proto
 tw:err.invalid replace_mac
 tw:err.mac and ip required
 tw:err.malformed header field
@@ -115056,11 +115892,13 @@ ty:err.internal error
 ty:err.invalid content-length
 ty:err.invalid duid
 ty:err.invalid duid/ip or hostname too long
+ty:err.invalid hostname
 ty:err.invalid http version
 ty:err.invalid id
 ty:err.invalid kbps
 ty:err.invalid mac
 ty:err.invalid mac/ip or hostname too long
+ty:err.invalid proto
 ty:err.invalid replace_mac
 ty:err.mac and ip required
 ty:err.malformed header field
@@ -115330,11 +116168,13 @@ tyv:err.internal error
 tyv:err.invalid content-length
 tyv:err.invalid duid
 tyv:err.invalid duid/ip or hostname too long
+tyv:err.invalid hostname
 tyv:err.invalid http version
 tyv:err.invalid id
 tyv:err.invalid kbps
 tyv:err.invalid mac
 tyv:err.invalid mac/ip or hostname too long
+tyv:err.invalid proto
 tyv:err.invalid replace_mac
 tyv:err.mac and ip required
 tyv:err.malformed header field
@@ -115605,11 +116445,13 @@ tzc:err.internal error
 tzc:err.invalid content-length
 tzc:err.invalid duid
 tzc:err.invalid duid/ip or hostname too long
+tzc:err.invalid hostname
 tzc:err.invalid http version
 tzc:err.invalid id
 tzc:err.invalid kbps
 tzc:err.invalid mac
 tzc:err.invalid mac/ip or hostname too long
+tzc:err.invalid proto
 tzc:err.invalid replace_mac
 tzc:err.lan_ip required
 tzc:err.mac and ip required
@@ -115880,11 +116722,13 @@ tzh:err.internal error
 tzh:err.invalid content-length
 tzh:err.invalid duid
 tzh:err.invalid duid/ip or hostname too long
+tzh:err.invalid hostname
 tzh:err.invalid http version
 tzh:err.invalid id
 tzh:err.invalid kbps
 tzh:err.invalid mac
 tzh:err.invalid mac/ip or hostname too long
+tzh:err.invalid proto
 tzh:err.invalid replace_mac
 tzh:err.mac and ip required
 tzh:err.malformed header field
@@ -116155,11 +116999,13 @@ tzm:err.internal error
 tzm:err.invalid content-length
 tzm:err.invalid duid
 tzm:err.invalid duid/ip or hostname too long
+tzm:err.invalid hostname
 tzm:err.invalid http version
 tzm:err.invalid id
 tzm:err.invalid kbps
 tzm:err.invalid mac
 tzm:err.invalid mac/ip or hostname too long
+tzm:err.invalid proto
 tzm:err.invalid replace_mac
 tzm:err.lan_ip required
 tzm:err.mac and ip required
@@ -116431,11 +117277,13 @@ tzo:err.internal error
 tzo:err.invalid content-length
 tzo:err.invalid duid
 tzo:err.invalid duid/ip or hostname too long
+tzo:err.invalid hostname
 tzo:err.invalid http version
 tzo:err.invalid id
 tzo:err.invalid kbps
 tzo:err.invalid mac
 tzo:err.invalid mac/ip or hostname too long
+tzo:err.invalid proto
 tzo:err.invalid replace_mac
 tzo:err.lan_ip required
 tzo:err.mac and ip required
@@ -116706,11 +117554,13 @@ udm:err.internal error
 udm:err.invalid content-length
 udm:err.invalid duid
 udm:err.invalid duid/ip or hostname too long
+udm:err.invalid hostname
 udm:err.invalid http version
 udm:err.invalid id
 udm:err.invalid kbps
 udm:err.invalid mac
 udm:err.invalid mac/ip or hostname too long
+udm:err.invalid proto
 udm:err.invalid replace_mac
 udm:err.mac and ip required
 udm:err.malformed header field
@@ -116981,11 +117831,13 @@ ug:err.internal error
 ug:err.invalid content-length
 ug:err.invalid duid
 ug:err.invalid duid/ip or hostname too long
+ug:err.invalid hostname
 ug:err.invalid http version
 ug:err.invalid id
 ug:err.invalid kbps
 ug:err.invalid mac
 ug:err.invalid mac/ip or hostname too long
+ug:err.invalid proto
 ug:err.invalid replace_mac
 ug:err.mac and ip required
 ug:err.malformed header field
@@ -117255,11 +118107,13 @@ uk:err.internal error
 uk:err.invalid content-length
 uk:err.invalid duid
 uk:err.invalid duid/ip or hostname too long
+uk:err.invalid hostname
 uk:err.invalid http version
 uk:err.invalid id
 uk:err.invalid kbps
 uk:err.invalid mac
 uk:err.invalid mac/ip or hostname too long
+uk:err.invalid proto
 uk:err.invalid replace_mac
 uk:err.mac and ip required
 uk:err.malformed header field
@@ -117530,11 +118384,13 @@ umb:err.internal error
 umb:err.invalid content-length
 umb:err.invalid duid
 umb:err.invalid duid/ip or hostname too long
+umb:err.invalid hostname
 umb:err.invalid http version
 umb:err.invalid id
 umb:err.invalid kbps
 umb:err.invalid mac
 umb:err.invalid mac/ip or hostname too long
+umb:err.invalid proto
 umb:err.invalid replace_mac
 umb:err.lan_ip required
 umb:err.mac and ip required
@@ -117806,11 +118662,13 @@ ur:err.internal error
 ur:err.invalid content-length
 ur:err.invalid duid
 ur:err.invalid duid/ip or hostname too long
+ur:err.invalid hostname
 ur:err.invalid http version
 ur:err.invalid id
 ur:err.invalid kbps
 ur:err.invalid mac
 ur:err.invalid mac/ip or hostname too long
+ur:err.invalid proto
 ur:err.invalid replace_mac
 ur:err.mac and ip required
 ur:err.malformed header field
@@ -118080,11 +118938,13 @@ uz:err.internal error
 uz:err.invalid content-length
 uz:err.invalid duid
 uz:err.invalid duid/ip or hostname too long
+uz:err.invalid hostname
 uz:err.invalid http version
 uz:err.invalid id
 uz:err.invalid kbps
 uz:err.invalid mac
 uz:err.invalid mac/ip or hostname too long
+uz:err.invalid proto
 uz:err.invalid replace_mac
 uz:err.mac and ip required
 uz:err.malformed header field
@@ -118355,11 +119215,13 @@ vai:err.internal error
 vai:err.invalid content-length
 vai:err.invalid duid
 vai:err.invalid duid/ip or hostname too long
+vai:err.invalid hostname
 vai:err.invalid http version
 vai:err.invalid id
 vai:err.invalid kbps
 vai:err.invalid mac
 vai:err.invalid mac/ip or hostname too long
+vai:err.invalid proto
 vai:err.invalid replace_mac
 vai:err.lan_ip required
 vai:err.mac and ip required
@@ -118630,11 +119492,13 @@ ve:err.internal error
 ve:err.invalid content-length
 ve:err.invalid duid
 ve:err.invalid duid/ip or hostname too long
+ve:err.invalid hostname
 ve:err.invalid http version
 ve:err.invalid id
 ve:err.invalid kbps
 ve:err.invalid mac
 ve:err.invalid mac/ip or hostname too long
+ve:err.invalid proto
 ve:err.invalid replace_mac
 ve:err.mac and ip required
 ve:err.malformed header field
@@ -118904,11 +119768,13 @@ vec:err.internal error
 vec:err.invalid content-length
 vec:err.invalid duid
 vec:err.invalid duid/ip or hostname too long
+vec:err.invalid hostname
 vec:err.invalid http version
 vec:err.invalid id
 vec:err.invalid kbps
 vec:err.invalid mac
 vec:err.invalid mac/ip or hostname too long
+vec:err.invalid proto
 vec:err.invalid replace_mac
 vec:err.mac and ip required
 vec:err.malformed header field
@@ -119178,11 +120044,13 @@ vi:err.internal error
 vi:err.invalid content-length
 vi:err.invalid duid
 vi:err.invalid duid/ip or hostname too long
+vi:err.invalid hostname
 vi:err.invalid http version
 vi:err.invalid id
 vi:err.invalid kbps
 vi:err.invalid mac
 vi:err.invalid mac/ip or hostname too long
+vi:err.invalid proto
 vi:err.invalid replace_mac
 vi:err.mac and ip required
 vi:err.malformed header field
@@ -119452,11 +120320,13 @@ vls:err.internal error
 vls:err.invalid content-length
 vls:err.invalid duid
 vls:err.invalid duid/ip or hostname too long
+vls:err.invalid hostname
 vls:err.invalid http version
 vls:err.invalid id
 vls:err.invalid kbps
 vls:err.invalid mac
 vls:err.invalid mac/ip or hostname too long
+vls:err.invalid proto
 vls:err.invalid replace_mac
 vls:err.mac and ip required
 vls:err.malformed header field
@@ -119727,11 +120597,13 @@ vmf:err.internal error
 vmf:err.invalid content-length
 vmf:err.invalid duid
 vmf:err.invalid duid/ip or hostname too long
+vmf:err.invalid hostname
 vmf:err.invalid http version
 vmf:err.invalid id
 vmf:err.invalid kbps
 vmf:err.invalid mac
 vmf:err.invalid mac/ip or hostname too long
+vmf:err.invalid proto
 vmf:err.invalid replace_mac
 vmf:err.lan_ip required
 vmf:err.mac and ip required
@@ -120003,11 +120875,13 @@ vmw:err.internal error
 vmw:err.invalid content-length
 vmw:err.invalid duid
 vmw:err.invalid duid/ip or hostname too long
+vmw:err.invalid hostname
 vmw:err.invalid http version
 vmw:err.invalid id
 vmw:err.invalid kbps
 vmw:err.invalid mac
 vmw:err.invalid mac/ip or hostname too long
+vmw:err.invalid proto
 vmw:err.invalid replace_mac
 vmw:err.lan_ip required
 vmw:err.mac and ip required
@@ -120279,11 +121153,13 @@ vo:err.internal error
 vo:err.invalid content-length
 vo:err.invalid duid
 vo:err.invalid duid/ip or hostname too long
+vo:err.invalid hostname
 vo:err.invalid http version
 vo:err.invalid id
 vo:err.invalid kbps
 vo:err.invalid mac
 vo:err.invalid mac/ip or hostname too long
+vo:err.invalid proto
 vo:err.invalid replace_mac
 vo:err.lan_ip required
 vo:err.mac and ip required
@@ -120555,11 +121431,13 @@ vro:err.internal error
 vro:err.invalid content-length
 vro:err.invalid duid
 vro:err.invalid duid/ip or hostname too long
+vro:err.invalid hostname
 vro:err.invalid http version
 vro:err.invalid id
 vro:err.invalid kbps
 vro:err.invalid mac
 vro:err.invalid mac/ip or hostname too long
+vro:err.invalid proto
 vro:err.invalid replace_mac
 vro:err.lan_ip required
 vro:err.mac and ip required
@@ -120831,11 +121709,13 @@ vun:err.internal error
 vun:err.invalid content-length
 vun:err.invalid duid
 vun:err.invalid duid/ip or hostname too long
+vun:err.invalid hostname
 vun:err.invalid http version
 vun:err.invalid id
 vun:err.invalid kbps
 vun:err.invalid mac
 vun:err.invalid mac/ip or hostname too long
+vun:err.invalid proto
 vun:err.invalid replace_mac
 vun:err.lan_ip required
 vun:err.mac and ip required
@@ -121106,11 +121986,13 @@ wa:err.internal error
 wa:err.invalid content-length
 wa:err.invalid duid
 wa:err.invalid duid/ip or hostname too long
+wa:err.invalid hostname
 wa:err.invalid http version
 wa:err.invalid id
 wa:err.invalid kbps
 wa:err.invalid mac
 wa:err.invalid mac/ip or hostname too long
+wa:err.invalid proto
 wa:err.invalid replace_mac
 wa:err.mac and ip required
 wa:err.malformed header field
@@ -121380,11 +122262,13 @@ war:err.internal error
 war:err.invalid content-length
 war:err.invalid duid
 war:err.invalid duid/ip or hostname too long
+war:err.invalid hostname
 war:err.invalid http version
 war:err.invalid id
 war:err.invalid kbps
 war:err.invalid mac
 war:err.invalid mac/ip or hostname too long
+war:err.invalid proto
 war:err.invalid replace_mac
 war:err.mac and ip required
 war:err.malformed header field
@@ -121654,11 +122538,13 @@ wo:err.internal error
 wo:err.invalid content-length
 wo:err.invalid duid
 wo:err.invalid duid/ip or hostname too long
+wo:err.invalid hostname
 wo:err.invalid http version
 wo:err.invalid id
 wo:err.invalid kbps
 wo:err.invalid mac
 wo:err.invalid mac/ip or hostname too long
+wo:err.invalid proto
 wo:err.invalid replace_mac
 wo:err.mac and ip required
 wo:err.malformed header field
@@ -121928,11 +122814,13 @@ wuu:err.internal error
 wuu:err.invalid content-length
 wuu:err.invalid duid
 wuu:err.invalid duid/ip or hostname too long
+wuu:err.invalid hostname
 wuu:err.invalid http version
 wuu:err.invalid id
 wuu:err.invalid kbps
 wuu:err.invalid mac
 wuu:err.invalid mac/ip or hostname too long
+wuu:err.invalid proto
 wuu:err.invalid replace_mac
 wuu:err.mac and ip required
 wuu:err.malformed header field
@@ -122202,11 +123090,13 @@ xal:err.internal error
 xal:err.invalid content-length
 xal:err.invalid duid
 xal:err.invalid duid/ip or hostname too long
+xal:err.invalid hostname
 xal:err.invalid http version
 xal:err.invalid id
 xal:err.invalid kbps
 xal:err.invalid mac
 xal:err.invalid mac/ip or hostname too long
+xal:err.invalid proto
 xal:err.invalid replace_mac
 xal:err.mac and ip required
 xal:err.malformed header field
@@ -122476,11 +123366,13 @@ xh:err.internal error
 xh:err.invalid content-length
 xh:err.invalid duid
 xh:err.invalid duid/ip or hostname too long
+xh:err.invalid hostname
 xh:err.invalid http version
 xh:err.invalid id
 xh:err.invalid kbps
 xh:err.invalid mac
 xh:err.invalid mac/ip or hostname too long
+xh:err.invalid proto
 xh:err.invalid replace_mac
 xh:err.mac and ip required
 xh:err.malformed header field
@@ -122751,11 +123643,13 @@ xmf:err.internal error
 xmf:err.invalid content-length
 xmf:err.invalid duid
 xmf:err.invalid duid/ip or hostname too long
+xmf:err.invalid hostname
 xmf:err.invalid http version
 xmf:err.invalid id
 xmf:err.invalid kbps
 xmf:err.invalid mac
 xmf:err.invalid mac/ip or hostname too long
+xmf:err.invalid proto
 xmf:err.invalid replace_mac
 xmf:err.lan_ip required
 xmf:err.mac and ip required
@@ -123027,11 +123921,13 @@ xnr:err.internal error
 xnr:err.invalid content-length
 xnr:err.invalid duid
 xnr:err.invalid duid/ip or hostname too long
+xnr:err.invalid hostname
 xnr:err.invalid http version
 xnr:err.invalid id
 xnr:err.invalid kbps
 xnr:err.invalid mac
 xnr:err.invalid mac/ip or hostname too long
+xnr:err.invalid proto
 xnr:err.invalid replace_mac
 xnr:err.lan_ip required
 xnr:err.mac and ip required
@@ -123303,11 +124199,13 @@ xog:err.internal error
 xog:err.invalid content-length
 xog:err.invalid duid
 xog:err.invalid duid/ip or hostname too long
+xog:err.invalid hostname
 xog:err.invalid http version
 xog:err.invalid id
 xog:err.invalid kbps
 xog:err.invalid mac
 xog:err.invalid mac/ip or hostname too long
+xog:err.invalid proto
 xog:err.invalid replace_mac
 xog:err.lan_ip required
 xog:err.mac and ip required
@@ -123579,11 +124477,13 @@ yi:err.internal error
 yi:err.invalid content-length
 yi:err.invalid duid
 yi:err.invalid duid/ip or hostname too long
+yi:err.invalid hostname
 yi:err.invalid http version
 yi:err.invalid id
 yi:err.invalid kbps
 yi:err.invalid mac
 yi:err.invalid mac/ip or hostname too long
+yi:err.invalid proto
 yi:err.invalid replace_mac
 yi:err.mac and ip required
 yi:err.malformed header field
@@ -123853,11 +124753,13 @@ yo:err.internal error
 yo:err.invalid content-length
 yo:err.invalid duid
 yo:err.invalid duid/ip or hostname too long
+yo:err.invalid hostname
 yo:err.invalid http version
 yo:err.invalid id
 yo:err.invalid kbps
 yo:err.invalid mac
 yo:err.invalid mac/ip or hostname too long
+yo:err.invalid proto
 yo:err.invalid replace_mac
 yo:err.mac and ip required
 yo:err.malformed header field
@@ -124127,11 +125029,13 @@ yua:err.internal error
 yua:err.invalid content-length
 yua:err.invalid duid
 yua:err.invalid duid/ip or hostname too long
+yua:err.invalid hostname
 yua:err.invalid http version
 yua:err.invalid id
 yua:err.invalid kbps
 yua:err.invalid mac
 yua:err.invalid mac/ip or hostname too long
+yua:err.invalid proto
 yua:err.invalid replace_mac
 yua:err.mac and ip required
 yua:err.malformed header field
@@ -124401,11 +125305,13 @@ yue:err.internal error
 yue:err.invalid content-length
 yue:err.invalid duid
 yue:err.invalid duid/ip or hostname too long
+yue:err.invalid hostname
 yue:err.invalid http version
 yue:err.invalid id
 yue:err.invalid kbps
 yue:err.invalid mac
 yue:err.invalid mac/ip or hostname too long
+yue:err.invalid proto
 yue:err.invalid replace_mac
 yue:err.mac and ip required
 yue:err.malformed header field
@@ -124675,11 +125581,13 @@ za:err.internal error
 za:err.invalid content-length
 za:err.invalid duid
 za:err.invalid duid/ip or hostname too long
+za:err.invalid hostname
 za:err.invalid http version
 za:err.invalid id
 za:err.invalid kbps
 za:err.invalid mac
 za:err.invalid mac/ip or hostname too long
+za:err.invalid proto
 za:err.invalid replace_mac
 za:err.mac and ip required
 za:err.malformed header field
@@ -124949,11 +125857,13 @@ zap:err.internal error
 zap:err.invalid content-length
 zap:err.invalid duid
 zap:err.invalid duid/ip or hostname too long
+zap:err.invalid hostname
 zap:err.invalid http version
 zap:err.invalid id
 zap:err.invalid kbps
 zap:err.invalid mac
 zap:err.invalid mac/ip or hostname too long
+zap:err.invalid proto
 zap:err.invalid replace_mac
 zap:err.mac and ip required
 zap:err.malformed header field
@@ -125224,11 +126134,13 @@ znd:err.internal error
 znd:err.invalid content-length
 znd:err.invalid duid
 znd:err.invalid duid/ip or hostname too long
+znd:err.invalid hostname
 znd:err.invalid http version
 znd:err.invalid id
 znd:err.invalid kbps
 znd:err.invalid mac
 znd:err.invalid mac/ip or hostname too long
+znd:err.invalid proto
 znd:err.invalid replace_mac
 znd:err.lan_ip required
 znd:err.mac and ip required
@@ -125499,11 +126411,13 @@ zu:err.internal error
 zu:err.invalid content-length
 zu:err.invalid duid
 zu:err.invalid duid/ip or hostname too long
+zu:err.invalid hostname
 zu:err.invalid http version
 zu:err.invalid id
 zu:err.invalid kbps
 zu:err.invalid mac
 zu:err.invalid mac/ip or hostname too long
+zu:err.invalid proto
 zu:err.invalid replace_mac
 zu:err.mac and ip required
 zu:err.malformed header field
@@ -125774,11 +126688,13 @@ zza:err.internal error
 zza:err.invalid content-length
 zza:err.invalid duid
 zza:err.invalid duid/ip or hostname too long
+zza:err.invalid hostname
 zza:err.invalid http version
 zza:err.invalid id
 zza:err.invalid kbps
 zza:err.invalid mac
 zza:err.invalid mac/ip or hostname too long
+zza:err.invalid proto
 zza:err.invalid replace_mac
 zza:err.lan_ip required
 zza:err.mac and ip required

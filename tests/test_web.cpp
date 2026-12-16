@@ -6957,6 +6957,177 @@ static void TestP400JsonNumberRejectsLeadingZero() {
     std::remove((path + ".rules.json").c_str());
 }
 
+// P401: /api/portmap read proto with JsonGetString and treated every false
+// return as "field absent", then fell back to the default "tcp". A body whose
+// proto is PRESENT but not a usable string ("proto":123, null, an object, a
+// malformed escape, or a duplicate proto key) therefore created a TCP rule
+// instead of being refused - the same shape batch140 fixed for replace_mac.
+// Omitting the field still means the default tcp (the bundled UI always sends
+// it, third-party callers may rely on the default), but a present-but-broken
+// proto must be a 400 and leave the store untouched.
+static void TestP401PortmapProtoPresentButInvalidIsRefused() {
+    using namespace vgww::web;
+    vgww::core::Config cfg;
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p401_cfg.json").string();
+    std::remove((path + ".rules.json").c_str());
+    std::string audit;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/{}, /*audit_log=*/[&audit](const std::string& l) {
+            audit += l + "\n";
+        });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+    RuleStore::Instance().Clear();
+
+    // Baseline: an explicit tcp proto and an OMITTED proto both still work.
+    {
+        std::string body;
+        CHECK(200 == HttpPost(kPort, "/api/portmap", "s3cr3t",
+                              "{\"proto\":\"tcp\",\"wan_port\":65011,"
+                              "\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+                              body));
+        CHECK(200 == HttpPost(kPort, "/api/portmap", "s3cr3t",
+                              "{\"wan_port\":65012,"
+                              "\"lan_ip\":\"10.0.0.1\",\"lan_port\":81}",
+                              body));
+        std::string list_body;
+        CHECK(HttpGet("/api/portmap", kPort, list_body) == 200);
+        CHECK(std::string::npos != list_body.find("65011"));
+        CHECK(std::string::npos != list_body.find("65012"));
+        RuleStore::Instance().Clear();
+    }
+
+    // Present but not a string, a malformed string, or a duplicate key: refuse,
+    // never silently reinterpret as tcp.
+    const char* bad[] = {
+        "{\"proto\":123,\"wan_port\":65021,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":null,\"wan_port\":65022,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":true,\"wan_port\":65023,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":[\"tcp\"],\"wan_port\":65024,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\\q\",\"wan_port\":65025,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"proto\":\"udp\",\"wan_port\":65026,"
+        "\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+    };
+    for (const char* payload : bad) {
+        std::string body;
+        const int st = HttpPost(kPort, "/api/portmap", "s3cr3t", payload, body);
+        std::printf("p401 portmap(%s): status=%d body=[%s]\n", payload, st,
+                    body.c_str());
+        CHECK(400 == st);
+        std::string list_body;
+        CHECK(HttpGet("/api/portmap", kPort, list_body) == 200);
+        CHECK(list_body == "[]");
+    }
+    api.Stop();
+    RuleStore::Instance().Clear();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+// P401 same-shape sibling (V7): the v4 and v6 binding routes both called
+// JsonGetString(request.body, "hostname", hostname) and ignored the result, so
+// a PRESENT but non-string / malformed / duplicated hostname looked like an
+// OMITTED field: the binding was stored with an empty hostname (meaning
+// "preserve the config-derived one") and the route answered 200. The operator
+// wrote a hostname and the server silently dropped it - refuse instead.
+static void TestP401DhcpBindingInvalidHostnameIsRefused() {
+    using namespace vgww::core;
+    const std::string cfg_path = ScratchFile("p401_bind_cfg.json");
+    const std::string lease_path = ScratchFile("p401_bind_leases.json");
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+    Config cfg;
+    cfg.adapter = "P401NIC";
+    cfg.mode = Mode::kMain;
+    cfg.dhcp.enabled = true;
+    bool ok = false;
+    cfg.gateway.ipv4 = ParseIpv4("192.168.61.1", ok);
+    cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0x61};
+    cfg.dhcp.pool_start = ParseIpv4("192.168.61.100", ok);
+    cfg.dhcp.pool_end = ParseIpv4("192.168.61.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.ipv6.enabled = true;
+    cfg.ipv6.prefix_len = 64;
+    cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55,
+                           0x66, 0, 0, 0, 0, 0, 0, 0, 0};
+    cfg.ipv6.dhcpv6.enabled = true;
+    cfg.ipv6.dhcpv6.pool_start = {0xFD, 0x00, 0x11, 0x22, 0x33, 0x44,
+                                  0x55, 0x66, 0, 0, 0, 0, 0, 0, 0x10, 0x00};
+    cfg.ipv6.dhcpv6.pool_end = {0xFD, 0x00, 0x11, 0x22, 0x33, 0x44,
+                                0x55, 0x66, 0, 0, 0, 0, 0, 0, 0x1F, 0xFF};
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(cfg_path, err));
+
+    vgww::runtime::Dataplane dp(cfg, lease_path);
+    dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+    std::string start_error;
+    CHECK(dp.Start(start_error));
+    CHECK(dp.DhcpActive());
+    CHECK(dp.Dhcp6Active());
+
+    HttpServer api;
+    vgww::web::RegisterApi(api, dp, cfg, cfg_path, "boot-secret");
+    const uint16_t kPort = UniquePort();
+    CHECK(api.Start("127.0.0.1", kPort, err));
+
+    std::string body;
+    const char* bad_v4[] = {
+        "{\"mac\":\"02:00:00:00:61:01\",\"ip\":\"192.168.61.211\",\"hostname\":123}",
+        "{\"mac\":\"02:00:00:00:61:02\",\"ip\":\"192.168.61.212\",\"hostname\":null}",
+        "{\"mac\":\"02:00:00:00:61:03\",\"ip\":\"192.168.61.213\",\"hostname\":\"a\\qb\"}",
+        "{\"mac\":\"02:00:00:00:61:04\",\"ip\":\"192.168.61.214\",\"hostname\":\"x\",\"hostname\":\"y\"}",
+    };
+    for (const char* payload : bad_v4) {
+        body.clear();
+        const int st = HttpPost(kPort, "/api/dhcp/bindings", "boot-secret",
+                                payload, body);
+        std::printf("p401 v4 hostname(%s): status=%d body=[%s]\n", payload, st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(dp.GetDhcpBindings().empty());
+    }
+    const char* bad_v6[] = {
+        "{\"duid\":\"00:03:00:01:02:00:00:61:01\",\"ip\":\"fd00:1122:3344:5566::2110\",\"hostname\":123}",
+        "{\"duid\":\"00:03:00:01:02:00:00:61:02\",\"ip\":\"fd00:1122:3344:5566::2111\",\"hostname\":null}",
+        "{\"duid\":\"00:03:00:01:02:00:00:61:03\",\"ip\":\"fd00:1122:3344:5566::2112\",\"hostname\":\"a\\qb\"}",
+        "{\"duid\":\"00:03:00:01:02:00:00:61:04\",\"ip\":\"fd00:1122:3344:5566::2113\",\"hostname\":\"x\",\"hostname\":\"y\"}",
+    };
+    for (const char* payload : bad_v6) {
+        body.clear();
+        const int st = HttpPost(kPort, "/api/dhcp6/bindings", "boot-secret",
+                                payload, body);
+        std::printf("p401 v6 hostname(%s): status=%d body=[%s]\n", payload, st,
+                    body.c_str());
+        CHECK(400 == st);
+        CHECK(dp.GetDhcp6Bindings().empty());
+    }
+    // Baseline: OMITTING the hostname still works and stores an empty one.
+    CHECK(200 == HttpPost(kPort, "/api/dhcp/bindings", "boot-secret",
+                          R"({"mac":"02:00:00:00:61:11","ip":"192.168.61.221"})",
+                          body));
+    CHECK(dp.GetDhcpBindings().size() == 1);
+    CHECK(dp.GetDhcpBindings()[0].hostname.empty());
+    CHECK(200 == HttpPost(kPort, "/api/dhcp6/bindings", "boot-secret",
+                          R"({"duid":"00:03:00:01:02:00:00:61:11","ip":"fd00:1122:3344:5566::2120"})",
+                          body));
+    // Baseline: a valid string hostname is still stored.
+    CHECK(200 == HttpPost(kPort, "/api/dhcp/bindings", "boot-secret",
+                          R"({"mac":"02:00:00:00:61:12","ip":"192.168.61.222","hostname":"printer"})",
+                          body));
+    api.Stop();
+    std::remove(cfg_path.c_str());
+    std::remove(lease_path.c_str());
+}
+
 static void TestP399AutostartBooleanNeedsAWordBoundary() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -13754,6 +13925,8 @@ int main(int argc, char** argv) {
     TestP394NestedKeyIsNotATopLevelField();
     TestP399AutostartBooleanNeedsAWordBoundary();
     TestP400JsonNumberRejectsLeadingZero();
+    TestP401PortmapProtoPresentButInvalidIsRefused();
+    TestP401DhcpBindingInvalidHostnameIsRefused();
     TestP393ValueEqualToKeyNameIsNotAKey();
     TestP381DuplicateJsonKeyIsRejected();
     TestB34rInternalErrorDoesNotLeakText();

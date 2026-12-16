@@ -3509,7 +3509,21 @@ namespace vgww {
                 PortMappingRule rule;
                 rule.proto = "tcp";
                 std::string value;
-                if (JsonGetString(request.body, "proto", value)) {
+                // P401: presence is decided syntactically, like batch140's
+                // replace_mac. JsonGetString returns false for a non-string
+                // value, a malformed escape or a duplicate key, and the old
+                // code read that as "field absent" and kept the default "tcp":
+                // {"proto":123,...} created a TCP rule the caller never asked
+                // for. Omitting proto still means the default tcp; a present
+                // proto must parse.
+                const bool proto_present = std::string::npos !=
+                    FindJsonKeyOutsideStrings(request.body, "\"proto\"");
+                const bool proto_ok =
+                    JsonGetString(request.body, "proto", value);
+                if (proto_present && !proto_ok) {
+                    return Response::Error(400, "invalid proto");
+                }
+                if (proto_ok) {
                     rule.proto = value;
                 }
                 // The data plane only implements TCP forwarding: accepting any
@@ -4009,7 +4023,25 @@ namespace vgww {
                                         "required)");
                                   return Response::Error(400, "mac and ip required");
                               }
-                              JsonGetString(request.body, "hostname", hostname);
+                              // P401: the hostname is OPTIONAL, so a false
+                              // return used to mean "not sent" - but
+                              // JsonGetString also returns false for a
+                              // present non-string, a malformed escape or a
+                              // duplicate key, and the binding was then stored
+                              // with an empty name (meaning "keep the
+                              // config-derived one") while the route answered
+                              // 200. Present means it must parse.
+                              const bool v4_host_present =
+                                  std::string::npos != FindJsonKeyOutsideStrings(
+                                      request.body, "\"hostname\"");
+                              if (v4_host_present &&
+                                  !JsonGetString(request.body, "hostname",
+                                                 hostname)) {
+                                  audit("dhcp binding add rejected (invalid "
+                                        "hostname)");
+                                  return Response::Error(400,
+                                                         "invalid hostname");
+                              }
                               core::MacAddress wanted{};
                               if (!core::ParseMac(mac, wanted)) {
                                   audit("dhcp binding add rejected (invalid mac)");
@@ -4172,7 +4204,19 @@ namespace vgww {
                                   return Response::Error(400,
                                                          "duid and ip required");
                               }
-                             JsonGetString(request.body, "hostname", hostname);
+                              // P401: optional hostname, present means it
+                              // must parse (same shape as the v4 route).
+                              const bool v6_host_present =
+                                  std::string::npos != FindJsonKeyOutsideStrings(
+                                      request.body, "\"hostname\"");
+                              if (v6_host_present &&
+                                  !JsonGetString(request.body, "hostname",
+                                                 hostname)) {
+                                  audit("dhcp6 binding add rejected (invalid "
+                                        "hostname)");
+                                  return Response::Error(400,
+                                                         "invalid hostname");
+                              }
                              // batch142: compare DUIDs by VALUE. The old check
                              // compared the POSTed text with the canonical text
                              // the snapshot returns, so any other legal spelling

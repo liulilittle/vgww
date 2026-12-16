@@ -1043,6 +1043,37 @@ const CASES = [
         needle: /JsonGetNumber does not refuse a leading zero/,
       },
       {
+        // P401: a PRESENT but unparseable field must be refused, not silently
+        // read as "absent" and replaced by the default / an empty value.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (proto presence guard)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = 'if (proto_present && !proto_ok) {';
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the proto presence guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'if (false && proto_present && !proto_ok) {'));
+        },
+        needle: /must refuse a present-but-unparseable proto/,
+      },
+      {
+        // P401 same-shape sibling: the v4 and v6 optional hostname probes.
+        script: 'check-json-key-scanner.mjs',
+        name: 'json-key-scanner (v6 hostname presence guard)',
+        mutate(dir) {
+          const p = 'src/web/web_api.cpp';
+          const src = readIn(dir, p);
+          const from = 'if (v6_host_present &&';
+          if (!src.includes(from)) {
+            throw new Error('json-key-scanner: the v6 hostname guard moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from, 'if (false && v6_host_present &&'));
+        },
+        needle: /dhcp v6 binding route accepts a present-but-unparseable hostname/,
+      },
+      {
         // P370: the placeholder hint is a third copy of the range. Widening
         // only the hint tells the operator a value is allowed when the field
         // will refuse it before a request is sent.
