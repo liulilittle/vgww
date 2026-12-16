@@ -31326,6 +31326,133 @@ static void TestB63AnimationRepaintGate() {
     window.SetRoot(nullptr);
 }
 
+// P395: P360 wrote each animator's SETTLED value at its START path, so a
+// preference that is already off when the animation begins is honoured. It
+// never handled the OTHER direction: the user flips "show animations in
+// Windows" off while an app session is already running, WM_SETTINGCHANGE
+// arrives, AnimationsEnabled() turns false - and every animator keeps its
+// progress member frozen mid-ease. Nothing calls RequestAnimationFrame again,
+// HasActiveAnimation() now reports false (the clock self-stops), so the frozen
+// value is never advanced and never reset. The status dot stays semi-transparent
+// for the rest of the session (its alpha is 0.55 during the cycle, not 1.0),
+// and every other animator paints a half-open dialog / half-slid toast.
+//
+// The state to assert is the SETTLED value each animator promises, read through
+// the same public accessor the tests already use: alpha == 1.0 for the dot,
+// progress == 1.0 for the eased members.
+static void TestP395DisablingAnimationsMidFlightSettlesEveryAnimator() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    // Baseline: animations ON, each animator really is mid-flight. Without this
+    // half the assertions would pass on a tree that never animated at all.
+    SetAnimationsEnabled(true);
+
+    auto mount = std::make_unique<StackPanel>(Orientation::Vertical);
+    auto dot = std::make_unique<StatusDotElement>();
+    dot->SetPulsing(true);
+    StatusDotElement* dot_raw = dot.get();
+    mount->Add(std::move(dot));
+
+    auto page = std::make_unique<StackPanel>(Orientation::Vertical, 0.0f);
+    StackPanel* page_raw = static_cast<StackPanel*>(mount->Add(std::move(page)));
+
+    auto dialog = std::make_unique<DialogHost>();
+    DialogHost* dialog_raw = static_cast<DialogHost*>(mount->Add(std::move(dialog)));
+
+    auto toasts = std::make_unique<ToastHost>();
+    ToastHost* toasts_raw = static_cast<ToastHost*>(mount->Add(std::move(toasts)));
+
+    auto menu = std::make_unique<ContextMenu>();
+    ContextMenu* menu_raw = static_cast<ContextMenu*>(mount->Add(std::move(menu)));
+
+    mount->Arrange(Rect{0.0f, 0.0f, 800.0f, 600.0f});
+
+    page_raw->BeginEntrance();
+    dialog_raw->ShowMessageText(L"t", L"b", L"ok");
+    toasts_raw->ShowText(L"toast one", ToastKind::Info);
+    // P395: TWO entries, because a settle that only reaches the first one is a
+    // silent partial fix - the older toast stays half-slid.
+    toasts_raw->ShowText(L"toast two", ToastKind::Info);
+    {
+        ContextMenu::Item item;
+        item.label = L"one";
+        item.run = [] {};
+        menu_raw->SetClientRect(Rect{0.0f, 0.0f, 800.0f, 600.0f});
+        menu_raw->Show(Point{10.0f, 10.0f}, {std::move(item)});
+    }
+
+    // Advance every animator a little so each holds a FRACTIONAL value.
+    dot_raw->AdvanceAnimation(0.3f);
+    page_raw->AdvanceAnimation(0.05f);
+    dialog_raw->AdvanceAnimation(0.05f);
+    toasts_raw->AdvanceAnimation(0.05f);
+    menu_raw->AdvanceAnimation(0.03f);
+
+    // Both toast entries must be mid-flight before the flip.
+    CHECK(toasts_raw->active_count() == 2);
+    CHECK(toasts_raw->toasts()[0].t < 1.0f);
+    CHECK(toasts_raw->toasts()[1].t < 1.0f);
+
+    std::printf("p395 mid-flight: dot_alpha=%.3f page=%.3f dialog=%.3f "
+                "toast=%.3f menu=%.3f\n",
+                static_cast<double>(dot_raw->dot_alpha()),
+                static_cast<double>(page_raw->entrance_progress()),
+                static_cast<double>(dialog_raw->open_progress()),
+                static_cast<double>(toasts_raw->newest_progress()),
+                static_cast<double>(menu_raw->open_progress()));
+    // Baseline: every value really is mid-flight before the preference flips.
+    CHECK(dot_raw->dot_alpha() != 1.0f);
+    CHECK(page_raw->entrance_progress() < 1.0f);
+    CHECK(dialog_raw->open_progress() < 1.0f);
+    CHECK(toasts_raw->newest_progress() < 1.0f);
+    CHECK(menu_raw->open_progress() < 1.0f);
+
+    VgwwWindow window;
+    window.SetRoot(mount.get());
+    const uint64_t invalidations_before_flip = window.invalidate_count();
+
+    // The preference flips while every one of them is mid-flight, through the
+    // SAME body WM_SETTINGCHANGE runs. Calling SetAnimationsEnabled directly
+    // would prove only the flag and never the sweep.
+    window.ApplyAnimationPreferenceForTest(false);
+    CHECK(!AnimationsEnabled());
+
+    std::printf("p395 after disable: dot_alpha=%.3f page=%.3f dialog=%.3f "
+                "toast=%.3f menu=%.3f\n",
+                static_cast<double>(dot_raw->dot_alpha()),
+                static_cast<double>(page_raw->entrance_progress()),
+                static_cast<double>(dialog_raw->open_progress()),
+                static_cast<double>(toasts_raw->newest_progress()),
+                static_cast<double>(menu_raw->open_progress()));
+    // Each animator must have CONVERGED to its settled value by now, without
+    // waiting for another frame: no frame will come, because the clock stops
+    // the moment HasActiveAnimation() starts answering false.
+    CHECK(dot_raw->dot_alpha() == 1.0f);
+    CHECK(page_raw->entrance_progress() == 1.0f);
+    CHECK(dialog_raw->open_progress() == 1.0f);
+    CHECK(toasts_raw->newest_progress() == 1.0f);
+    CHECK(menu_raw->open_progress() == 1.0f);
+
+    // ...and every one of them reports no active animation (the clock can stop).
+    CHECK(!dot_raw->HasActiveAnimation());
+    CHECK(!page_raw->HasActiveAnimation());
+    CHECK(!dialog_raw->HasActiveAnimation());
+    CHECK(!toasts_raw->HasActiveAnimation());
+    CHECK(!menu_raw->HasActiveAnimation());
+    // ...including the OLDER toast entry, not just the newest one.
+    CHECK(toasts_raw->toasts()[0].t == 1.0f);
+    CHECK(toasts_raw->toasts()[1].t == 1.0f);
+
+    // The frozen frame is what was on screen, so the sweep must ALSO queue the
+    // repaint that replaces it. A settle with no repaint leaves the half-open
+    // dialog painted until some unrelated event happens to dirty it.
+    CHECK(window.invalidate_count() > invalidations_before_flip);
+
+    window.SetRoot(nullptr);
+    SetAnimationsEnabled(true);
+}
+
 // P386: the animation clock kept running while the window was hidden in the
 // tray. StatusDotElement pulses for as long as the service runs, so the
 // dashboard dot held the 33 ms clock alive forever: after closing to the tray
@@ -42663,6 +42790,7 @@ int main() {
     TestInitialPageNavigation();
     TestElementInTreeValidation(); TestWindowHoverAfterTreeDestroyed();
     TestP382TableIsKeyboardFocusable();
+    TestP395DisablingAnimationsMidFlightSettlesEveryAnimator();
     TestP392DisabledInputRejectsImeCommit();
     TestP391DisabledFocusedControlIgnoresKeys();
     TestP383TableShowsFocusEmphasis();

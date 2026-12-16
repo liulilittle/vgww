@@ -1086,16 +1086,53 @@ namespace vgww {
             if (on == AnimationsEnabled()) {
                 return;
             }
+            ApplyAnimationPreference(on);
+        }
+
+        void VgwwWindow::ApplyAnimationPreference(bool on) noexcept {
             SetAnimationsEnabled(on);
-            if (on) {
-                // Turning animation back on: an animator frozen at its settled
-                // state has nothing to resume, but the pulse/entrance elements
-                // hold the clock only while mid-animation, so re-probe the tree
-                // instead of assuming it is idle.
-                if (root_ != nullptr && AnyActiveAnimation(root_)) {
-                    RequestAnimationFrame();
+            if (!on) {
+                // P395: turning animations OFF mid-session is the direction the
+                // start-path collapses cannot cover. Every animator that is
+                // already easing holds a fractional progress value; once the
+                // flag is false, HasActiveAnimation() answers false, the clock
+                // self-stops on the next frame, and nothing would ever advance
+                // those members again. The frozen value is what the user keeps
+                // looking at: a semi-transparent status dot (alpha 0.55..1.0),
+                // a half-open dialog, a half-slid toast. Sweep the tree and let
+                // each animator jump to its settled state, then repaint once.
+                if (root_ != nullptr && SettleAnimations(root_)) {
+                    Invalidate();
+                    // The frame clock is already going to stop (every animator
+                    // now reports inactive); stopping it here keeps a queued
+                    // timer message from advancing a frame against the settled
+                    // values.
+                    StopAnimationFrame();
+                }
+                return;
+            }
+            // Turning animation back on: an animator frozen at its settled
+            // state has nothing to resume, but the pulse/entrance elements
+            // hold the clock only while mid-animation, so re-probe the tree
+            // instead of assuming it is idle.
+            if (root_ != nullptr && AnyActiveAnimation(root_)) {
+                RequestAnimationFrame();
+            }
+        }
+
+        bool VgwwWindow::SettleAnimations(Element* node) {
+            // Visible-prune contract of the frame walk: a subtree nobody can
+            // see cannot have a frozen frame the user is looking at.
+            if (node == nullptr || !node->visible) {
+                return false;
+            }
+            bool moved = node->SettleAnimation();
+            for (const auto& child : node->children()) {
+                if (SettleAnimations(child.get())) {
+                    moved = true;
                 }
             }
+            return moved;
         }
 
         void VgwwWindow::RunMessageLoop() {

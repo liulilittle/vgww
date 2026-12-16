@@ -298,6 +298,57 @@ for (const rel of targets) {
 // Self-check: never pass on an empty scan. A regex that stops matching (the
 // call syntax changed, the file moved) would otherwise report "0 problems"
 // while checking nothing at all.
+// --- 3. P395: the OFF direction must SWEEP, not just flip the flag ----------
+//
+// Invariant 1 accepts the start-path collapse (`entrance_t_ = AnimationsEnabled()
+// ? 0 : 1`), which covers "the preference was already off when the animation
+// began". It cannot cover the opposite direction: a session that flips the
+// preference OFF mid-flight has progress members frozen at a fractional value,
+// and HasActiveAnimation() now answers false - the clock self-stops, so nothing
+// ever advances them again. The user keeps looking at a semi-transparent status
+// dot and a half-open dialog for the rest of the session.
+//
+// P395's shape: every animator declares `SettleAnimation()`, the window's
+// preference body sweeps the tree through it, and the sweep repaints. Each of
+// those three legs is pinned separately because dropping any ONE of them leaves
+// a different, still-visible defect (values stay frozen / a subtree is missed /
+// the settled values are never painted).
+const windowSrc = read('src/ui/window.cpp');
+const elementSrc = read('src/ui/element.h');
+
+if (!/\bvirtual\s+bool\s+SettleAnimation\(\)\s*noexcept\s*\{/.test(elementSrc)) {
+  fail('the element interface declares no SettleAnimation() - an animator ' +
+       'caught mid-flight when the preference turns OFF has no way to reach ' +
+       'its settled state (P395)');
+}
+if (!/if \(!on\)\s*\{/.test(windowSrc)) {
+  fail('the preference body has no OFF branch - the mid-flight values would ' +
+       'survive the flip (P395)');
+}
+// The sweep and its repaint are one unit: a sweep that does not repaint leaves
+// the settled values invisible until some unrelated event dirties the window.
+if (!/if \(root_ != nullptr && SettleAnimations\(root_\)\) \{\s*\n\s*Invalidate\(\);/
+        .test(windowSrc.replace(/\r/g, ''))) {
+  fail('the OFF branch does not sweep the tree AND repaint - either the frozen ' +
+       'values survive the flip or they are never painted (P395)');
+}
+// Each animator that HAS an active-animation contract must implement the
+// settle. A class that owns an override but never settles is exactly the
+// missed-subtree shape: the sweep walks past it and leaves it frozen.
+{
+  const controls = read('src/ui/controls.cpp');
+  const declared = [...controls.matchAll(/\b(\w+)::HasActiveAnimation\(\)\s*const\s*noexcept\s*\n?\s*\{/g)]
+    .map((m) => m[1]);
+  const settled = [...controls.matchAll(/\b(\w+)::SettleAnimation\(\)\s*noexcept\s*\n?\s*\{/g)]
+    .map((m) => m[1]);
+  const missing = declared.filter((n) => !settled.includes(n));
+  if (missing.length) {
+    fail(`${missing.length} animator(s) override HasActiveAnimation but do not ` +
+         `implement SettleAnimation (${JSON.stringify(missing)}) - turning ` +
+         'animations off mid-flight leaves them frozen (P395)');
+  }
+}
+
 if (hasActiveSites === 0) {
   fail('scanned 0 HasActiveAnimation overrides - the pattern no longer matches the code');
 }

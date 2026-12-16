@@ -285,6 +285,12 @@ namespace vgww {
             /// Test seam (P386): drives the minimize transition without a live
             /// hwnd so the clock suspension is headless-testable.
             void SetMinimizedForTest(bool minimized);
+            /// P395: drives the animation-preference flip through the ONE shared
+            /// body `WM_SETTINGCHANGE` runs, so the mid-flight settle sweep is
+            /// headless-testable (a headless run cannot change the OS preference).
+            void ApplyAnimationPreferenceForTest(bool on) {
+                ApplyAnimationPreference(on);
+            }
             /// P388: restores the window from the tray through the ONE shared
             /// body the tray callbacks and the activation message use.
             void ShowFromTrayForTest();
@@ -954,12 +960,22 @@ namespace vgww {
             /// takes effect without a restart (a false->true flip also re-arms
             /// the frame clock for any animator still mid-ease).
             void RefreshSystemAnimationPreference() noexcept;
+            /// P395: the shared body of the preference flip (WM_SETTINGCHANGE
+            /// and the ForTest seam). When animations turn OFF it sweeps the
+            /// tree so every mid-flight animator jumps to its settled state and
+            /// repaints once; when they turn back ON it re-probes for anything
+            /// still mid-animation.
+            void ApplyAnimationPreference(bool on) noexcept;
             /// W11 G-1: non-mutating DFS - true when any visible node is
             /// mid-animation (same visible-prune contract as
             /// CollectAnimationActivity, without its advance/invalidate side
             /// effects). Used by SetRoot to re-arm the frame clock for an
             /// entrance that started before the window existed.
             bool AnyActiveAnimation(const Element* node) const;
+            /// P395: DFS that asks every element to jump to its settled
+            /// animation state. Returns true when at least one of them
+            /// actually moved, which the caller turns into one repaint.
+            bool SettleAnimations(Element* node);
 
         public:
             // -- batch31 P0-3 caption-button seams (public: headless tests) --

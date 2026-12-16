@@ -389,6 +389,21 @@ namespace vgww {
             /// True while an animation is in progress and the ~16 ms frame
             /// clock must keep running. Default: false.
             virtual bool HasActiveAnimation() const noexcept { return false; }
+            /// P395: jump straight to the SETTLED value of every animation this
+            /// element is running, and report whether anything moved. The
+            /// window calls this from the preference flip because the
+            /// start-path collapses are not enough: a session that turns
+            /// animations off MID-FLIGHT has progress members frozen at a
+            /// fractional value, and once HasActiveAnimation() starts answering
+            /// false the frame clock self-stops - so nothing would ever advance
+            /// them to the settled state. A half-transparent status dot and a
+            /// half-open dialog used to stay that way for the rest of the
+            /// session.
+            ///
+            /// Must be cheap and side-effect free beyond the visual state: it
+            /// runs over the whole tree, so it may not invalidate, request
+            /// frames or touch layout. Default: nothing to settle.
+            virtual bool SettleAnimation() noexcept { return false; }
             /// batch63: true when the LAST AdvanceAnimation produced a VISIBLE
             /// change, so the window must repaint this element's box. The frame
             /// clock keeps running either way (the element still reports

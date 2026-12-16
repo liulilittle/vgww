@@ -68,6 +68,7 @@ namespace vgww {
             /// clock stops once settled.
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
 
         protected:
             Size MeasureCore(Size available) override;
@@ -348,6 +349,7 @@ namespace vgww {
             /// frame clock advances this and stops once the target is reached.
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
 
             /// Test/debug seam: hover interpolation progress in [0, 1]
             /// (0 = rest fill, 1 = hover fill).
@@ -983,6 +985,7 @@ namespace vgww {
             /// batch27 P1-15: same easing as Button::AdvanceAnimation.
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
 
             /// batch35a: a link is an interactive control (focusable, clickable,
             /// carries a label), so the automation API must be able to address
@@ -1600,6 +1603,7 @@ namespace vgww {
 
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
 
             /// Ladder step for a raw magnitude (1/2/5 x 10^n). No longer drives
             /// the curve's vertical mapping (batch33); kept because the range
@@ -1687,6 +1691,7 @@ namespace vgww {
 
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
             /// batch63: only the ~15 fps sample frames need a repaint, so the
             /// 12 px dot no longer invalidates itself on every 33 ms clock tick.
             bool AnimationNeedsRepaint() const noexcept override {
@@ -1816,6 +1821,7 @@ namespace vgww {
 
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
             /// Entrance progress in [0, 1] (1 = settled).
             float open_progress() const noexcept { return open_t_; }
 
@@ -1971,6 +1977,7 @@ namespace vgww {
             /// the frame clock advances this and stops once settled.
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
 
         protected:
             Size MeasureCore(Size available) override;
@@ -2088,6 +2095,7 @@ namespace vgww {
             /// `kToastOpenSeconds`; the frame clock stops once all settle.
             void AdvanceAnimation(float dt_seconds) override;
             bool HasActiveAnimation() const noexcept override;
+            bool SettleAnimation() noexcept override;
 
             /// T9 test anchor: entrance progress of the newest entry (1.0 when
             /// the stack is empty).

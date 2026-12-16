@@ -466,6 +466,14 @@ namespace vgww {
             return entrance_t_ < 1.0f;
         }
 
+        bool StackPanel::SettleAnimation() noexcept {
+            if (entrance_t_ >= 1.0f) {
+                return false;
+            }
+            entrance_t_ = 1.0f;
+            return true;
+        }
+
         void StackPanel::RenderChildren(RenderCtx& ctx) {
             if (entrance_t_ >= 1.0f) {
                 Element::RenderChildren(ctx);
@@ -4405,6 +4413,14 @@ namespace vgww {
             return open_ && open_t_ < 1.0f;
         }
 
+        bool ContextMenu::SettleAnimation() noexcept {
+            if (open_t_ >= 1.0f) {
+                return false;
+            }
+            open_t_ = 1.0f;
+            return true;
+        }
+
         void ContextMenu::RenderOverlay(RenderCtx& ctx) {
             if (!open_ || items_.empty()) {
                 return;
@@ -4734,6 +4750,20 @@ namespace vgww {
             // still transitioning: a settled curve must let the frame clock stop
             // (idle cost contract).
             return active_ && smoothing_pending_;
+        }
+
+        bool SparklineElement::SettleAnimation() noexcept {
+            if (gear_t_ >= 1.0f) {
+                return false;
+            }
+            // The axis jumps to the newest window: from_* is the paint-time
+            // origin of the ease, so it must move too or the next render would
+            // still interpolate from the frozen frame.
+            gear_t_ = 1.0f;
+            from_lo_ = to_lo_;
+            from_hi_ = to_hi_;
+            smoothing_pending_ = false;
+            return true;
         }
 
         Size SparklineElement::MeasureCore(Size available) {
@@ -5151,6 +5181,20 @@ namespace vgww {
             // timer ticks (the "idle costs nothing" contract). P360: with
             // system animations off the dot never holds the clock open.
             return pulsing_ && AnimationsEnabled();
+        }
+
+        bool StatusDotElement::SettleAnimation() noexcept {
+            // A dot caught mid-breath is semi-transparent. The settled state of
+            // a still indicator is fully opaque, so the frozen alpha has to be
+            // reset here - the pulse is not merely paused, it is retired.
+            if (1.0f == alpha_ && !pulse_step_pending_) {
+                return false;
+            }
+            alpha_ = 1.0f;
+            phase_ = 0.0f;
+            pulse_accum_ = 0.0f;
+            pulse_step_pending_ = false;
+            return true;
         }
 
         Size StatusDotElement::MeasureCore(Size available) {
@@ -5808,6 +5852,17 @@ namespace vgww {
             return false;
         }
 
+        bool ToastHost::SettleAnimation() noexcept {
+            bool moved = false;
+            for (ToastEntry& entry : toasts_) {
+                if (entry.t < 1.0f) {
+                    entry.t = 1.0f;
+                    moved = true;
+                }
+            }
+            return moved;
+        }
+
         // --- Sidebar ---------------------------------------------------------
 
         namespace {
@@ -6215,6 +6270,15 @@ namespace vgww {
 
         bool Button::HasActiveAnimation() const noexcept {
             return hover_t_ != (hover_ ? 1.0f : 0.0f);
+        }
+
+        bool Button::SettleAnimation() noexcept {
+            const float target = hover_ ? 1.0f : 0.0f;
+            if (hover_t_ == target) {
+                return false;
+            }
+            hover_t_ = target;
+            return true;
         }
 
         void Button::RenderCore(RenderCtx& ctx) {
@@ -7042,6 +7106,14 @@ namespace vgww {
             return open_t_ < 1.0f;
         }
 
+        bool DialogHost::SettleAnimation() noexcept {
+            if (open_t_ >= 1.0f) {
+                return false;
+            }
+            open_t_ = 1.0f;
+            return true;
+        }
+
         void DialogHost::RenderOverlay(RenderCtx& ctx) {
             // Top layer: one full draw of the modal (dimmer + card + subtree),
             // after every page sibling, so page text can never pierce it (G4).
@@ -7250,6 +7322,15 @@ namespace vgww {
 
         bool LinkElement::HasActiveAnimation() const noexcept {
             return hover_t_ != (hover_ ? 1.0f : 0.0f);
+        }
+
+        bool LinkElement::SettleAnimation() noexcept {
+            const float target = hover_ ? 1.0f : 0.0f;
+            if (hover_t_ == target) {
+                return false;
+            }
+            hover_t_ = target;
+            return true;
         }
 
         bool LinkElement::OnKeyDown(uint32_t vk) {

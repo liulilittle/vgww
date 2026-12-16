@@ -1031,6 +1031,43 @@ const CASES = [
         needle: /StatusDotElement::SetPulsing requests an animation frame/,
       },
       {
+        // P395: the preference body must SWEEP the tree and repaint when
+        // animations turn OFF, not just flip the flag - a mid-flight session
+        // has fractional progress values that the start-path collapses cannot
+        // touch (a semi-transparent status dot, a half-open dialog).
+        script: 'check-reduced-motion-coverage.mjs',
+        name: 'reduced-motion-coverage (OFF branch does not sweep)',
+        mutate(dir) {
+          const p = 'src/ui/window.cpp';
+          const src = readIn(dir, p);
+          const from = '                if (root_ != nullptr && SettleAnimations(root_)) {';
+          if (!src.includes(from)) {
+            throw new Error('reduced-motion-coverage: the settle sweep moved - update this case');
+          }
+          writeIn(dir, p, src.replace(from,
+            '                if (false && root_ != nullptr && SettleAnimations(root_)) {'));
+        },
+        needle: /OFF branch does not sweep the tree AND repaint/,
+      },
+      {
+        // P395: one animator that overrides HasActiveAnimation without a settle
+        // is the missed-subtree shape - the sweep walks past it and it stays
+        // frozen for the rest of the session.
+        script: 'check-reduced-motion-coverage.mjs',
+        name: 'reduced-motion-coverage (animator without settle)',
+        mutate(dir) {
+          const p = 'src/ui/controls.cpp';
+          let src = readIn(dir, p);
+          const a = src.indexOf('        bool ToastHost::SettleAnimation() noexcept {');
+          const b = src.indexOf('        // --- Sidebar', a);
+          if (a < 0 || b < 0) {
+            throw new Error('reduced-motion-coverage: ToastHost::SettleAnimation moved - update this case');
+          }
+          writeIn(dir, p, src.slice(0, a) + src.slice(b));
+        },
+        needle: /override HasActiveAnimation but do not implement SettleAnimation/,
+      },
+      {
         // P270: the native portmap status line lost its standalone fault
         // branch, so a relay that swallowed failures WITHOUT failing a bind
         // said "forwarding is live" on the desktop page. The gate compares the
