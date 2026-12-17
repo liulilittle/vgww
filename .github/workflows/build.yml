@@ -69,6 +69,7 @@ jobs:
             "badge-label-ellipsized",
             "link-label-ellipsized",
             "button-label-ellipsized",
+            "empty-state-label-ellipsized",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

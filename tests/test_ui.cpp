@@ -25611,6 +25611,60 @@ static void TestP420ButtonLabelIsEllipsized() {
     SetTextMeasure(nullptr);
 }
 
+static void TestP421EmptyStateMessageIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+    const std::wstring long_msg(60, L'a');
+    EmptyState empty(Str::CommonEmpty);
+    empty.SetText(long_msg);
+    const Size desired = empty.Measure(Size{200.0f, 400.0f});
+    empty.Arrange({0.0f, 0.0f, 200.0f, desired.h});
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    empty.Render(ctx);
+    ctx.EndRecord();
+    std::wstring drawn;
+    float drawn_w = 0.0f;
+    float drawn_h = 0.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::DrawText) continue;
+        if (op.text == L"\u2205") continue;
+        drawn = op.text;
+        drawn_w = op.rect.w;
+        drawn_h = op.rect.h;
+    }
+    std::printf("p421 msg len=%zu w=%.1f drawn_w=%.1f drawn_h=%.1f desired_h=%.1f\n",
+                drawn.size(),
+                MeasureText(drawn, FontToken::Body, 1.0e9f).w, drawn_w,
+                drawn_h, desired.h);
+    CHECK(!drawn.empty());
+    CHECK(drawn != long_msg);
+    CHECK(!drawn.empty() && drawn.back() == L'\u2026');
+    CHECK(std::fabs(drawn_w - 200.0f) < 0.01f);
+    CHECK(std::fabs(drawn_h - 20.0f) < 0.01f);
+    CHECK(MeasureText(drawn, FontToken::Body, 1.0e9f).w <= drawn_w + 0.5f);
+
+    const std::wstring short_msg(L"short hint");
+    EmptyState short_empty(Str::CommonEmpty);
+    short_empty.SetText(short_msg);
+    const Size short_desired = short_empty.Measure(Size{400.0f, 400.0f});
+    short_empty.Arrange({0.0f, 0.0f, 400.0f, short_desired.h});
+    ctx.BeginRecord();
+    short_empty.Render(ctx);
+    ctx.EndRecord();
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText && op.text != L"\u2205") {
+            short_drawn = op.text;
+        }
+    }
+    CHECK(short_drawn == short_msg);
+    SetTextMeasure(nullptr);
+}
+
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43751,6 +43805,7 @@ int main() {
     TestP418BadgeLabelIsEllipsized();
     TestP419LinkLabelIsEllipsized();
     TestP420ButtonLabelIsEllipsized();
+    TestP421EmptyStateMessageIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();

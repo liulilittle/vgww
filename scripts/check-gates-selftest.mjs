@@ -716,6 +716,31 @@ const CASES = [
     needle: /not run through EllipsizeToWidth/
   },
   {
+    // P421: EmptyState painted its message with the wrapping DrawText
+    // while MeasureCore measured a single line.
+    script: 'check-empty-state-label-ellipsized.mjs',
+    name: 'empty-state-label-ellipsized (raw empty-state message wraps)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const fn = src.indexOf('void EmptyState::RenderCore(RenderCtx& ctx) {');
+      const start = fn < 0 ? -1 : src.indexOf('            const std::wstring shown = EllipsizeToWidth(', fn);
+      if (start < 0) {
+        throw new Error('empty-state-label-ellipsized: ellipsize block moved - update this case');
+      }
+      const tail = src.indexOf('Align::Center);', start);
+      if (tail < 0) {
+        throw new Error('empty-state-label-ellipsized: draw tail moved - update this case');
+      }
+      const raw = [
+        '            ctx.DrawText(text(), msg, font(), ColorFor(color()), Align::Center);',
+        '',
+      ].join('\n');
+      writeIn(dir, p, src.slice(0, start) + raw + src.slice(tail + 13));
+    },
+    needle: /not run through EllipsizeToWidth/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

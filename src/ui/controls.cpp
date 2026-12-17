@@ -6179,7 +6179,15 @@ namespace vgww {
                          ColorFor(ColorToken::TextDim), Align::Center);
             const Rect msg{bounds_.x, bounds_.y + kGlyphH, bounds_.w,
                            std::max(bounds_.h - kGlyphH, 0.0f)};
-            ctx.DrawText(text(), msg, font(), ColorFor(color()), Align::Center);
+            // P421: same single-line contract as Text::RenderCore. This
+            // subclass is constructed with wrap=false, and MeasureCore calls
+            // Text::MeasureCore - the old wrapping DrawText disagreed with the
+            // measured one-line height and broke a long hint out of the band.
+            const std::wstring shown = EllipsizeToWidth(
+                text(), font(), msg.w,
+                MeasureText(L"x", font(), 1.0f).w <= 1.5f);
+            ctx.DrawTextSingleLine(shown, msg, font(), ColorFor(color()),
+                                   Align::Center);
         }
 
         // ====================================================================
