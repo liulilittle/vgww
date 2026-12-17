@@ -306,6 +306,39 @@ if (!/portmap add rejected \(invalid port\)/.test(portmapWindow) ||
        'but unparseable port (P411)');
 }
 
+// --- L. every required string field probes presence before parsing (P412)
+// P401/P411 fixed the optional fields and the port pair; the REQUIRED
+// string fields still answered "required" for a PRESENT non-string
+// (JsonGetString returns false for that too). Each of the six now probes
+// presence syntactically first, then parses; a present-but-unbroken value
+// is refused with its grammar token ("invalid ...").
+function mustProbePresence(routeNeedle, field, requiredToken, invalidToken, label) {
+  const at = flat.indexOf(routeNeedle);
+  if (at < 0) fail(`${label} route moved - this check needs updating (P412)`);
+  const window = flat.slice(at, at + 9000);
+  const probe = 'FindJsonKeyOutsideStrings(request.body, "\\"' + field;
+  if (!window.includes(probe)) {
+    fail(`${label} never probes ${field} presence - a present non-string ` +
+         `answers "${requiredToken}" instead of "${invalidToken}" (P412)`);
+  }
+  const probeAt = window.indexOf(probe);
+  const parseAt = window.indexOf('JsonGetString(request.body, "' + field + '"');
+  if (parseAt < 0 || !(probeAt < parseAt)) {
+    fail(`${label} parses ${field} before probing its presence (P412)`);
+  }
+  if (!window.includes(`"${invalidToken}"`) || !window.includes(`"${requiredToken}"`)) {
+    fail(`${label} does not keep both "${requiredToken}" and "${invalidToken}" (P412)`);
+  }
+}
+mustProbePresence('POST", "/api/portmap"', 'lan_ip', 'lan_ip required', 'invalid ip address', 'portmap');
+mustProbePresence('POST", "/api/bans"', 'kind', 'kind and value required', 'invalid kind', 'bans kind');
+mustProbePresence('POST", "/api/bans"', 'value', 'kind and value required', 'invalid value', 'bans value');
+mustProbePresence('POST", "/api/ratelimit"', 'mac', 'mac required', 'invalid mac address', 'ratelimit');
+mustProbePresence('POST", "/api/dhcp/bindings"', 'mac', 'mac and ip required', 'invalid mac', 'dhcp binding mac');
+mustProbePresence('POST", "/api/dhcp/bindings"', 'ip', 'mac and ip required', 'invalid ip address', 'dhcp binding ip');
+mustProbePresence('POST", "/api/dhcp6/bindings"', 'duid', 'duid and ip required', 'invalid duid', 'dhcp6 binding duid');
+mustProbePresence('POST", "/api/dhcp6/bindings"', 'ip', 'duid and ip required', 'invalid ip address', 'dhcp6 binding ip');
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
             'counts as a key only when a colon follows it; only top-level ' +

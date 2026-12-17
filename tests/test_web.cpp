@@ -7060,6 +7060,176 @@ static void TestP411PortmapPortPresentButInvalidIsRefused() {
     std::remove((path + ".rules.json").c_str());
 }
 
+// P412: every REQUIRED string field on the write routes was read with
+// JsonGetString and a false return was answered with the field's "required"
+// token. JsonGetString also returns false for a PRESENT non-string ("mac":123,
+// null, true, an object/array, a malformed escape, a duplicate key), so the
+// caller was told a field it had sent was missing - and, on /api/bans, the
+// "kind and value required" answer named neither which half nor what was wrong
+// with the value that was there. Presence is now probed syntactically like
+// P401/P411: absent -> "<field> required"; present but unparseable -> the
+// grammar token ("invalid ...") with an audit line.
+static void TestP412RequiredFieldPresentButInvalidIsRefused() {
+    using namespace vgww::core;
+    const std::string path = ScratchFile("p412-binding.json");
+    const std::string lease_path = ScratchFile("p412_leases.json");
+    std::remove(path.c_str());
+    std::remove(lease_path.c_str());
+    Config cfg;
+    cfg.adapter = "P412NIC";
+    cfg.mode = Mode::kMain;
+    cfg.dhcp.enabled = true;
+    cfg.web.port = static_cast<uint16_t>(UniquePort());
+    cfg.web.token = "tok";
+    bool ok = false;
+    cfg.gateway.ipv4 = ParseIpv4("192.168.65.1", ok);
+    cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xB5};
+    cfg.dhcp.pool_start = ParseIpv4("192.168.65.100", ok);
+    cfg.dhcp.pool_end = ParseIpv4("192.168.65.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.ipv6.enabled = true;
+    cfg.ipv6.prefix_len = 64;
+    cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                           0x77, 0, 0, 0, 0, 0, 0, 0, 0};
+    cfg.ipv6.dhcpv6.enabled = true;
+    cfg.ipv6.dhcpv6.pool_start = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                                  0x77, 0, 0, 0, 0, 0, 0, 0x10, 0x00};
+    cfg.ipv6.dhcpv6.pool_end = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                                0x77, 0, 0, 0, 0, 0, 0, 0x1F, 0xFF};
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(path, err));
+
+    vgww::runtime::Dataplane dp(cfg, lease_path);
+    dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+    std::string start_error;
+    CHECK(dp.Start(start_error));
+    CHECK(dp.DhcpActive());
+    CHECK(dp.Dhcp6Active());
+
+    HttpServer api;
+    std::vector<std::string> audit_lines;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, "tok", {}, [] { return true; },
+        [](bool) { return false; },
+        [&audit_lines](const std::string& line) {
+            audit_lines.push_back(line);
+        });
+    const uint16_t kPort = UniquePort();
+    CHECK(api.Start("127.0.0.1", kPort, err));
+    vgww::web::RuleStore::Instance().Clear();
+
+    std::string body;
+    const auto audit_has = [&audit_lines](const std::string& needle) {
+        for (const auto& line : audit_lines) {
+            if (line.find(needle) != std::string::npos) return true;
+        }
+        return false;
+    };
+
+    // --- /api/portmap: lan_ip present but not a string ---
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/portmap", "tok",
+                   R"({"proto":"tcp","wan_port":65201,"lan_ip":123,"lan_port":80})",
+                   body) == 400);
+    CHECK(body.find("invalid ip address") != std::string::npos);
+    CHECK(body.find("lan_ip required") == std::string::npos);
+    CHECK(audit_has("portmap add rejected (invalid ip address)"));
+    {
+        audit_lines.clear();
+        CHECK(HttpPost(kPort, "/api/portmap", "tok",
+                       R"({"proto":"tcp","wan_port":65202,"lan_ip":null,"lan_port":80})",
+                       body) == 400);
+        CHECK(body.find("invalid ip address") != std::string::npos);
+        CHECK(body.find("lan_ip required") == std::string::npos);
+        audit_lines.clear();
+        CHECK(HttpPost(kPort, "/api/portmap", "tok",
+                       R"({"proto":"tcp","wan_port":65203,"lan_port":80})",
+                       body) == 400);
+        CHECK(body.find("lan_ip required") != std::string::npos);
+    }
+
+    // --- /api/bans: kind / value present but not strings ---
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/bans", "tok",
+                   R"({"kind":123,"value":"10.0.0.7"})", body) == 400);
+    CHECK(body.find("invalid kind") != std::string::npos);
+    CHECK(body.find("kind and value required") == std::string::npos);
+    CHECK(audit_has("ban add rejected (invalid kind)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/bans", "tok",
+                   R"({"kind":"ip","value":123})", body) == 400);
+    CHECK(body.find("invalid value") != std::string::npos);
+    CHECK(body.find("kind and value required") == std::string::npos);
+    CHECK(audit_has("ban add rejected (invalid value)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/bans", "tok",
+                   R"({"kind":"ip"})", body) == 400);
+    CHECK(body.find("kind and value required") != std::string::npos);
+
+    // --- /api/ratelimit: mac present but not a string ---
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/ratelimit", "tok",
+                   R"({"mac":123,"uplink_kbps":10,"downlink_kbps":10})",
+                   body) == 400);
+    CHECK(body.find("invalid mac address") != std::string::npos);
+    CHECK(body.find("mac required") == std::string::npos);
+    CHECK(audit_has("ratelimit set rejected (invalid mac address)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/ratelimit", "tok",
+                   R"({"uplink_kbps":10,"downlink_kbps":10})", body) == 400);
+    CHECK(body.find("mac required") != std::string::npos);
+
+    // --- /api/dhcp/bindings: mac / ip present but not strings ---
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/dhcp/bindings", "tok",
+                   R"({"mac":123,"ip":"192.168.65.111"})", body) == 400);
+    CHECK(body.find("invalid mac") != std::string::npos);
+    CHECK(body.find("mac and ip required") == std::string::npos);
+    CHECK(audit_has("dhcp binding add rejected (invalid mac)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/dhcp/bindings", "tok",
+                   R"({"mac":"02:00:00:00:b4:21","ip":123})", body) == 400);
+    CHECK(body.find("invalid ip address") != std::string::npos);
+    CHECK(body.find("mac and ip required") == std::string::npos);
+    CHECK(audit_has("dhcp binding add rejected (invalid ip address)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/dhcp/bindings", "tok",
+                   R"({"ip":"192.168.65.111"})", body) == 400);
+    CHECK(body.find("mac and ip required") != std::string::npos);
+
+    // --- /api/dhcp6/bindings: duid / ip present but not strings ---
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/dhcp6/bindings", "tok",
+                   R"({"duid":123,"ip":"fd00:1133:4455:6677::1100"})",
+                   body) == 400);
+    CHECK(body.find("invalid duid") != std::string::npos);
+    CHECK(body.find("duid and ip required") == std::string::npos);
+    CHECK(audit_has("dhcp6 binding add rejected (invalid duid)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/dhcp6/bindings", "tok",
+                   R"({"duid":"00:03:00:01:02:00:00:b4:21","ip":123})",
+                   body) == 400);
+    CHECK(body.find("invalid ip address") != std::string::npos);
+    CHECK(body.find("duid and ip required") == std::string::npos);
+    CHECK(audit_has("dhcp6 binding add rejected (invalid ip address)"));
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/dhcp6/bindings", "tok",
+                   R"({"ip":"fd00:1133:4455:6677::1100"})", body) == 400);
+    CHECK(body.find("duid and ip required") != std::string::npos);
+
+    api.Stop();
+    std::string stop_error;
+    CHECK(dp.Stop(stop_error));
+    vgww::web::RuleStore::Instance().Clear();
+    std::remove(path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((std::string(lease_path) + ".leases6").c_str());
+}
+
 static void TestP401PortmapProtoPresentButInvalidIsRefused() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -14435,6 +14605,7 @@ int main(int argc, char** argv) {
     TestP409InvalidHostHeaderIsRejected();
     TestP410MalformedDeleteKeyIsNotAMiss();
     TestP411PortmapPortPresentButInvalidIsRefused();
+    TestP412RequiredFieldPresentButInvalidIsRefused();
     TestP400JsonNumberRejectsLeadingZero();
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();

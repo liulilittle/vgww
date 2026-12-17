@@ -96,11 +96,13 @@ aa:err.invalid hostname
 aa:err.invalid http version
 aa:err.invalid id
 aa:err.invalid kbps
+aa:err.invalid kind
 aa:err.invalid mac
 aa:err.invalid mac/ip or hostname too long
 aa:err.invalid port
 aa:err.invalid proto
 aa:err.invalid replace_mac
+aa:err.invalid value
 aa:err.mac and ip required
 aa:err.malformed header field
 aa:err.malformed header field name
@@ -376,11 +378,13 @@ ab:err.invalid hostname
 ab:err.invalid http version
 ab:err.invalid id
 ab:err.invalid kbps
+ab:err.invalid kind
 ab:err.invalid mac
 ab:err.invalid mac/ip or hostname too long
 ab:err.invalid port
 ab:err.invalid proto
 ab:err.invalid replace_mac
+ab:err.invalid value
 ab:err.mac and ip required
 ab:err.malformed header field
 ab:err.malformed header field name
@@ -656,11 +660,13 @@ ace:err.invalid hostname
 ace:err.invalid http version
 ace:err.invalid id
 ace:err.invalid kbps
+ace:err.invalid kind
 ace:err.invalid mac
 ace:err.invalid mac/ip or hostname too long
 ace:err.invalid port
 ace:err.invalid proto
 ace:err.invalid replace_mac
+ace:err.invalid value
 ace:err.mac and ip required
 ace:err.malformed header field
 ace:err.malformed header field name
@@ -937,11 +943,13 @@ acf:err.invalid hostname
 acf:err.invalid http version
 acf:err.invalid id
 acf:err.invalid kbps
+acf:err.invalid kind
 acf:err.invalid mac
 acf:err.invalid mac/ip or hostname too long
 acf:err.invalid port
 acf:err.invalid proto
 acf:err.invalid replace_mac
+acf:err.invalid value
 acf:err.lan_ip required
 acf:err.mac and ip required
 acf:err.malformed header field
@@ -1219,11 +1227,13 @@ acm:err.invalid hostname
 acm:err.invalid http version
 acm:err.invalid id
 acm:err.invalid kbps
+acm:err.invalid kind
 acm:err.invalid mac
 acm:err.invalid mac/ip or hostname too long
 acm:err.invalid port
 acm:err.invalid proto
 acm:err.invalid replace_mac
+acm:err.invalid value
 acm:err.lan_ip required
 acm:err.mac and ip required
 acm:err.malformed header field
@@ -1501,11 +1511,13 @@ acq:err.invalid hostname
 acq:err.invalid http version
 acq:err.invalid id
 acq:err.invalid kbps
+acq:err.invalid kind
 acq:err.invalid mac
 acq:err.invalid mac/ip or hostname too long
 acq:err.invalid port
 acq:err.invalid proto
 acq:err.invalid replace_mac
+acq:err.invalid value
 acq:err.lan_ip required
 acq:err.mac and ip required
 acq:err.malformed header field
@@ -1783,11 +1795,13 @@ acw:err.invalid hostname
 acw:err.invalid http version
 acw:err.invalid id
 acw:err.invalid kbps
+acw:err.invalid kind
 acw:err.invalid mac
 acw:err.invalid mac/ip or hostname too long
 acw:err.invalid port
 acw:err.invalid proto
 acw:err.invalid replace_mac
+acw:err.invalid value
 acw:err.lan_ip required
 acw:err.mac and ip required
 acw:err.malformed header field
@@ -2065,11 +2079,13 @@ ady:err.invalid hostname
 ady:err.invalid http version
 ady:err.invalid id
 ady:err.invalid kbps
+ady:err.invalid kind
 ady:err.invalid mac
 ady:err.invalid mac/ip or hostname too long
 ady:err.invalid port
 ady:err.invalid proto
 ady:err.invalid replace_mac
+ady:err.invalid value
 ady:err.lan_ip required
 ady:err.mac and ip required
 ady:err.malformed header field
@@ -2346,11 +2362,13 @@ ae:err.invalid hostname
 ae:err.invalid http version
 ae:err.invalid id
 ae:err.invalid kbps
+ae:err.invalid kind
 ae:err.invalid mac
 ae:err.invalid mac/ip or hostname too long
 ae:err.invalid port
 ae:err.invalid proto
 ae:err.invalid replace_mac
+ae:err.invalid value
 ae:err.mac and ip required
 ae:err.malformed header field
 ae:err.malformed header field name
@@ -2628,11 +2646,13 @@ aeb:err.invalid hostname
 aeb:err.invalid http version
 aeb:err.invalid id
 aeb:err.invalid kbps
+aeb:err.invalid kind
 aeb:err.invalid mac
 aeb:err.invalid mac/ip or hostname too long
 aeb:err.invalid port
 aeb:err.invalid proto
 aeb:err.invalid replace_mac
+aeb:err.invalid value
 aeb:err.lan_ip required
 aeb:err.mac and ip required
 aeb:err.malformed header field
@@ -2910,11 +2930,13 @@ af:err.invalid hostname
 af:err.invalid http version
 af:err.invalid id
 af:err.invalid kbps
+af:err.invalid kind
 af:err.invalid mac
 af:err.invalid mac/ip or hostname too long
 af:err.invalid port
 af:err.invalid proto
 af:err.invalid replace_mac
+af:err.invalid value
 af:err.lan_ip required
 af:err.mac and ip required
 af:err.malformed header field
@@ -3192,11 +3214,13 @@ afb:err.invalid hostname
 afb:err.invalid http version
 afb:err.invalid id
 afb:err.invalid kbps
+afb:err.invalid kind
 afb:err.invalid mac
 afb:err.invalid mac/ip or hostname too long
 afb:err.invalid port
 afb:err.invalid proto
 afb:err.invalid replace_mac
+afb:err.invalid value
 afb:err.lan_ip required
 afb:err.mac and ip required
 afb:err.malformed header field
@@ -3474,11 +3498,13 @@ aii:err.invalid hostname
 aii:err.invalid http version
 aii:err.invalid id
 aii:err.invalid kbps
+aii:err.invalid kind
 aii:err.invalid mac
 aii:err.invalid mac/ip or hostname too long
 aii:err.invalid port
 aii:err.invalid proto
 aii:err.invalid replace_mac
+aii:err.invalid value
 aii:err.lan_ip required
 aii:err.mac and ip required
 aii:err.malformed header field
@@ -3755,11 +3781,13 @@ ain:err.invalid hostname
 ain:err.invalid http version
 ain:err.invalid id
 ain:err.invalid kbps
+ain:err.invalid kind
 ain:err.invalid mac
 ain:err.invalid mac/ip or hostname too long
 ain:err.invalid port
 ain:err.invalid proto
 ain:err.invalid replace_mac
+ain:err.invalid value
 ain:err.mac and ip required
 ain:err.malformed header field
 ain:err.malformed header field name
@@ -4036,11 +4064,13 @@ ajp:err.invalid hostname
 ajp:err.invalid http version
 ajp:err.invalid id
 ajp:err.invalid kbps
+ajp:err.invalid kind
 ajp:err.invalid mac
 ajp:err.invalid mac/ip or hostname too long
 ajp:err.invalid port
 ajp:err.invalid proto
 ajp:err.invalid replace_mac
+ajp:err.invalid value
 ajp:err.lan_ip required
 ajp:err.mac and ip required
 ajp:err.malformed header field
@@ -4317,11 +4347,13 @@ ak:err.invalid hostname
 ak:err.invalid http version
 ak:err.invalid id
 ak:err.invalid kbps
+ak:err.invalid kind
 ak:err.invalid mac
 ak:err.invalid mac/ip or hostname too long
 ak:err.invalid port
 ak:err.invalid proto
 ak:err.invalid replace_mac
+ak:err.invalid value
 ak:err.mac and ip required
 ak:err.malformed header field
 ak:err.malformed header field name
@@ -4597,11 +4629,13 @@ alt:err.invalid hostname
 alt:err.invalid http version
 alt:err.invalid id
 alt:err.invalid kbps
+alt:err.invalid kind
 alt:err.invalid mac
 alt:err.invalid mac/ip or hostname too long
 alt:err.invalid port
 alt:err.invalid proto
 alt:err.invalid replace_mac
+alt:err.invalid value
 alt:err.mac and ip required
 alt:err.malformed header field
 alt:err.malformed header field name
@@ -4877,11 +4911,13 @@ am:err.invalid hostname
 am:err.invalid http version
 am:err.invalid id
 am:err.invalid kbps
+am:err.invalid kind
 am:err.invalid mac
 am:err.invalid mac/ip or hostname too long
 am:err.invalid port
 am:err.invalid proto
 am:err.invalid replace_mac
+am:err.invalid value
 am:err.mac and ip required
 am:err.malformed header field
 am:err.malformed header field name
@@ -5157,11 +5193,13 @@ an:err.invalid hostname
 an:err.invalid http version
 an:err.invalid id
 an:err.invalid kbps
+an:err.invalid kind
 an:err.invalid mac
 an:err.invalid mac/ip or hostname too long
 an:err.invalid port
 an:err.invalid proto
 an:err.invalid replace_mac
+an:err.invalid value
 an:err.mac and ip required
 an:err.malformed header field
 an:err.malformed header field name
@@ -5438,11 +5476,13 @@ apc:err.invalid hostname
 apc:err.invalid http version
 apc:err.invalid id
 apc:err.invalid kbps
+apc:err.invalid kind
 apc:err.invalid mac
 apc:err.invalid mac/ip or hostname too long
 apc:err.invalid port
 apc:err.invalid proto
 apc:err.invalid replace_mac
+apc:err.invalid value
 apc:err.lan_ip required
 apc:err.mac and ip required
 apc:err.malformed header field
@@ -5720,11 +5760,13 @@ ar:err.invalid hostname
 ar:err.invalid http version
 ar:err.invalid id
 ar:err.invalid kbps
+ar:err.invalid kind
 ar:err.invalid mac
 ar:err.invalid mac/ip or hostname too long
 ar:err.invalid port
 ar:err.invalid proto
 ar:err.invalid replace_mac
+ar:err.invalid value
 ar:err.mac and ip required
 ar:err.malformed header field
 ar:err.malformed header field name
@@ -6000,11 +6042,13 @@ arn:err.invalid hostname
 arn:err.invalid http version
 arn:err.invalid id
 arn:err.invalid kbps
+arn:err.invalid kind
 arn:err.invalid mac
 arn:err.invalid mac/ip or hostname too long
 arn:err.invalid port
 arn:err.invalid proto
 arn:err.invalid replace_mac
+arn:err.invalid value
 arn:err.mac and ip required
 arn:err.malformed header field
 arn:err.malformed header field name
@@ -6281,11 +6325,13 @@ arq:err.invalid hostname
 arq:err.invalid http version
 arq:err.invalid id
 arq:err.invalid kbps
+arq:err.invalid kind
 arq:err.invalid mac
 arq:err.invalid mac/ip or hostname too long
 arq:err.invalid port
 arq:err.invalid proto
 arq:err.invalid replace_mac
+arq:err.invalid value
 arq:err.lan_ip required
 arq:err.mac and ip required
 arq:err.malformed header field
@@ -6562,11 +6608,13 @@ ary:err.invalid hostname
 ary:err.invalid http version
 ary:err.invalid id
 ary:err.invalid kbps
+ary:err.invalid kind
 ary:err.invalid mac
 ary:err.invalid mac/ip or hostname too long
 ary:err.invalid port
 ary:err.invalid proto
 ary:err.invalid replace_mac
+ary:err.invalid value
 ary:err.mac and ip required
 ary:err.malformed header field
 ary:err.malformed header field name
@@ -6842,11 +6890,13 @@ arz:err.invalid hostname
 arz:err.invalid http version
 arz:err.invalid id
 arz:err.invalid kbps
+arz:err.invalid kind
 arz:err.invalid mac
 arz:err.invalid mac/ip or hostname too long
 arz:err.invalid port
 arz:err.invalid proto
 arz:err.invalid replace_mac
+arz:err.invalid value
 arz:err.mac and ip required
 arz:err.malformed header field
 arz:err.malformed header field name
@@ -7122,11 +7172,13 @@ as:err.invalid hostname
 as:err.invalid http version
 as:err.invalid id
 as:err.invalid kbps
+as:err.invalid kind
 as:err.invalid mac
 as:err.invalid mac/ip or hostname too long
 as:err.invalid port
 as:err.invalid proto
 as:err.invalid replace_mac
+as:err.invalid value
 as:err.mac and ip required
 as:err.malformed header field
 as:err.malformed header field name
@@ -7402,11 +7454,13 @@ ast:err.invalid hostname
 ast:err.invalid http version
 ast:err.invalid id
 ast:err.invalid kbps
+ast:err.invalid kind
 ast:err.invalid mac
 ast:err.invalid mac/ip or hostname too long
 ast:err.invalid port
 ast:err.invalid proto
 ast:err.invalid replace_mac
+ast:err.invalid value
 ast:err.mac and ip required
 ast:err.malformed header field
 ast:err.malformed header field name
@@ -7682,11 +7736,13 @@ av:err.invalid hostname
 av:err.invalid http version
 av:err.invalid id
 av:err.invalid kbps
+av:err.invalid kind
 av:err.invalid mac
 av:err.invalid mac/ip or hostname too long
 av:err.invalid port
 av:err.invalid proto
 av:err.invalid replace_mac
+av:err.invalid value
 av:err.mac and ip required
 av:err.malformed header field
 av:err.malformed header field name
@@ -7962,11 +8018,13 @@ awa:err.invalid hostname
 awa:err.invalid http version
 awa:err.invalid id
 awa:err.invalid kbps
+awa:err.invalid kind
 awa:err.invalid mac
 awa:err.invalid mac/ip or hostname too long
 awa:err.invalid port
 awa:err.invalid proto
 awa:err.invalid replace_mac
+awa:err.invalid value
 awa:err.mac and ip required
 awa:err.malformed header field
 awa:err.malformed header field name
@@ -8242,11 +8300,13 @@ ay:err.invalid hostname
 ay:err.invalid http version
 ay:err.invalid id
 ay:err.invalid kbps
+ay:err.invalid kind
 ay:err.invalid mac
 ay:err.invalid mac/ip or hostname too long
 ay:err.invalid port
 ay:err.invalid proto
 ay:err.invalid replace_mac
+ay:err.invalid value
 ay:err.mac and ip required
 ay:err.malformed header field
 ay:err.malformed header field name
@@ -8523,11 +8583,13 @@ ayn:err.invalid hostname
 ayn:err.invalid http version
 ayn:err.invalid id
 ayn:err.invalid kbps
+ayn:err.invalid kind
 ayn:err.invalid mac
 ayn:err.invalid mac/ip or hostname too long
 ayn:err.invalid port
 ayn:err.invalid proto
 ayn:err.invalid replace_mac
+ayn:err.invalid value
 ayn:err.lan_ip required
 ayn:err.mac and ip required
 ayn:err.malformed header field
@@ -8805,11 +8867,13 @@ ayp:err.invalid hostname
 ayp:err.invalid http version
 ayp:err.invalid id
 ayp:err.invalid kbps
+ayp:err.invalid kind
 ayp:err.invalid mac
 ayp:err.invalid mac/ip or hostname too long
 ayp:err.invalid port
 ayp:err.invalid proto
 ayp:err.invalid replace_mac
+ayp:err.invalid value
 ayp:err.lan_ip required
 ayp:err.mac and ip required
 ayp:err.malformed header field
@@ -9086,11 +9150,13 @@ az:err.invalid hostname
 az:err.invalid http version
 az:err.invalid id
 az:err.invalid kbps
+az:err.invalid kind
 az:err.invalid mac
 az:err.invalid mac/ip or hostname too long
 az:err.invalid port
 az:err.invalid proto
 az:err.invalid replace_mac
+az:err.invalid value
 az:err.mac and ip required
 az:err.malformed header field
 az:err.malformed header field name
@@ -9368,11 +9434,13 @@ azb:err.invalid hostname
 azb:err.invalid http version
 azb:err.invalid id
 azb:err.invalid kbps
+azb:err.invalid kind
 azb:err.invalid mac
 azb:err.invalid mac/ip or hostname too long
 azb:err.invalid port
 azb:err.invalid proto
 azb:err.invalid replace_mac
+azb:err.invalid value
 azb:err.lan_ip required
 azb:err.mac and ip required
 azb:err.malformed header field
@@ -9649,11 +9717,13 @@ ba:err.invalid hostname
 ba:err.invalid http version
 ba:err.invalid id
 ba:err.invalid kbps
+ba:err.invalid kind
 ba:err.invalid mac
 ba:err.invalid mac/ip or hostname too long
 ba:err.invalid port
 ba:err.invalid proto
 ba:err.invalid replace_mac
+ba:err.invalid value
 ba:err.mac and ip required
 ba:err.malformed header field
 ba:err.malformed header field name
@@ -9929,11 +9999,13 @@ ban:err.invalid hostname
 ban:err.invalid http version
 ban:err.invalid id
 ban:err.invalid kbps
+ban:err.invalid kind
 ban:err.invalid mac
 ban:err.invalid mac/ip or hostname too long
 ban:err.invalid port
 ban:err.invalid proto
 ban:err.invalid replace_mac
+ban:err.invalid value
 ban:err.mac and ip required
 ban:err.malformed header field
 ban:err.malformed header field name
@@ -10210,11 +10282,13 @@ bar:err.invalid hostname
 bar:err.invalid http version
 bar:err.invalid id
 bar:err.invalid kbps
+bar:err.invalid kind
 bar:err.invalid mac
 bar:err.invalid mac/ip or hostname too long
 bar:err.invalid port
 bar:err.invalid proto
 bar:err.invalid replace_mac
+bar:err.invalid value
 bar:err.lan_ip required
 bar:err.mac and ip required
 bar:err.malformed header field
@@ -10492,11 +10566,13 @@ bas:err.invalid hostname
 bas:err.invalid http version
 bas:err.invalid id
 bas:err.invalid kbps
+bas:err.invalid kind
 bas:err.invalid mac
 bas:err.invalid mac/ip or hostname too long
 bas:err.invalid port
 bas:err.invalid proto
 bas:err.invalid replace_mac
+bas:err.invalid value
 bas:err.lan_ip required
 bas:err.mac and ip required
 bas:err.malformed header field
@@ -10774,11 +10850,13 @@ bci:err.invalid hostname
 bci:err.invalid http version
 bci:err.invalid id
 bci:err.invalid kbps
+bci:err.invalid kind
 bci:err.invalid mac
 bci:err.invalid mac/ip or hostname too long
 bci:err.invalid port
 bci:err.invalid proto
 bci:err.invalid replace_mac
+bci:err.invalid value
 bci:err.lan_ip required
 bci:err.mac and ip required
 bci:err.malformed header field
@@ -11056,11 +11134,13 @@ be:err.invalid hostname
 be:err.invalid http version
 be:err.invalid id
 be:err.invalid kbps
+be:err.invalid kind
 be:err.invalid mac
 be:err.invalid mac/ip or hostname too long
 be:err.invalid port
 be:err.invalid proto
 be:err.invalid replace_mac
+be:err.invalid value
 be:err.lan_ip required
 be:err.mac and ip required
 be:err.malformed header field
@@ -11337,11 +11417,13 @@ bem:err.invalid hostname
 bem:err.invalid http version
 bem:err.invalid id
 bem:err.invalid kbps
+bem:err.invalid kind
 bem:err.invalid mac
 bem:err.invalid mac/ip or hostname too long
 bem:err.invalid port
 bem:err.invalid proto
 bem:err.invalid replace_mac
+bem:err.invalid value
 bem:err.mac and ip required
 bem:err.malformed header field
 bem:err.malformed header field name
@@ -11638,11 +11720,13 @@ bg:err.invalid hostname
 bg:err.invalid http version
 bg:err.invalid id
 bg:err.invalid kbps
+bg:err.invalid kind
 bg:err.invalid mac
 bg:err.invalid mac/ip or hostname too long
 bg:err.invalid port
 bg:err.invalid proto
 bg:err.invalid replace_mac
+bg:err.invalid value
 bg:err.mac and ip required
 bg:err.malformed header field
 bg:err.malformed header field name
@@ -11931,11 +12015,13 @@ bh:err.invalid hostname
 bh:err.invalid http version
 bh:err.invalid id
 bh:err.invalid kbps
+bh:err.invalid kind
 bh:err.invalid mac
 bh:err.invalid mac/ip or hostname too long
 bh:err.invalid port
 bh:err.invalid proto
 bh:err.invalid replace_mac
+bh:err.invalid value
 bh:err.mac and ip required
 bh:err.malformed header field
 bh:err.malformed header field name
@@ -12211,11 +12297,13 @@ bho:err.invalid hostname
 bho:err.invalid http version
 bho:err.invalid id
 bho:err.invalid kbps
+bho:err.invalid kind
 bho:err.invalid mac
 bho:err.invalid mac/ip or hostname too long
 bho:err.invalid port
 bho:err.invalid proto
 bho:err.invalid replace_mac
+bho:err.invalid value
 bho:err.mac and ip required
 bho:err.malformed header field
 bho:err.malformed header field name
@@ -12491,11 +12579,13 @@ bi:err.invalid hostname
 bi:err.invalid http version
 bi:err.invalid id
 bi:err.invalid kbps
+bi:err.invalid kind
 bi:err.invalid mac
 bi:err.invalid mac/ip or hostname too long
 bi:err.invalid port
 bi:err.invalid proto
 bi:err.invalid replace_mac
+bi:err.invalid value
 bi:err.mac and ip required
 bi:err.malformed header field
 bi:err.malformed header field name
@@ -12771,11 +12861,13 @@ bik:err.invalid hostname
 bik:err.invalid http version
 bik:err.invalid id
 bik:err.invalid kbps
+bik:err.invalid kind
 bik:err.invalid mac
 bik:err.invalid mac/ip or hostname too long
 bik:err.invalid port
 bik:err.invalid proto
 bik:err.invalid replace_mac
+bik:err.invalid value
 bik:err.mac and ip required
 bik:err.malformed header field
 bik:err.malformed header field name
@@ -13052,11 +13144,13 @@ bjn:err.invalid hostname
 bjn:err.invalid http version
 bjn:err.invalid id
 bjn:err.invalid kbps
+bjn:err.invalid kind
 bjn:err.invalid mac
 bjn:err.invalid mac/ip or hostname too long
 bjn:err.invalid port
 bjn:err.invalid proto
 bjn:err.invalid replace_mac
+bjn:err.invalid value
 bjn:err.lan_ip required
 bjn:err.mac and ip required
 bjn:err.malformed header field
@@ -13334,11 +13428,13 @@ blt:err.invalid hostname
 blt:err.invalid http version
 blt:err.invalid id
 blt:err.invalid kbps
+blt:err.invalid kind
 blt:err.invalid mac
 blt:err.invalid mac/ip or hostname too long
 blt:err.invalid port
 blt:err.invalid proto
 blt:err.invalid replace_mac
+blt:err.invalid value
 blt:err.lan_ip required
 blt:err.mac and ip required
 blt:err.malformed header field
@@ -13615,11 +13711,13 @@ bm:err.invalid hostname
 bm:err.invalid http version
 bm:err.invalid id
 bm:err.invalid kbps
+bm:err.invalid kind
 bm:err.invalid mac
 bm:err.invalid mac/ip or hostname too long
 bm:err.invalid port
 bm:err.invalid proto
 bm:err.invalid replace_mac
+bm:err.invalid value
 bm:err.mac and ip required
 bm:err.malformed header field
 bm:err.malformed header field name
@@ -13895,11 +13993,13 @@ bn:err.invalid hostname
 bn:err.invalid http version
 bn:err.invalid id
 bn:err.invalid kbps
+bn:err.invalid kind
 bn:err.invalid mac
 bn:err.invalid mac/ip or hostname too long
 bn:err.invalid port
 bn:err.invalid proto
 bn:err.invalid replace_mac
+bn:err.invalid value
 bn:err.mac and ip required
 bn:err.malformed header field
 bn:err.malformed header field name
@@ -14175,11 +14275,13 @@ bo:err.invalid hostname
 bo:err.invalid http version
 bo:err.invalid id
 bo:err.invalid kbps
+bo:err.invalid kind
 bo:err.invalid mac
 bo:err.invalid mac/ip or hostname too long
 bo:err.invalid port
 bo:err.invalid proto
 bo:err.invalid replace_mac
+bo:err.invalid value
 bo:err.mac and ip required
 bo:err.malformed header field
 bo:err.malformed header field name
@@ -14457,11 +14559,13 @@ bqi:err.invalid hostname
 bqi:err.invalid http version
 bqi:err.invalid id
 bqi:err.invalid kbps
+bqi:err.invalid kind
 bqi:err.invalid mac
 bqi:err.invalid mac/ip or hostname too long
 bqi:err.invalid port
 bqi:err.invalid proto
 bqi:err.invalid replace_mac
+bqi:err.invalid value
 bqi:err.lan_ip required
 bqi:err.mac and ip required
 bqi:err.malformed header field
@@ -14738,11 +14842,13 @@ br:err.invalid hostname
 br:err.invalid http version
 br:err.invalid id
 br:err.invalid kbps
+br:err.invalid kind
 br:err.invalid mac
 br:err.invalid mac/ip or hostname too long
 br:err.invalid port
 br:err.invalid proto
 br:err.invalid replace_mac
+br:err.invalid value
 br:err.mac and ip required
 br:err.malformed header field
 br:err.malformed header field name
@@ -15018,11 +15124,13 @@ brx:err.invalid hostname
 brx:err.invalid http version
 brx:err.invalid id
 brx:err.invalid kbps
+brx:err.invalid kind
 brx:err.invalid mac
 brx:err.invalid mac/ip or hostname too long
 brx:err.invalid port
 brx:err.invalid proto
 brx:err.invalid replace_mac
+brx:err.invalid value
 brx:err.mac and ip required
 brx:err.malformed header field
 brx:err.malformed header field name
@@ -15298,11 +15406,13 @@ bs:err.invalid hostname
 bs:err.invalid http version
 bs:err.invalid id
 bs:err.invalid kbps
+bs:err.invalid kind
 bs:err.invalid mac
 bs:err.invalid mac/ip or hostname too long
 bs:err.invalid port
 bs:err.invalid proto
 bs:err.invalid replace_mac
+bs:err.invalid value
 bs:err.mac and ip required
 bs:err.malformed header field
 bs:err.malformed header field name
@@ -15579,11 +15689,13 @@ bua:err.invalid hostname
 bua:err.invalid http version
 bua:err.invalid id
 bua:err.invalid kbps
+bua:err.invalid kind
 bua:err.invalid mac
 bua:err.invalid mac/ip or hostname too long
 bua:err.invalid port
 bua:err.invalid proto
 bua:err.invalid replace_mac
+bua:err.invalid value
 bua:err.lan_ip required
 bua:err.mac and ip required
 bua:err.malformed header field
@@ -15860,11 +15972,13 @@ bug:err.invalid hostname
 bug:err.invalid http version
 bug:err.invalid id
 bug:err.invalid kbps
+bug:err.invalid kind
 bug:err.invalid mac
 bug:err.invalid mac/ip or hostname too long
 bug:err.invalid port
 bug:err.invalid proto
 bug:err.invalid replace_mac
+bug:err.invalid value
 bug:err.mac and ip required
 bug:err.malformed header field
 bug:err.malformed header field name
@@ -16141,11 +16255,13 @@ byn:err.invalid hostname
 byn:err.invalid http version
 byn:err.invalid id
 byn:err.invalid kbps
+byn:err.invalid kind
 byn:err.invalid mac
 byn:err.invalid mac/ip or hostname too long
 byn:err.invalid port
 byn:err.invalid proto
 byn:err.invalid replace_mac
+byn:err.invalid value
 byn:err.lan_ip required
 byn:err.mac and ip required
 byn:err.malformed header field
@@ -16423,11 +16539,13 @@ bzj:err.invalid hostname
 bzj:err.invalid http version
 bzj:err.invalid id
 bzj:err.invalid kbps
+bzj:err.invalid kind
 bzj:err.invalid mac
 bzj:err.invalid mac/ip or hostname too long
 bzj:err.invalid port
 bzj:err.invalid proto
 bzj:err.invalid replace_mac
+bzj:err.invalid value
 bzj:err.lan_ip required
 bzj:err.mac and ip required
 bzj:err.malformed header field
@@ -16704,11 +16822,13 @@ ca:err.invalid hostname
 ca:err.invalid http version
 ca:err.invalid id
 ca:err.invalid kbps
+ca:err.invalid kind
 ca:err.invalid mac
 ca:err.invalid mac/ip or hostname too long
 ca:err.invalid port
 ca:err.invalid proto
 ca:err.invalid replace_mac
+ca:err.invalid value
 ca:err.mac and ip required
 ca:err.malformed header field
 ca:err.malformed header field name
@@ -16984,11 +17104,13 @@ cak:err.invalid hostname
 cak:err.invalid http version
 cak:err.invalid id
 cak:err.invalid kbps
+cak:err.invalid kind
 cak:err.invalid mac
 cak:err.invalid mac/ip or hostname too long
 cak:err.invalid port
 cak:err.invalid proto
 cak:err.invalid replace_mac
+cak:err.invalid value
 cak:err.mac and ip required
 cak:err.malformed header field
 cak:err.malformed header field name
@@ -17265,11 +17387,13 @@ cal:err.invalid hostname
 cal:err.invalid http version
 cal:err.invalid id
 cal:err.invalid kbps
+cal:err.invalid kind
 cal:err.invalid mac
 cal:err.invalid mac/ip or hostname too long
 cal:err.invalid port
 cal:err.invalid proto
 cal:err.invalid replace_mac
+cal:err.invalid value
 cal:err.lan_ip required
 cal:err.mac and ip required
 cal:err.malformed header field
@@ -17547,11 +17671,13 @@ cbk:err.invalid hostname
 cbk:err.invalid http version
 cbk:err.invalid id
 cbk:err.invalid kbps
+cbk:err.invalid kind
 cbk:err.invalid mac
 cbk:err.invalid mac/ip or hostname too long
 cbk:err.invalid port
 cbk:err.invalid proto
 cbk:err.invalid replace_mac
+cbk:err.invalid value
 cbk:err.lan_ip required
 cbk:err.mac and ip required
 cbk:err.malformed header field
@@ -17829,11 +17955,13 @@ ccp:err.invalid hostname
 ccp:err.invalid http version
 ccp:err.invalid id
 ccp:err.invalid kbps
+ccp:err.invalid kind
 ccp:err.invalid mac
 ccp:err.invalid mac/ip or hostname too long
 ccp:err.invalid port
 ccp:err.invalid proto
 ccp:err.invalid replace_mac
+ccp:err.invalid value
 ccp:err.lan_ip required
 ccp:err.mac and ip required
 ccp:err.malformed header field
@@ -18110,11 +18238,13 @@ cdo:err.invalid hostname
 cdo:err.invalid http version
 cdo:err.invalid id
 cdo:err.invalid kbps
+cdo:err.invalid kind
 cdo:err.invalid mac
 cdo:err.invalid mac/ip or hostname too long
 cdo:err.invalid port
 cdo:err.invalid proto
 cdo:err.invalid replace_mac
+cdo:err.invalid value
 cdo:err.mac and ip required
 cdo:err.malformed header field
 cdo:err.malformed header field name
@@ -18390,11 +18520,13 @@ ce:err.invalid hostname
 ce:err.invalid http version
 ce:err.invalid id
 ce:err.invalid kbps
+ce:err.invalid kind
 ce:err.invalid mac
 ce:err.invalid mac/ip or hostname too long
 ce:err.invalid port
 ce:err.invalid proto
 ce:err.invalid replace_mac
+ce:err.invalid value
 ce:err.mac and ip required
 ce:err.malformed header field
 ce:err.malformed header field name
@@ -18670,11 +18802,13 @@ ceb:err.invalid hostname
 ceb:err.invalid http version
 ceb:err.invalid id
 ceb:err.invalid kbps
+ceb:err.invalid kind
 ceb:err.invalid mac
 ceb:err.invalid mac/ip or hostname too long
 ceb:err.invalid port
 ceb:err.invalid proto
 ceb:err.invalid replace_mac
+ceb:err.invalid value
 ceb:err.mac and ip required
 ceb:err.malformed header field
 ceb:err.malformed header field name
@@ -18951,11 +19085,13 @@ cgg:err.invalid hostname
 cgg:err.invalid http version
 cgg:err.invalid id
 cgg:err.invalid kbps
+cgg:err.invalid kind
 cgg:err.invalid mac
 cgg:err.invalid mac/ip or hostname too long
 cgg:err.invalid port
 cgg:err.invalid proto
 cgg:err.invalid replace_mac
+cgg:err.invalid value
 cgg:err.lan_ip required
 cgg:err.mac and ip required
 cgg:err.malformed header field
@@ -19233,11 +19369,13 @@ ch:err.invalid hostname
 ch:err.invalid http version
 ch:err.invalid id
 ch:err.invalid kbps
+ch:err.invalid kind
 ch:err.invalid mac
 ch:err.invalid mac/ip or hostname too long
 ch:err.invalid port
 ch:err.invalid proto
 ch:err.invalid replace_mac
+ch:err.invalid value
 ch:err.lan_ip required
 ch:err.mac and ip required
 ch:err.malformed header field
@@ -19515,11 +19653,13 @@ chb:err.invalid hostname
 chb:err.invalid http version
 chb:err.invalid id
 chb:err.invalid kbps
+chb:err.invalid kind
 chb:err.invalid mac
 chb:err.invalid mac/ip or hostname too long
 chb:err.invalid port
 chb:err.invalid proto
 chb:err.invalid replace_mac
+chb:err.invalid value
 chb:err.lan_ip required
 chb:err.mac and ip required
 chb:err.malformed header field
@@ -19796,11 +19936,13 @@ cho:err.invalid hostname
 cho:err.invalid http version
 cho:err.invalid id
 cho:err.invalid kbps
+cho:err.invalid kind
 cho:err.invalid mac
 cho:err.invalid mac/ip or hostname too long
 cho:err.invalid port
 cho:err.invalid proto
 cho:err.invalid replace_mac
+cho:err.invalid value
 cho:err.mac and ip required
 cho:err.malformed header field
 cho:err.malformed header field name
@@ -20076,11 +20218,13 @@ chr:err.invalid hostname
 chr:err.invalid http version
 chr:err.invalid id
 chr:err.invalid kbps
+chr:err.invalid kind
 chr:err.invalid mac
 chr:err.invalid mac/ip or hostname too long
 chr:err.invalid port
 chr:err.invalid proto
 chr:err.invalid replace_mac
+chr:err.invalid value
 chr:err.mac and ip required
 chr:err.malformed header field
 chr:err.malformed header field name
@@ -20357,11 +20501,13 @@ chu:err.invalid hostname
 chu:err.invalid http version
 chu:err.invalid id
 chu:err.invalid kbps
+chu:err.invalid kind
 chu:err.invalid mac
 chu:err.invalid mac/ip or hostname too long
 chu:err.invalid port
 chu:err.invalid proto
 chu:err.invalid replace_mac
+chu:err.invalid value
 chu:err.lan_ip required
 chu:err.mac and ip required
 chu:err.malformed header field
@@ -20638,11 +20784,13 @@ chy:err.invalid hostname
 chy:err.invalid http version
 chy:err.invalid id
 chy:err.invalid kbps
+chy:err.invalid kind
 chy:err.invalid mac
 chy:err.invalid mac/ip or hostname too long
 chy:err.invalid port
 chy:err.invalid proto
 chy:err.invalid replace_mac
+chy:err.invalid value
 chy:err.mac and ip required
 chy:err.malformed header field
 chy:err.malformed header field name
@@ -20919,11 +21067,13 @@ cim:err.invalid hostname
 cim:err.invalid http version
 cim:err.invalid id
 cim:err.invalid kbps
+cim:err.invalid kind
 cim:err.invalid mac
 cim:err.invalid mac/ip or hostname too long
 cim:err.invalid port
 cim:err.invalid proto
 cim:err.invalid replace_mac
+cim:err.invalid value
 cim:err.lan_ip required
 cim:err.mac and ip required
 cim:err.malformed header field
@@ -21201,11 +21351,13 @@ cjm:err.invalid hostname
 cjm:err.invalid http version
 cjm:err.invalid id
 cjm:err.invalid kbps
+cjm:err.invalid kind
 cjm:err.invalid mac
 cjm:err.invalid mac/ip or hostname too long
 cjm:err.invalid port
 cjm:err.invalid proto
 cjm:err.invalid replace_mac
+cjm:err.invalid value
 cjm:err.lan_ip required
 cjm:err.mac and ip required
 cjm:err.malformed header field
@@ -21484,11 +21636,13 @@ ckb:err.invalid hostname
 ckb:err.invalid http version
 ckb:err.invalid id
 ckb:err.invalid kbps
+ckb:err.invalid kind
 ckb:err.invalid mac
 ckb:err.invalid mac/ip or hostname too long
 ckb:err.invalid port
 ckb:err.invalid proto
 ckb:err.invalid replace_mac
+ckb:err.invalid value
 ckb:err.lan_ip required
 ckb:err.mac and ip required
 ckb:err.malformed header field
@@ -21765,11 +21919,13 @@ co:err.invalid hostname
 co:err.invalid http version
 co:err.invalid id
 co:err.invalid kbps
+co:err.invalid kind
 co:err.invalid mac
 co:err.invalid mac/ip or hostname too long
 co:err.invalid port
 co:err.invalid proto
 co:err.invalid replace_mac
+co:err.invalid value
 co:err.mac and ip required
 co:err.malformed header field
 co:err.malformed header field name
@@ -22045,11 +22201,13 @@ cr:err.invalid hostname
 cr:err.invalid http version
 cr:err.invalid id
 cr:err.invalid kbps
+cr:err.invalid kind
 cr:err.invalid mac
 cr:err.invalid mac/ip or hostname too long
 cr:err.invalid port
 cr:err.invalid proto
 cr:err.invalid replace_mac
+cr:err.invalid value
 cr:err.mac and ip required
 cr:err.malformed header field
 cr:err.malformed header field name
@@ -22326,11 +22484,13 @@ crh:err.invalid hostname
 crh:err.invalid http version
 crh:err.invalid id
 crh:err.invalid kbps
+crh:err.invalid kind
 crh:err.invalid mac
 crh:err.invalid mac/ip or hostname too long
 crh:err.invalid port
 crh:err.invalid proto
 crh:err.invalid replace_mac
+crh:err.invalid value
 crh:err.lan_ip required
 crh:err.mac and ip required
 crh:err.malformed header field
@@ -22607,11 +22767,13 @@ crs:err.invalid hostname
 crs:err.invalid http version
 crs:err.invalid id
 crs:err.invalid kbps
+crs:err.invalid kind
 crs:err.invalid mac
 crs:err.invalid mac/ip or hostname too long
 crs:err.invalid port
 crs:err.invalid proto
 crs:err.invalid replace_mac
+crs:err.invalid value
 crs:err.mac and ip required
 crs:err.malformed header field
 crs:err.malformed header field name
@@ -22887,11 +23049,13 @@ cs:err.invalid hostname
 cs:err.invalid http version
 cs:err.invalid id
 cs:err.invalid kbps
+cs:err.invalid kind
 cs:err.invalid mac
 cs:err.invalid mac/ip or hostname too long
 cs:err.invalid port
 cs:err.invalid proto
 cs:err.invalid replace_mac
+cs:err.invalid value
 cs:err.mac and ip required
 cs:err.malformed header field
 cs:err.malformed header field name
@@ -23167,11 +23331,13 @@ csb:err.invalid hostname
 csb:err.invalid http version
 csb:err.invalid id
 csb:err.invalid kbps
+csb:err.invalid kind
 csb:err.invalid mac
 csb:err.invalid mac/ip or hostname too long
 csb:err.invalid port
 csb:err.invalid proto
 csb:err.invalid replace_mac
+csb:err.invalid value
 csb:err.mac and ip required
 csb:err.malformed header field
 csb:err.malformed header field name
@@ -23447,11 +23613,13 @@ cu:err.invalid hostname
 cu:err.invalid http version
 cu:err.invalid id
 cu:err.invalid kbps
+cu:err.invalid kind
 cu:err.invalid mac
 cu:err.invalid mac/ip or hostname too long
 cu:err.invalid port
 cu:err.invalid proto
 cu:err.invalid replace_mac
+cu:err.invalid value
 cu:err.mac and ip required
 cu:err.malformed header field
 cu:err.malformed header field name
@@ -23727,11 +23895,13 @@ cv:err.invalid hostname
 cv:err.invalid http version
 cv:err.invalid id
 cv:err.invalid kbps
+cv:err.invalid kind
 cv:err.invalid mac
 cv:err.invalid mac/ip or hostname too long
 cv:err.invalid port
 cv:err.invalid proto
 cv:err.invalid replace_mac
+cv:err.invalid value
 cv:err.mac and ip required
 cv:err.malformed header field
 cv:err.malformed header field name
@@ -24007,11 +24177,13 @@ cy:err.invalid hostname
 cy:err.invalid http version
 cy:err.invalid id
 cy:err.invalid kbps
+cy:err.invalid kind
 cy:err.invalid mac
 cy:err.invalid mac/ip or hostname too long
 cy:err.invalid port
 cy:err.invalid proto
 cy:err.invalid replace_mac
+cy:err.invalid value
 cy:err.mac and ip required
 cy:err.malformed header field
 cy:err.malformed header field name
@@ -24288,11 +24460,13 @@ cyo:err.invalid hostname
 cyo:err.invalid http version
 cyo:err.invalid id
 cyo:err.invalid kbps
+cyo:err.invalid kind
 cyo:err.invalid mac
 cyo:err.invalid mac/ip or hostname too long
 cyo:err.invalid port
 cyo:err.invalid proto
 cyo:err.invalid replace_mac
+cyo:err.invalid value
 cyo:err.lan_ip required
 cyo:err.mac and ip required
 cyo:err.malformed header field
@@ -24569,11 +24743,13 @@ da:err.invalid hostname
 da:err.invalid http version
 da:err.invalid id
 da:err.invalid kbps
+da:err.invalid kind
 da:err.invalid mac
 da:err.invalid mac/ip or hostname too long
 da:err.invalid port
 da:err.invalid proto
 da:err.invalid replace_mac
+da:err.invalid value
 da:err.mac and ip required
 da:err.malformed header field
 da:err.malformed header field name
@@ -24849,11 +25025,13 @@ dag:err.invalid hostname
 dag:err.invalid http version
 dag:err.invalid id
 dag:err.invalid kbps
+dag:err.invalid kind
 dag:err.invalid mac
 dag:err.invalid mac/ip or hostname too long
 dag:err.invalid port
 dag:err.invalid proto
 dag:err.invalid replace_mac
+dag:err.invalid value
 dag:err.mac and ip required
 dag:err.malformed header field
 dag:err.malformed header field name
@@ -25130,11 +25308,13 @@ dar:err.invalid hostname
 dar:err.invalid http version
 dar:err.invalid id
 dar:err.invalid kbps
+dar:err.invalid kind
 dar:err.invalid mac
 dar:err.invalid mac/ip or hostname too long
 dar:err.invalid port
 dar:err.invalid proto
 dar:err.invalid replace_mac
+dar:err.invalid value
 dar:err.lan_ip required
 dar:err.mac and ip required
 dar:err.malformed header field
@@ -25412,11 +25592,13 @@ dav:err.invalid hostname
 dav:err.invalid http version
 dav:err.invalid id
 dav:err.invalid kbps
+dav:err.invalid kind
 dav:err.invalid mac
 dav:err.invalid mac/ip or hostname too long
 dav:err.invalid port
 dav:err.invalid proto
 dav:err.invalid replace_mac
+dav:err.invalid value
 dav:err.lan_ip required
 dav:err.mac and ip required
 dav:err.malformed header field
@@ -25693,11 +25875,13 @@ de:err.invalid hostname
 de:err.invalid http version
 de:err.invalid id
 de:err.invalid kbps
+de:err.invalid kind
 de:err.invalid mac
 de:err.invalid mac/ip or hostname too long
 de:err.invalid port
 de:err.invalid proto
 de:err.invalid replace_mac
+de:err.invalid value
 de:err.mac and ip required
 de:err.malformed header field
 de:err.malformed header field name
@@ -25973,11 +26157,13 @@ din:err.invalid hostname
 din:err.invalid http version
 din:err.invalid id
 din:err.invalid kbps
+din:err.invalid kind
 din:err.invalid mac
 din:err.invalid mac/ip or hostname too long
 din:err.invalid port
 din:err.invalid proto
 din:err.invalid replace_mac
+din:err.invalid value
 din:err.mac and ip required
 din:err.malformed header field
 din:err.malformed header field name
@@ -26254,11 +26440,13 @@ doi:err.invalid hostname
 doi:err.invalid http version
 doi:err.invalid id
 doi:err.invalid kbps
+doi:err.invalid kind
 doi:err.invalid mac
 doi:err.invalid mac/ip or hostname too long
 doi:err.invalid port
 doi:err.invalid proto
 doi:err.invalid replace_mac
+doi:err.invalid value
 doi:err.lan_ip required
 doi:err.mac and ip required
 doi:err.malformed header field
@@ -26535,11 +26723,13 @@ dsb:err.invalid hostname
 dsb:err.invalid http version
 dsb:err.invalid id
 dsb:err.invalid kbps
+dsb:err.invalid kind
 dsb:err.invalid mac
 dsb:err.invalid mac/ip or hostname too long
 dsb:err.invalid port
 dsb:err.invalid proto
 dsb:err.invalid replace_mac
+dsb:err.invalid value
 dsb:err.mac and ip required
 dsb:err.malformed header field
 dsb:err.malformed header field name
@@ -26816,11 +27006,13 @@ dty:err.invalid hostname
 dty:err.invalid http version
 dty:err.invalid id
 dty:err.invalid kbps
+dty:err.invalid kind
 dty:err.invalid mac
 dty:err.invalid mac/ip or hostname too long
 dty:err.invalid port
 dty:err.invalid proto
 dty:err.invalid replace_mac
+dty:err.invalid value
 dty:err.lan_ip required
 dty:err.mac and ip required
 dty:err.malformed header field
@@ -27098,11 +27290,13 @@ dv:err.invalid hostname
 dv:err.invalid http version
 dv:err.invalid id
 dv:err.invalid kbps
+dv:err.invalid kind
 dv:err.invalid mac
 dv:err.invalid mac/ip or hostname too long
 dv:err.invalid port
 dv:err.invalid proto
 dv:err.invalid replace_mac
+dv:err.invalid value
 dv:err.mac and ip required
 dv:err.malformed header field
 dv:err.malformed header field name
@@ -27378,11 +27572,13 @@ dyu:err.invalid hostname
 dyu:err.invalid http version
 dyu:err.invalid id
 dyu:err.invalid kbps
+dyu:err.invalid kind
 dyu:err.invalid mac
 dyu:err.invalid mac/ip or hostname too long
 dyu:err.invalid port
 dyu:err.invalid proto
 dyu:err.invalid replace_mac
+dyu:err.invalid value
 dyu:err.mac and ip required
 dyu:err.malformed header field
 dyu:err.malformed header field name
@@ -27658,11 +27854,13 @@ dz:err.invalid hostname
 dz:err.invalid http version
 dz:err.invalid id
 dz:err.invalid kbps
+dz:err.invalid kind
 dz:err.invalid mac
 dz:err.invalid mac/ip or hostname too long
 dz:err.invalid port
 dz:err.invalid proto
 dz:err.invalid replace_mac
+dz:err.invalid value
 dz:err.mac and ip required
 dz:err.malformed header field
 dz:err.malformed header field name
@@ -27938,11 +28136,13 @@ ee:err.invalid hostname
 ee:err.invalid http version
 ee:err.invalid id
 ee:err.invalid kbps
+ee:err.invalid kind
 ee:err.invalid mac
 ee:err.invalid mac/ip or hostname too long
 ee:err.invalid port
 ee:err.invalid proto
 ee:err.invalid replace_mac
+ee:err.invalid value
 ee:err.mac and ip required
 ee:err.malformed header field
 ee:err.malformed header field name
@@ -28218,11 +28418,13 @@ el:err.invalid hostname
 el:err.invalid http version
 el:err.invalid id
 el:err.invalid kbps
+el:err.invalid kind
 el:err.invalid mac
 el:err.invalid mac/ip or hostname too long
 el:err.invalid port
 el:err.invalid proto
 el:err.invalid replace_mac
+el:err.invalid value
 el:err.mac and ip required
 el:err.malformed header field
 el:err.malformed header field name
@@ -28498,11 +28700,13 @@ eo:err.invalid hostname
 eo:err.invalid http version
 eo:err.invalid id
 eo:err.invalid kbps
+eo:err.invalid kind
 eo:err.invalid mac
 eo:err.invalid mac/ip or hostname too long
 eo:err.invalid port
 eo:err.invalid proto
 eo:err.invalid replace_mac
+eo:err.invalid value
 eo:err.mac and ip required
 eo:err.malformed header field
 eo:err.malformed header field name
@@ -28778,11 +28982,13 @@ es:err.invalid hostname
 es:err.invalid http version
 es:err.invalid id
 es:err.invalid kbps
+es:err.invalid kind
 es:err.invalid mac
 es:err.invalid mac/ip or hostname too long
 es:err.invalid port
 es:err.invalid proto
 es:err.invalid replace_mac
+es:err.invalid value
 es:err.mac and ip required
 es:err.malformed header field
 es:err.malformed header field name
@@ -29058,11 +29264,13 @@ et:err.invalid hostname
 et:err.invalid http version
 et:err.invalid id
 et:err.invalid kbps
+et:err.invalid kind
 et:err.invalid mac
 et:err.invalid mac/ip or hostname too long
 et:err.invalid port
 et:err.invalid proto
 et:err.invalid replace_mac
+et:err.invalid value
 et:err.mac and ip required
 et:err.malformed header field
 et:err.malformed header field name
@@ -29338,11 +29546,13 @@ eu:err.invalid hostname
 eu:err.invalid http version
 eu:err.invalid id
 eu:err.invalid kbps
+eu:err.invalid kind
 eu:err.invalid mac
 eu:err.invalid mac/ip or hostname too long
 eu:err.invalid port
 eu:err.invalid proto
 eu:err.invalid replace_mac
+eu:err.invalid value
 eu:err.mac and ip required
 eu:err.malformed header field
 eu:err.malformed header field name
@@ -29619,11 +29829,13 @@ ewo:err.invalid hostname
 ewo:err.invalid http version
 ewo:err.invalid id
 ewo:err.invalid kbps
+ewo:err.invalid kind
 ewo:err.invalid mac
 ewo:err.invalid mac/ip or hostname too long
 ewo:err.invalid port
 ewo:err.invalid proto
 ewo:err.invalid replace_mac
+ewo:err.invalid value
 ewo:err.lan_ip required
 ewo:err.mac and ip required
 ewo:err.malformed header field
@@ -29900,11 +30112,13 @@ ext:err.invalid hostname
 ext:err.invalid http version
 ext:err.invalid id
 ext:err.invalid kbps
+ext:err.invalid kind
 ext:err.invalid mac
 ext:err.invalid mac/ip or hostname too long
 ext:err.invalid port
 ext:err.invalid proto
 ext:err.invalid replace_mac
+ext:err.invalid value
 ext:err.mac and ip required
 ext:err.malformed header field
 ext:err.malformed header field name
@@ -30181,11 +30395,13 @@ fa:err.invalid hostname
 fa:err.invalid http version
 fa:err.invalid id
 fa:err.invalid kbps
+fa:err.invalid kind
 fa:err.invalid mac
 fa:err.invalid mac/ip or hostname too long
 fa:err.invalid port
 fa:err.invalid proto
 fa:err.invalid replace_mac
+fa:err.invalid value
 fa:err.mac and ip required
 fa:err.malformed header field
 fa:err.malformed header field name
@@ -30461,11 +30677,13 @@ ff:err.invalid hostname
 ff:err.invalid http version
 ff:err.invalid id
 ff:err.invalid kbps
+ff:err.invalid kind
 ff:err.invalid mac
 ff:err.invalid mac/ip or hostname too long
 ff:err.invalid port
 ff:err.invalid proto
 ff:err.invalid replace_mac
+ff:err.invalid value
 ff:err.mac and ip required
 ff:err.malformed header field
 ff:err.malformed header field name
@@ -30741,11 +30959,13 @@ fi:err.invalid hostname
 fi:err.invalid http version
 fi:err.invalid id
 fi:err.invalid kbps
+fi:err.invalid kind
 fi:err.invalid mac
 fi:err.invalid mac/ip or hostname too long
 fi:err.invalid port
 fi:err.invalid proto
 fi:err.invalid replace_mac
+fi:err.invalid value
 fi:err.mac and ip required
 fi:err.malformed header field
 fi:err.malformed header field name
@@ -31021,11 +31241,13 @@ fj:err.invalid hostname
 fj:err.invalid http version
 fj:err.invalid id
 fj:err.invalid kbps
+fj:err.invalid kind
 fj:err.invalid mac
 fj:err.invalid mac/ip or hostname too long
 fj:err.invalid port
 fj:err.invalid proto
 fj:err.invalid replace_mac
+fj:err.invalid value
 fj:err.mac and ip required
 fj:err.malformed header field
 fj:err.malformed header field name
@@ -31302,11 +31524,13 @@ fkv:err.invalid hostname
 fkv:err.invalid http version
 fkv:err.invalid id
 fkv:err.invalid kbps
+fkv:err.invalid kind
 fkv:err.invalid mac
 fkv:err.invalid mac/ip or hostname too long
 fkv:err.invalid port
 fkv:err.invalid proto
 fkv:err.invalid replace_mac
+fkv:err.invalid value
 fkv:err.lan_ip required
 fkv:err.mac and ip required
 fkv:err.malformed header field
@@ -31583,11 +31807,13 @@ fo:err.invalid hostname
 fo:err.invalid http version
 fo:err.invalid id
 fo:err.invalid kbps
+fo:err.invalid kind
 fo:err.invalid mac
 fo:err.invalid mac/ip or hostname too long
 fo:err.invalid port
 fo:err.invalid proto
 fo:err.invalid replace_mac
+fo:err.invalid value
 fo:err.mac and ip required
 fo:err.malformed header field
 fo:err.malformed header field name
@@ -31864,11 +32090,13 @@ fon:err.invalid hostname
 fon:err.invalid http version
 fon:err.invalid id
 fon:err.invalid kbps
+fon:err.invalid kind
 fon:err.invalid mac
 fon:err.invalid mac/ip or hostname too long
 fon:err.invalid port
 fon:err.invalid proto
 fon:err.invalid replace_mac
+fon:err.invalid value
 fon:err.lan_ip required
 fon:err.mac and ip required
 fon:err.malformed header field
@@ -32145,11 +32373,13 @@ fr:err.invalid hostname
 fr:err.invalid http version
 fr:err.invalid id
 fr:err.invalid kbps
+fr:err.invalid kind
 fr:err.invalid mac
 fr:err.invalid mac/ip or hostname too long
 fr:err.invalid port
 fr:err.invalid proto
 fr:err.invalid replace_mac
+fr:err.invalid value
 fr:err.mac and ip required
 fr:err.malformed header field
 fr:err.malformed header field name
@@ -32426,11 +32656,13 @@ frr:err.invalid hostname
 frr:err.invalid http version
 frr:err.invalid id
 frr:err.invalid kbps
+frr:err.invalid kind
 frr:err.invalid mac
 frr:err.invalid mac/ip or hostname too long
 frr:err.invalid port
 frr:err.invalid proto
 frr:err.invalid replace_mac
+frr:err.invalid value
 frr:err.lan_ip required
 frr:err.mac and ip required
 frr:err.malformed header field
@@ -32707,11 +32939,13 @@ fur:err.invalid hostname
 fur:err.invalid http version
 fur:err.invalid id
 fur:err.invalid kbps
+fur:err.invalid kind
 fur:err.invalid mac
 fur:err.invalid mac/ip or hostname too long
 fur:err.invalid port
 fur:err.invalid proto
 fur:err.invalid replace_mac
+fur:err.invalid value
 fur:err.mac and ip required
 fur:err.malformed header field
 fur:err.malformed header field name
@@ -32988,11 +33222,13 @@ fvr:err.invalid hostname
 fvr:err.invalid http version
 fvr:err.invalid id
 fvr:err.invalid kbps
+fvr:err.invalid kind
 fvr:err.invalid mac
 fvr:err.invalid mac/ip or hostname too long
 fvr:err.invalid port
 fvr:err.invalid proto
 fvr:err.invalid replace_mac
+fvr:err.invalid value
 fvr:err.lan_ip required
 fvr:err.mac and ip required
 fvr:err.malformed header field
@@ -33269,11 +33505,13 @@ fy:err.invalid hostname
 fy:err.invalid http version
 fy:err.invalid id
 fy:err.invalid kbps
+fy:err.invalid kind
 fy:err.invalid mac
 fy:err.invalid mac/ip or hostname too long
 fy:err.invalid port
 fy:err.invalid proto
 fy:err.invalid replace_mac
+fy:err.invalid value
 fy:err.mac and ip required
 fy:err.malformed header field
 fy:err.malformed header field name
@@ -33549,11 +33787,13 @@ ga:err.invalid hostname
 ga:err.invalid http version
 ga:err.invalid id
 ga:err.invalid kbps
+ga:err.invalid kind
 ga:err.invalid mac
 ga:err.invalid mac/ip or hostname too long
 ga:err.invalid port
 ga:err.invalid proto
 ga:err.invalid replace_mac
+ga:err.invalid value
 ga:err.mac and ip required
 ga:err.malformed header field
 ga:err.malformed header field name
@@ -33830,11 +34070,13 @@ gaa:err.invalid hostname
 gaa:err.invalid http version
 gaa:err.invalid id
 gaa:err.invalid kbps
+gaa:err.invalid kind
 gaa:err.invalid mac
 gaa:err.invalid mac/ip or hostname too long
 gaa:err.invalid port
 gaa:err.invalid proto
 gaa:err.invalid replace_mac
+gaa:err.invalid value
 gaa:err.lan_ip required
 gaa:err.mac and ip required
 gaa:err.malformed header field
@@ -34112,11 +34354,13 @@ gag:err.invalid hostname
 gag:err.invalid http version
 gag:err.invalid id
 gag:err.invalid kbps
+gag:err.invalid kind
 gag:err.invalid mac
 gag:err.invalid mac/ip or hostname too long
 gag:err.invalid port
 gag:err.invalid proto
 gag:err.invalid replace_mac
+gag:err.invalid value
 gag:err.lan_ip required
 gag:err.mac and ip required
 gag:err.malformed header field
@@ -34393,11 +34637,13 @@ gan:err.invalid hostname
 gan:err.invalid http version
 gan:err.invalid id
 gan:err.invalid kbps
+gan:err.invalid kind
 gan:err.invalid mac
 gan:err.invalid mac/ip or hostname too long
 gan:err.invalid port
 gan:err.invalid proto
 gan:err.invalid replace_mac
+gan:err.invalid value
 gan:err.mac and ip required
 gan:err.malformed header field
 gan:err.malformed header field name
@@ -34674,11 +34920,13 @@ gbm:err.invalid hostname
 gbm:err.invalid http version
 gbm:err.invalid id
 gbm:err.invalid kbps
+gbm:err.invalid kind
 gbm:err.invalid mac
 gbm:err.invalid mac/ip or hostname too long
 gbm:err.invalid port
 gbm:err.invalid proto
 gbm:err.invalid replace_mac
+gbm:err.invalid value
 gbm:err.lan_ip required
 gbm:err.mac and ip required
 gbm:err.malformed header field
@@ -34956,11 +35204,13 @@ gcf:err.invalid hostname
 gcf:err.invalid http version
 gcf:err.invalid id
 gcf:err.invalid kbps
+gcf:err.invalid kind
 gcf:err.invalid mac
 gcf:err.invalid mac/ip or hostname too long
 gcf:err.invalid port
 gcf:err.invalid proto
 gcf:err.invalid replace_mac
+gcf:err.invalid value
 gcf:err.lan_ip required
 gcf:err.mac and ip required
 gcf:err.malformed header field
@@ -35237,11 +35487,13 @@ gd:err.invalid hostname
 gd:err.invalid http version
 gd:err.invalid id
 gd:err.invalid kbps
+gd:err.invalid kind
 gd:err.invalid mac
 gd:err.invalid mac/ip or hostname too long
 gd:err.invalid port
 gd:err.invalid proto
 gd:err.invalid replace_mac
+gd:err.invalid value
 gd:err.mac and ip required
 gd:err.malformed header field
 gd:err.malformed header field name
@@ -35518,11 +35770,13 @@ gez:err.invalid hostname
 gez:err.invalid http version
 gez:err.invalid id
 gez:err.invalid kbps
+gez:err.invalid kind
 gez:err.invalid mac
 gez:err.invalid mac/ip or hostname too long
 gez:err.invalid port
 gez:err.invalid proto
 gez:err.invalid replace_mac
+gez:err.invalid value
 gez:err.lan_ip required
 gez:err.mac and ip required
 gez:err.malformed header field
@@ -35799,11 +36053,13 @@ gil:err.invalid hostname
 gil:err.invalid http version
 gil:err.invalid id
 gil:err.invalid kbps
+gil:err.invalid kind
 gil:err.invalid mac
 gil:err.invalid mac/ip or hostname too long
 gil:err.invalid port
 gil:err.invalid proto
 gil:err.invalid replace_mac
+gil:err.invalid value
 gil:err.mac and ip required
 gil:err.malformed header field
 gil:err.malformed header field name
@@ -36079,11 +36335,13 @@ gl:err.invalid hostname
 gl:err.invalid http version
 gl:err.invalid id
 gl:err.invalid kbps
+gl:err.invalid kind
 gl:err.invalid mac
 gl:err.invalid mac/ip or hostname too long
 gl:err.invalid port
 gl:err.invalid proto
 gl:err.invalid replace_mac
+gl:err.invalid value
 gl:err.mac and ip required
 gl:err.malformed header field
 gl:err.malformed header field name
@@ -36361,11 +36619,13 @@ glk:err.invalid hostname
 glk:err.invalid http version
 glk:err.invalid id
 glk:err.invalid kbps
+glk:err.invalid kind
 glk:err.invalid mac
 glk:err.invalid mac/ip or hostname too long
 glk:err.invalid port
 glk:err.invalid proto
 glk:err.invalid replace_mac
+glk:err.invalid value
 glk:err.lan_ip required
 glk:err.mac and ip required
 glk:err.malformed header field
@@ -36642,11 +36902,13 @@ gn:err.invalid hostname
 gn:err.invalid http version
 gn:err.invalid id
 gn:err.invalid kbps
+gn:err.invalid kind
 gn:err.invalid mac
 gn:err.invalid mac/ip or hostname too long
 gn:err.invalid port
 gn:err.invalid proto
 gn:err.invalid replace_mac
+gn:err.invalid value
 gn:err.mac and ip required
 gn:err.malformed header field
 gn:err.malformed header field name
@@ -36923,11 +37185,13 @@ gon:err.invalid hostname
 gon:err.invalid http version
 gon:err.invalid id
 gon:err.invalid kbps
+gon:err.invalid kind
 gon:err.invalid mac
 gon:err.invalid mac/ip or hostname too long
 gon:err.invalid port
 gon:err.invalid proto
 gon:err.invalid replace_mac
+gon:err.invalid value
 gon:err.lan_ip required
 gon:err.mac and ip required
 gon:err.malformed header field
@@ -37204,11 +37468,13 @@ gor:err.invalid hostname
 gor:err.invalid http version
 gor:err.invalid id
 gor:err.invalid kbps
+gor:err.invalid kind
 gor:err.invalid mac
 gor:err.invalid mac/ip or hostname too long
 gor:err.invalid port
 gor:err.invalid proto
 gor:err.invalid replace_mac
+gor:err.invalid value
 gor:err.mac and ip required
 gor:err.malformed header field
 gor:err.malformed header field name
@@ -37484,11 +37750,13 @@ grc:err.invalid hostname
 grc:err.invalid http version
 grc:err.invalid id
 grc:err.invalid kbps
+grc:err.invalid kind
 grc:err.invalid mac
 grc:err.invalid mac/ip or hostname too long
 grc:err.invalid port
 grc:err.invalid proto
 grc:err.invalid replace_mac
+grc:err.invalid value
 grc:err.mac and ip required
 grc:err.malformed header field
 grc:err.malformed header field name
@@ -37765,11 +38033,13 @@ grt:err.invalid hostname
 grt:err.invalid http version
 grt:err.invalid id
 grt:err.invalid kbps
+grt:err.invalid kind
 grt:err.invalid mac
 grt:err.invalid mac/ip or hostname too long
 grt:err.invalid port
 grt:err.invalid proto
 grt:err.invalid replace_mac
+grt:err.invalid value
 grt:err.lan_ip required
 grt:err.mac and ip required
 grt:err.malformed header field
@@ -38047,11 +38317,13 @@ gsw:err.invalid hostname
 gsw:err.invalid http version
 gsw:err.invalid id
 gsw:err.invalid kbps
+gsw:err.invalid kind
 gsw:err.invalid mac
 gsw:err.invalid mac/ip or hostname too long
 gsw:err.invalid port
 gsw:err.invalid proto
 gsw:err.invalid replace_mac
+gsw:err.invalid value
 gsw:err.lan_ip required
 gsw:err.mac and ip required
 gsw:err.malformed header field
@@ -38328,11 +38600,13 @@ gu:err.invalid hostname
 gu:err.invalid http version
 gu:err.invalid id
 gu:err.invalid kbps
+gu:err.invalid kind
 gu:err.invalid mac
 gu:err.invalid mac/ip or hostname too long
 gu:err.invalid port
 gu:err.invalid proto
 gu:err.invalid replace_mac
+gu:err.invalid value
 gu:err.mac and ip required
 gu:err.malformed header field
 gu:err.malformed header field name
@@ -38609,11 +38883,13 @@ guc:err.invalid hostname
 guc:err.invalid http version
 guc:err.invalid id
 guc:err.invalid kbps
+guc:err.invalid kind
 guc:err.invalid mac
 guc:err.invalid mac/ip or hostname too long
 guc:err.invalid port
 guc:err.invalid proto
 guc:err.invalid replace_mac
+guc:err.invalid value
 guc:err.lan_ip required
 guc:err.mac and ip required
 guc:err.malformed header field
@@ -38891,11 +39167,13 @@ guq:err.invalid hostname
 guq:err.invalid http version
 guq:err.invalid id
 guq:err.invalid kbps
+guq:err.invalid kind
 guq:err.invalid mac
 guq:err.invalid mac/ip or hostname too long
 guq:err.invalid port
 guq:err.invalid proto
 guq:err.invalid replace_mac
+guq:err.invalid value
 guq:err.lan_ip required
 guq:err.mac and ip required
 guq:err.malformed header field
@@ -39172,11 +39450,13 @@ gur:err.invalid hostname
 gur:err.invalid http version
 gur:err.invalid id
 gur:err.invalid kbps
+gur:err.invalid kind
 gur:err.invalid mac
 gur:err.invalid mac/ip or hostname too long
 gur:err.invalid port
 gur:err.invalid proto
 gur:err.invalid replace_mac
+gur:err.invalid value
 gur:err.mac and ip required
 gur:err.malformed header field
 gur:err.malformed header field name
@@ -39453,11 +39733,13 @@ guw:err.invalid hostname
 guw:err.invalid http version
 guw:err.invalid id
 guw:err.invalid kbps
+guw:err.invalid kind
 guw:err.invalid mac
 guw:err.invalid mac/ip or hostname too long
 guw:err.invalid port
 guw:err.invalid proto
 guw:err.invalid replace_mac
+guw:err.invalid value
 guw:err.lan_ip required
 guw:err.mac and ip required
 guw:err.malformed header field
@@ -39734,11 +40016,13 @@ gv:err.invalid hostname
 gv:err.invalid http version
 gv:err.invalid id
 gv:err.invalid kbps
+gv:err.invalid kind
 gv:err.invalid mac
 gv:err.invalid mac/ip or hostname too long
 gv:err.invalid port
 gv:err.invalid proto
 gv:err.invalid replace_mac
+gv:err.invalid value
 gv:err.mac and ip required
 gv:err.malformed header field
 gv:err.malformed header field name
@@ -40014,11 +40298,13 @@ ha:err.invalid hostname
 ha:err.invalid http version
 ha:err.invalid id
 ha:err.invalid kbps
+ha:err.invalid kind
 ha:err.invalid mac
 ha:err.invalid mac/ip or hostname too long
 ha:err.invalid port
 ha:err.invalid proto
 ha:err.invalid replace_mac
+ha:err.invalid value
 ha:err.mac and ip required
 ha:err.malformed header field
 ha:err.malformed header field name
@@ -40294,11 +40580,13 @@ hak:err.invalid hostname
 hak:err.invalid http version
 hak:err.invalid id
 hak:err.invalid kbps
+hak:err.invalid kind
 hak:err.invalid mac
 hak:err.invalid mac/ip or hostname too long
 hak:err.invalid port
 hak:err.invalid proto
 hak:err.invalid replace_mac
+hak:err.invalid value
 hak:err.mac and ip required
 hak:err.malformed header field
 hak:err.malformed header field name
@@ -40573,11 +40861,13 @@ haw:err.invalid hostname
 haw:err.invalid http version
 haw:err.invalid id
 haw:err.invalid kbps
+haw:err.invalid kind
 haw:err.invalid mac
 haw:err.invalid mac/ip or hostname too long
 haw:err.invalid port
 haw:err.invalid proto
 haw:err.invalid replace_mac
+haw:err.invalid value
 haw:err.mac and ip required
 haw:err.malformed header field
 haw:err.malformed header field name
@@ -40854,11 +41144,13 @@ he:err.invalid hostname
 he:err.invalid http version
 he:err.invalid id
 he:err.invalid kbps
+he:err.invalid kind
 he:err.invalid mac
 he:err.invalid mac/ip or hostname too long
 he:err.invalid port
 he:err.invalid proto
 he:err.invalid replace_mac
+he:err.invalid value
 he:err.mac and ip required
 he:err.malformed header field
 he:err.malformed header field name
@@ -41134,11 +41426,13 @@ hi:err.invalid hostname
 hi:err.invalid http version
 hi:err.invalid id
 hi:err.invalid kbps
+hi:err.invalid kind
 hi:err.invalid mac
 hi:err.invalid mac/ip or hostname too long
 hi:err.invalid port
 hi:err.invalid proto
 hi:err.invalid replace_mac
+hi:err.invalid value
 hi:err.mac and ip required
 hi:err.malformed header field
 hi:err.malformed header field name
@@ -41414,11 +41708,13 @@ hif:err.invalid hostname
 hif:err.invalid http version
 hif:err.invalid id
 hif:err.invalid kbps
+hif:err.invalid kind
 hif:err.invalid mac
 hif:err.invalid mac/ip or hostname too long
 hif:err.invalid port
 hif:err.invalid proto
 hif:err.invalid replace_mac
+hif:err.invalid value
 hif:err.mac and ip required
 hif:err.malformed header field
 hif:err.malformed header field name
@@ -41694,11 +41990,13 @@ hil:err.invalid hostname
 hil:err.invalid http version
 hil:err.invalid id
 hil:err.invalid kbps
+hil:err.invalid kind
 hil:err.invalid mac
 hil:err.invalid mac/ip or hostname too long
 hil:err.invalid port
 hil:err.invalid proto
 hil:err.invalid replace_mac
+hil:err.invalid value
 hil:err.mac and ip required
 hil:err.malformed header field
 hil:err.malformed header field name
@@ -41974,11 +42272,13 @@ hmn:err.invalid hostname
 hmn:err.invalid http version
 hmn:err.invalid id
 hmn:err.invalid kbps
+hmn:err.invalid kind
 hmn:err.invalid mac
 hmn:err.invalid mac/ip or hostname too long
 hmn:err.invalid port
 hmn:err.invalid proto
 hmn:err.invalid replace_mac
+hmn:err.invalid value
 hmn:err.mac and ip required
 hmn:err.malformed header field
 hmn:err.malformed header field name
@@ -42254,11 +42554,13 @@ hne:err.invalid hostname
 hne:err.invalid http version
 hne:err.invalid id
 hne:err.invalid kbps
+hne:err.invalid kind
 hne:err.invalid mac
 hne:err.invalid mac/ip or hostname too long
 hne:err.invalid port
 hne:err.invalid proto
 hne:err.invalid replace_mac
+hne:err.invalid value
 hne:err.mac and ip required
 hne:err.malformed header field
 hne:err.malformed header field name
@@ -42535,11 +42837,13 @@ hni:err.invalid hostname
 hni:err.invalid http version
 hni:err.invalid id
 hni:err.invalid kbps
+hni:err.invalid kind
 hni:err.invalid mac
 hni:err.invalid mac/ip or hostname too long
 hni:err.invalid port
 hni:err.invalid proto
 hni:err.invalid replace_mac
+hni:err.invalid value
 hni:err.lan_ip required
 hni:err.mac and ip required
 hni:err.malformed header field
@@ -42817,11 +43121,13 @@ hnj:err.invalid hostname
 hnj:err.invalid http version
 hnj:err.invalid id
 hnj:err.invalid kbps
+hnj:err.invalid kind
 hnj:err.invalid mac
 hnj:err.invalid mac/ip or hostname too long
 hnj:err.invalid port
 hnj:err.invalid proto
 hnj:err.invalid replace_mac
+hnj:err.invalid value
 hnj:err.lan_ip required
 hnj:err.mac and ip required
 hnj:err.malformed header field
@@ -43099,11 +43405,13 @@ hnn:err.invalid hostname
 hnn:err.invalid http version
 hnn:err.invalid id
 hnn:err.invalid kbps
+hnn:err.invalid kind
 hnn:err.invalid mac
 hnn:err.invalid mac/ip or hostname too long
 hnn:err.invalid port
 hnn:err.invalid proto
 hnn:err.invalid replace_mac
+hnn:err.invalid value
 hnn:err.lan_ip required
 hnn:err.mac and ip required
 hnn:err.malformed header field
@@ -43381,11 +43689,13 @@ hns:err.invalid hostname
 hns:err.invalid http version
 hns:err.invalid id
 hns:err.invalid kbps
+hns:err.invalid kind
 hns:err.invalid mac
 hns:err.invalid mac/ip or hostname too long
 hns:err.invalid port
 hns:err.invalid proto
 hns:err.invalid replace_mac
+hns:err.invalid value
 hns:err.lan_ip required
 hns:err.mac and ip required
 hns:err.malformed header field
@@ -43662,11 +43972,13 @@ ho:err.invalid hostname
 ho:err.invalid http version
 ho:err.invalid id
 ho:err.invalid kbps
+ho:err.invalid kind
 ho:err.invalid mac
 ho:err.invalid mac/ip or hostname too long
 ho:err.invalid port
 ho:err.invalid proto
 ho:err.invalid replace_mac
+ho:err.invalid value
 ho:err.mac and ip required
 ho:err.malformed header field
 ho:err.malformed header field name
@@ -43942,11 +44254,13 @@ hr:err.invalid hostname
 hr:err.invalid http version
 hr:err.invalid id
 hr:err.invalid kbps
+hr:err.invalid kind
 hr:err.invalid mac
 hr:err.invalid mac/ip or hostname too long
 hr:err.invalid port
 hr:err.invalid proto
 hr:err.invalid replace_mac
+hr:err.invalid value
 hr:err.mac and ip required
 hr:err.malformed header field
 hr:err.malformed header field name
@@ -44222,11 +44536,13 @@ hsb:err.invalid hostname
 hsb:err.invalid http version
 hsb:err.invalid id
 hsb:err.invalid kbps
+hsb:err.invalid kind
 hsb:err.invalid mac
 hsb:err.invalid mac/ip or hostname too long
 hsb:err.invalid port
 hsb:err.invalid proto
 hsb:err.invalid replace_mac
+hsb:err.invalid value
 hsb:err.mac and ip required
 hsb:err.malformed header field
 hsb:err.malformed header field name
@@ -44502,11 +44818,13 @@ hsn:err.invalid hostname
 hsn:err.invalid http version
 hsn:err.invalid id
 hsn:err.invalid kbps
+hsn:err.invalid kind
 hsn:err.invalid mac
 hsn:err.invalid mac/ip or hostname too long
 hsn:err.invalid port
 hsn:err.invalid proto
 hsn:err.invalid replace_mac
+hsn:err.invalid value
 hsn:err.mac and ip required
 hsn:err.malformed header field
 hsn:err.malformed header field name
@@ -44782,11 +45100,13 @@ ht:err.invalid hostname
 ht:err.invalid http version
 ht:err.invalid id
 ht:err.invalid kbps
+ht:err.invalid kind
 ht:err.invalid mac
 ht:err.invalid mac/ip or hostname too long
 ht:err.invalid port
 ht:err.invalid proto
 ht:err.invalid replace_mac
+ht:err.invalid value
 ht:err.mac and ip required
 ht:err.malformed header field
 ht:err.malformed header field name
@@ -45062,11 +45382,13 @@ hu:err.invalid hostname
 hu:err.invalid http version
 hu:err.invalid id
 hu:err.invalid kbps
+hu:err.invalid kind
 hu:err.invalid mac
 hu:err.invalid mac/ip or hostname too long
 hu:err.invalid port
 hu:err.invalid proto
 hu:err.invalid replace_mac
+hu:err.invalid value
 hu:err.mac and ip required
 hu:err.malformed header field
 hu:err.malformed header field name
@@ -45342,11 +45664,13 @@ hy:err.invalid hostname
 hy:err.invalid http version
 hy:err.invalid id
 hy:err.invalid kbps
+hy:err.invalid kind
 hy:err.invalid mac
 hy:err.invalid mac/ip or hostname too long
 hy:err.invalid port
 hy:err.invalid proto
 hy:err.invalid replace_mac
+hy:err.invalid value
 hy:err.mac and ip required
 hy:err.malformed header field
 hy:err.malformed header field name
@@ -45622,11 +45946,13 @@ hz:err.invalid hostname
 hz:err.invalid http version
 hz:err.invalid id
 hz:err.invalid kbps
+hz:err.invalid kind
 hz:err.invalid mac
 hz:err.invalid mac/ip or hostname too long
 hz:err.invalid port
 hz:err.invalid proto
 hz:err.invalid replace_mac
+hz:err.invalid value
 hz:err.mac and ip required
 hz:err.malformed header field
 hz:err.malformed header field name
@@ -45903,11 +46229,13 @@ ia:err.invalid hostname
 ia:err.invalid http version
 ia:err.invalid id
 ia:err.invalid kbps
+ia:err.invalid kind
 ia:err.invalid mac
 ia:err.invalid mac/ip or hostname too long
 ia:err.invalid port
 ia:err.invalid proto
 ia:err.invalid replace_mac
+ia:err.invalid value
 ia:err.lan_ip required
 ia:err.mac and ip required
 ia:err.malformed header field
@@ -46184,11 +46512,13 @@ id:err.invalid hostname
 id:err.invalid http version
 id:err.invalid id
 id:err.invalid kbps
+id:err.invalid kind
 id:err.invalid mac
 id:err.invalid mac/ip or hostname too long
 id:err.invalid port
 id:err.invalid proto
 id:err.invalid replace_mac
+id:err.invalid value
 id:err.mac and ip required
 id:err.malformed header field
 id:err.malformed header field name
@@ -46464,11 +46794,13 @@ ie:err.invalid hostname
 ie:err.invalid http version
 ie:err.invalid id
 ie:err.invalid kbps
+ie:err.invalid kind
 ie:err.invalid mac
 ie:err.invalid mac/ip or hostname too long
 ie:err.invalid port
 ie:err.invalid proto
 ie:err.invalid replace_mac
+ie:err.invalid value
 ie:err.mac and ip required
 ie:err.malformed header field
 ie:err.malformed header field name
@@ -46744,11 +47076,13 @@ ig:err.invalid hostname
 ig:err.invalid http version
 ig:err.invalid id
 ig:err.invalid kbps
+ig:err.invalid kind
 ig:err.invalid mac
 ig:err.invalid mac/ip or hostname too long
 ig:err.invalid port
 ig:err.invalid proto
 ig:err.invalid replace_mac
+ig:err.invalid value
 ig:err.mac and ip required
 ig:err.malformed header field
 ig:err.malformed header field name
@@ -47024,11 +47358,13 @@ ii:err.invalid hostname
 ii:err.invalid http version
 ii:err.invalid id
 ii:err.invalid kbps
+ii:err.invalid kind
 ii:err.invalid mac
 ii:err.invalid mac/ip or hostname too long
 ii:err.invalid port
 ii:err.invalid proto
 ii:err.invalid replace_mac
+ii:err.invalid value
 ii:err.mac and ip required
 ii:err.malformed header field
 ii:err.malformed header field name
@@ -47304,11 +47640,13 @@ ik:err.invalid hostname
 ik:err.invalid http version
 ik:err.invalid id
 ik:err.invalid kbps
+ik:err.invalid kind
 ik:err.invalid mac
 ik:err.invalid mac/ip or hostname too long
 ik:err.invalid port
 ik:err.invalid proto
 ik:err.invalid replace_mac
+ik:err.invalid value
 ik:err.mac and ip required
 ik:err.malformed header field
 ik:err.malformed header field name
@@ -47584,11 +47922,13 @@ ilo:err.invalid hostname
 ilo:err.invalid http version
 ilo:err.invalid id
 ilo:err.invalid kbps
+ilo:err.invalid kind
 ilo:err.invalid mac
 ilo:err.invalid mac/ip or hostname too long
 ilo:err.invalid port
 ilo:err.invalid proto
 ilo:err.invalid replace_mac
+ilo:err.invalid value
 ilo:err.mac and ip required
 ilo:err.malformed header field
 ilo:err.malformed header field name
@@ -47864,11 +48204,13 @@ inh:err.invalid hostname
 inh:err.invalid http version
 inh:err.invalid id
 inh:err.invalid kbps
+inh:err.invalid kind
 inh:err.invalid mac
 inh:err.invalid mac/ip or hostname too long
 inh:err.invalid port
 inh:err.invalid proto
 inh:err.invalid replace_mac
+inh:err.invalid value
 inh:err.mac and ip required
 inh:err.malformed header field
 inh:err.malformed header field name
@@ -48145,11 +48487,13 @@ io:err.invalid hostname
 io:err.invalid http version
 io:err.invalid id
 io:err.invalid kbps
+io:err.invalid kind
 io:err.invalid mac
 io:err.invalid mac/ip or hostname too long
 io:err.invalid port
 io:err.invalid proto
 io:err.invalid replace_mac
+io:err.invalid value
 io:err.lan_ip required
 io:err.mac and ip required
 io:err.malformed header field
@@ -48426,11 +48770,13 @@ is:err.invalid hostname
 is:err.invalid http version
 is:err.invalid id
 is:err.invalid kbps
+is:err.invalid kind
 is:err.invalid mac
 is:err.invalid mac/ip or hostname too long
 is:err.invalid port
 is:err.invalid proto
 is:err.invalid replace_mac
+is:err.invalid value
 is:err.mac and ip required
 is:err.malformed header field
 is:err.malformed header field name
@@ -48706,11 +49052,13 @@ it:err.invalid hostname
 it:err.invalid http version
 it:err.invalid id
 it:err.invalid kbps
+it:err.invalid kind
 it:err.invalid mac
 it:err.invalid mac/ip or hostname too long
 it:err.invalid port
 it:err.invalid proto
 it:err.invalid replace_mac
+it:err.invalid value
 it:err.mac and ip required
 it:err.malformed header field
 it:err.malformed header field name
@@ -48986,11 +49334,13 @@ iu:err.invalid hostname
 iu:err.invalid http version
 iu:err.invalid id
 iu:err.invalid kbps
+iu:err.invalid kind
 iu:err.invalid mac
 iu:err.invalid mac/ip or hostname too long
 iu:err.invalid port
 iu:err.invalid proto
 iu:err.invalid replace_mac
+iu:err.invalid value
 iu:err.mac and ip required
 iu:err.malformed header field
 iu:err.malformed header field name
@@ -49267,11 +49617,13 @@ ixl:err.invalid hostname
 ixl:err.invalid http version
 ixl:err.invalid id
 ixl:err.invalid kbps
+ixl:err.invalid kind
 ixl:err.invalid mac
 ixl:err.invalid mac/ip or hostname too long
 ixl:err.invalid port
 ixl:err.invalid proto
 ixl:err.invalid replace_mac
+ixl:err.invalid value
 ixl:err.lan_ip required
 ixl:err.mac and ip required
 ixl:err.malformed header field
@@ -49548,11 +49900,13 @@ ja:err.invalid hostname
 ja:err.invalid http version
 ja:err.invalid id
 ja:err.invalid kbps
+ja:err.invalid kind
 ja:err.invalid mac
 ja:err.invalid mac/ip or hostname too long
 ja:err.invalid port
 ja:err.invalid proto
 ja:err.invalid replace_mac
+ja:err.invalid value
 ja:err.mac and ip required
 ja:err.malformed header field
 ja:err.malformed header field name
@@ -49828,11 +50182,13 @@ jam:err.invalid hostname
 jam:err.invalid http version
 jam:err.invalid id
 jam:err.invalid kbps
+jam:err.invalid kind
 jam:err.invalid mac
 jam:err.invalid mac/ip or hostname too long
 jam:err.invalid port
 jam:err.invalid proto
 jam:err.invalid replace_mac
+jam:err.invalid value
 jam:err.mac and ip required
 jam:err.malformed header field
 jam:err.malformed header field name
@@ -50109,11 +50465,13 @@ jbo:err.invalid hostname
 jbo:err.invalid http version
 jbo:err.invalid id
 jbo:err.invalid kbps
+jbo:err.invalid kind
 jbo:err.invalid mac
 jbo:err.invalid mac/ip or hostname too long
 jbo:err.invalid port
 jbo:err.invalid proto
 jbo:err.invalid replace_mac
+jbo:err.invalid value
 jbo:err.lan_ip required
 jbo:err.mac and ip required
 jbo:err.malformed header field
@@ -50390,11 +50748,13 @@ jv:err.invalid hostname
 jv:err.invalid http version
 jv:err.invalid id
 jv:err.invalid kbps
+jv:err.invalid kind
 jv:err.invalid mac
 jv:err.invalid mac/ip or hostname too long
 jv:err.invalid port
 jv:err.invalid proto
 jv:err.invalid replace_mac
+jv:err.invalid value
 jv:err.mac and ip required
 jv:err.malformed header field
 jv:err.malformed header field name
@@ -50671,11 +51031,13 @@ jvn:err.invalid hostname
 jvn:err.invalid http version
 jvn:err.invalid id
 jvn:err.invalid kbps
+jvn:err.invalid kind
 jvn:err.invalid mac
 jvn:err.invalid mac/ip or hostname too long
 jvn:err.invalid port
 jvn:err.invalid proto
 jvn:err.invalid replace_mac
+jvn:err.invalid value
 jvn:err.lan_ip required
 jvn:err.mac and ip required
 jvn:err.malformed header field
@@ -50952,11 +51314,13 @@ ka:err.invalid hostname
 ka:err.invalid http version
 ka:err.invalid id
 ka:err.invalid kbps
+ka:err.invalid kind
 ka:err.invalid mac
 ka:err.invalid mac/ip or hostname too long
 ka:err.invalid port
 ka:err.invalid proto
 ka:err.invalid replace_mac
+ka:err.invalid value
 ka:err.mac and ip required
 ka:err.malformed header field
 ka:err.malformed header field name
@@ -51232,11 +51596,13 @@ kaa:err.invalid hostname
 kaa:err.invalid http version
 kaa:err.invalid id
 kaa:err.invalid kbps
+kaa:err.invalid kind
 kaa:err.invalid mac
 kaa:err.invalid mac/ip or hostname too long
 kaa:err.invalid port
 kaa:err.invalid proto
 kaa:err.invalid replace_mac
+kaa:err.invalid value
 kaa:err.mac and ip required
 kaa:err.malformed header field
 kaa:err.malformed header field name
@@ -51513,11 +51879,13 @@ kab:err.invalid hostname
 kab:err.invalid http version
 kab:err.invalid id
 kab:err.invalid kbps
+kab:err.invalid kind
 kab:err.invalid mac
 kab:err.invalid mac/ip or hostname too long
 kab:err.invalid port
 kab:err.invalid proto
 kab:err.invalid replace_mac
+kab:err.invalid value
 kab:err.lan_ip required
 kab:err.mac and ip required
 kab:err.malformed header field
@@ -51795,11 +52163,13 @@ kac:err.invalid hostname
 kac:err.invalid http version
 kac:err.invalid id
 kac:err.invalid kbps
+kac:err.invalid kind
 kac:err.invalid mac
 kac:err.invalid mac/ip or hostname too long
 kac:err.invalid port
 kac:err.invalid proto
 kac:err.invalid replace_mac
+kac:err.invalid value
 kac:err.lan_ip required
 kac:err.mac and ip required
 kac:err.malformed header field
@@ -52098,11 +52468,13 @@ kam:err.invalid hostname
 kam:err.invalid http version
 kam:err.invalid id
 kam:err.invalid kbps
+kam:err.invalid kind
 kam:err.invalid mac
 kam:err.invalid mac/ip or hostname too long
 kam:err.invalid port
 kam:err.invalid proto
 kam:err.invalid replace_mac
+kam:err.invalid value
 kam:err.lan_ip required
 kam:err.mac and ip required
 kam:err.malformed header field
@@ -52393,11 +52765,13 @@ kbd:err.invalid hostname
 kbd:err.invalid http version
 kbd:err.invalid id
 kbd:err.invalid kbps
+kbd:err.invalid kind
 kbd:err.invalid mac
 kbd:err.invalid mac/ip or hostname too long
 kbd:err.invalid port
 kbd:err.invalid proto
 kbd:err.invalid replace_mac
+kbd:err.invalid value
 kbd:err.lan_ip required
 kbd:err.mac and ip required
 kbd:err.malformed header field
@@ -52674,11 +53048,13 @@ kbp:err.invalid hostname
 kbp:err.invalid http version
 kbp:err.invalid id
 kbp:err.invalid kbps
+kbp:err.invalid kind
 kbp:err.invalid mac
 kbp:err.invalid mac/ip or hostname too long
 kbp:err.invalid port
 kbp:err.invalid proto
 kbp:err.invalid replace_mac
+kbp:err.invalid value
 kbp:err.mac and ip required
 kbp:err.malformed header field
 kbp:err.malformed header field name
@@ -52955,11 +53331,13 @@ kca:err.invalid hostname
 kca:err.invalid http version
 kca:err.invalid id
 kca:err.invalid kbps
+kca:err.invalid kind
 kca:err.invalid mac
 kca:err.invalid mac/ip or hostname too long
 kca:err.invalid port
 kca:err.invalid proto
 kca:err.invalid replace_mac
+kca:err.invalid value
 kca:err.lan_ip required
 kca:err.mac and ip required
 kca:err.malformed header field
@@ -53237,11 +53615,13 @@ kcg:err.invalid hostname
 kcg:err.invalid http version
 kcg:err.invalid id
 kcg:err.invalid kbps
+kcg:err.invalid kind
 kcg:err.invalid mac
 kcg:err.invalid mac/ip or hostname too long
 kcg:err.invalid port
 kcg:err.invalid proto
 kcg:err.invalid replace_mac
+kcg:err.invalid value
 kcg:err.lan_ip required
 kcg:err.mac and ip required
 kcg:err.malformed header field
@@ -53519,11 +53899,13 @@ kde:err.invalid hostname
 kde:err.invalid http version
 kde:err.invalid id
 kde:err.invalid kbps
+kde:err.invalid kind
 kde:err.invalid mac
 kde:err.invalid mac/ip or hostname too long
 kde:err.invalid port
 kde:err.invalid proto
 kde:err.invalid replace_mac
+kde:err.invalid value
 kde:err.lan_ip required
 kde:err.mac and ip required
 kde:err.malformed header field
@@ -53800,11 +54182,13 @@ kea:err.invalid hostname
 kea:err.invalid http version
 kea:err.invalid id
 kea:err.invalid kbps
+kea:err.invalid kind
 kea:err.invalid mac
 kea:err.invalid mac/ip or hostname too long
 kea:err.invalid port
 kea:err.invalid proto
 kea:err.invalid replace_mac
+kea:err.invalid value
 kea:err.mac and ip required
 kea:err.malformed header field
 kea:err.malformed header field name
@@ -54080,11 +54464,13 @@ kek:err.invalid hostname
 kek:err.invalid http version
 kek:err.invalid id
 kek:err.invalid kbps
+kek:err.invalid kind
 kek:err.invalid mac
 kek:err.invalid mac/ip or hostname too long
 kek:err.invalid port
 kek:err.invalid proto
 kek:err.invalid replace_mac
+kek:err.invalid value
 kek:err.mac and ip required
 kek:err.malformed header field
 kek:err.malformed header field name
@@ -54360,11 +54746,13 @@ kg:err.invalid hostname
 kg:err.invalid http version
 kg:err.invalid id
 kg:err.invalid kbps
+kg:err.invalid kind
 kg:err.invalid mac
 kg:err.invalid mac/ip or hostname too long
 kg:err.invalid port
 kg:err.invalid proto
 kg:err.invalid replace_mac
+kg:err.invalid value
 kg:err.mac and ip required
 kg:err.malformed header field
 kg:err.malformed header field name
@@ -54641,11 +55029,13 @@ kha:err.invalid hostname
 kha:err.invalid http version
 kha:err.invalid id
 kha:err.invalid kbps
+kha:err.invalid kind
 kha:err.invalid mac
 kha:err.invalid mac/ip or hostname too long
 kha:err.invalid port
 kha:err.invalid proto
 kha:err.invalid replace_mac
+kha:err.invalid value
 kha:err.lan_ip required
 kha:err.mac and ip required
 kha:err.malformed header field
@@ -54923,11 +55313,13 @@ khb:err.invalid hostname
 khb:err.invalid http version
 khb:err.invalid id
 khb:err.invalid kbps
+khb:err.invalid kind
 khb:err.invalid mac
 khb:err.invalid mac/ip or hostname too long
 khb:err.invalid port
 khb:err.invalid proto
 khb:err.invalid replace_mac
+khb:err.invalid value
 khb:err.lan_ip required
 khb:err.mac and ip required
 khb:err.malformed header field
@@ -55204,11 +55596,13 @@ ki:err.invalid hostname
 ki:err.invalid http version
 ki:err.invalid id
 ki:err.invalid kbps
+ki:err.invalid kind
 ki:err.invalid mac
 ki:err.invalid mac/ip or hostname too long
 ki:err.invalid port
 ki:err.invalid proto
 ki:err.invalid replace_mac
+ki:err.invalid value
 ki:err.mac and ip required
 ki:err.malformed header field
 ki:err.malformed header field name
@@ -55484,11 +55878,13 @@ kik:err.invalid hostname
 kik:err.invalid http version
 kik:err.invalid id
 kik:err.invalid kbps
+kik:err.invalid kind
 kik:err.invalid mac
 kik:err.invalid mac/ip or hostname too long
 kik:err.invalid port
 kik:err.invalid proto
 kik:err.invalid replace_mac
+kik:err.invalid value
 kik:err.mac and ip required
 kik:err.malformed header field
 kik:err.malformed header field name
@@ -55764,11 +56160,13 @@ kj:err.invalid hostname
 kj:err.invalid http version
 kj:err.invalid id
 kj:err.invalid kbps
+kj:err.invalid kind
 kj:err.invalid mac
 kj:err.invalid mac/ip or hostname too long
 kj:err.invalid port
 kj:err.invalid proto
 kj:err.invalid replace_mac
+kj:err.invalid value
 kj:err.mac and ip required
 kj:err.malformed header field
 kj:err.malformed header field name
@@ -56044,11 +56442,13 @@ kk:err.invalid hostname
 kk:err.invalid http version
 kk:err.invalid id
 kk:err.invalid kbps
+kk:err.invalid kind
 kk:err.invalid mac
 kk:err.invalid mac/ip or hostname too long
 kk:err.invalid port
 kk:err.invalid proto
 kk:err.invalid replace_mac
+kk:err.invalid value
 kk:err.mac and ip required
 kk:err.malformed header field
 kk:err.malformed header field name
@@ -56324,11 +56724,13 @@ kl:err.invalid hostname
 kl:err.invalid http version
 kl:err.invalid id
 kl:err.invalid kbps
+kl:err.invalid kind
 kl:err.invalid mac
 kl:err.invalid mac/ip or hostname too long
 kl:err.invalid port
 kl:err.invalid proto
 kl:err.invalid replace_mac
+kl:err.invalid value
 kl:err.mac and ip required
 kl:err.malformed header field
 kl:err.malformed header field name
@@ -56604,11 +57006,13 @@ km:err.invalid hostname
 km:err.invalid http version
 km:err.invalid id
 km:err.invalid kbps
+km:err.invalid kind
 km:err.invalid mac
 km:err.invalid mac/ip or hostname too long
 km:err.invalid port
 km:err.invalid proto
 km:err.invalid replace_mac
+km:err.invalid value
 km:err.mac and ip required
 km:err.malformed header field
 km:err.malformed header field name
@@ -56885,11 +57289,13 @@ kmb:err.invalid hostname
 kmb:err.invalid http version
 kmb:err.invalid id
 kmb:err.invalid kbps
+kmb:err.invalid kind
 kmb:err.invalid mac
 kmb:err.invalid mac/ip or hostname too long
 kmb:err.invalid port
 kmb:err.invalid proto
 kmb:err.invalid replace_mac
+kmb:err.invalid value
 kmb:err.lan_ip required
 kmb:err.mac and ip required
 kmb:err.malformed header field
@@ -57167,11 +57573,13 @@ kmr:err.invalid hostname
 kmr:err.invalid http version
 kmr:err.invalid id
 kmr:err.invalid kbps
+kmr:err.invalid kind
 kmr:err.invalid mac
 kmr:err.invalid mac/ip or hostname too long
 kmr:err.invalid port
 kmr:err.invalid proto
 kmr:err.invalid replace_mac
+kmr:err.invalid value
 kmr:err.lan_ip required
 kmr:err.mac and ip required
 kmr:err.malformed header field
@@ -57448,11 +57856,13 @@ kn:err.invalid hostname
 kn:err.invalid http version
 kn:err.invalid id
 kn:err.invalid kbps
+kn:err.invalid kind
 kn:err.invalid mac
 kn:err.invalid mac/ip or hostname too long
 kn:err.invalid port
 kn:err.invalid proto
 kn:err.invalid replace_mac
+kn:err.invalid value
 kn:err.mac and ip required
 kn:err.malformed header field
 kn:err.malformed header field name
@@ -57728,11 +58138,13 @@ ko:err.invalid hostname
 ko:err.invalid http version
 ko:err.invalid id
 ko:err.invalid kbps
+ko:err.invalid kind
 ko:err.invalid mac
 ko:err.invalid mac/ip or hostname too long
 ko:err.invalid port
 ko:err.invalid proto
 ko:err.invalid replace_mac
+ko:err.invalid value
 ko:err.mac and ip required
 ko:err.malformed header field
 ko:err.malformed header field name
@@ -58008,11 +58420,13 @@ kok:err.invalid hostname
 kok:err.invalid http version
 kok:err.invalid id
 kok:err.invalid kbps
+kok:err.invalid kind
 kok:err.invalid mac
 kok:err.invalid mac/ip or hostname too long
 kok:err.invalid port
 kok:err.invalid proto
 kok:err.invalid replace_mac
+kok:err.invalid value
 kok:err.mac and ip required
 kok:err.malformed header field
 kok:err.malformed header field name
@@ -58289,11 +58703,13 @@ kos:err.invalid hostname
 kos:err.invalid http version
 kos:err.invalid id
 kos:err.invalid kbps
+kos:err.invalid kind
 kos:err.invalid mac
 kos:err.invalid mac/ip or hostname too long
 kos:err.invalid port
 kos:err.invalid proto
 kos:err.invalid replace_mac
+kos:err.invalid value
 kos:err.lan_ip required
 kos:err.mac and ip required
 kos:err.malformed header field
@@ -58571,11 +58987,13 @@ kpe:err.invalid hostname
 kpe:err.invalid http version
 kpe:err.invalid id
 kpe:err.invalid kbps
+kpe:err.invalid kind
 kpe:err.invalid mac
 kpe:err.invalid mac/ip or hostname too long
 kpe:err.invalid port
 kpe:err.invalid proto
 kpe:err.invalid replace_mac
+kpe:err.invalid value
 kpe:err.lan_ip required
 kpe:err.mac and ip required
 kpe:err.malformed header field
@@ -58853,11 +59271,13 @@ kr:err.invalid hostname
 kr:err.invalid http version
 kr:err.invalid id
 kr:err.invalid kbps
+kr:err.invalid kind
 kr:err.invalid mac
 kr:err.invalid mac/ip or hostname too long
 kr:err.invalid port
 kr:err.invalid proto
 kr:err.invalid replace_mac
+kr:err.invalid value
 kr:err.lan_ip required
 kr:err.mac and ip required
 kr:err.malformed header field
@@ -59134,11 +59554,13 @@ krc:err.invalid hostname
 krc:err.invalid http version
 krc:err.invalid id
 krc:err.invalid kbps
+krc:err.invalid kind
 krc:err.invalid mac
 krc:err.invalid mac/ip or hostname too long
 krc:err.invalid port
 krc:err.invalid proto
 krc:err.invalid replace_mac
+krc:err.invalid value
 krc:err.mac and ip required
 krc:err.malformed header field
 krc:err.malformed header field name
@@ -59415,11 +59837,13 @@ kri:err.invalid hostname
 kri:err.invalid http version
 kri:err.invalid id
 kri:err.invalid kbps
+kri:err.invalid kind
 kri:err.invalid mac
 kri:err.invalid mac/ip or hostname too long
 kri:err.invalid port
 kri:err.invalid proto
 kri:err.invalid replace_mac
+kri:err.invalid value
 kri:err.lan_ip required
 kri:err.mac and ip required
 kri:err.malformed header field
@@ -59697,11 +60121,13 @@ krl:err.invalid hostname
 krl:err.invalid http version
 krl:err.invalid id
 krl:err.invalid kbps
+krl:err.invalid kind
 krl:err.invalid mac
 krl:err.invalid mac/ip or hostname too long
 krl:err.invalid port
 krl:err.invalid proto
 krl:err.invalid replace_mac
+krl:err.invalid value
 krl:err.mac and ip required
 krl:err.malformed header field
 krl:err.malformed header field name
@@ -59977,11 +60403,13 @@ ks:err.invalid hostname
 ks:err.invalid http version
 ks:err.invalid id
 ks:err.invalid kbps
+ks:err.invalid kind
 ks:err.invalid mac
 ks:err.invalid mac/ip or hostname too long
 ks:err.invalid port
 ks:err.invalid proto
 ks:err.invalid replace_mac
+ks:err.invalid value
 ks:err.mac and ip required
 ks:err.malformed header field
 ks:err.malformed header field name
@@ -60258,11 +60686,13 @@ ksb:err.invalid hostname
 ksb:err.invalid http version
 ksb:err.invalid id
 ksb:err.invalid kbps
+ksb:err.invalid kind
 ksb:err.invalid mac
 ksb:err.invalid mac/ip or hostname too long
 ksb:err.invalid port
 ksb:err.invalid proto
 ksb:err.invalid replace_mac
+ksb:err.invalid value
 ksb:err.lan_ip required
 ksb:err.mac and ip required
 ksb:err.malformed header field
@@ -60540,11 +60970,13 @@ ksh:err.invalid hostname
 ksh:err.invalid http version
 ksh:err.invalid id
 ksh:err.invalid kbps
+ksh:err.invalid kind
 ksh:err.invalid mac
 ksh:err.invalid mac/ip or hostname too long
 ksh:err.invalid port
 ksh:err.invalid proto
 ksh:err.invalid replace_mac
+ksh:err.invalid value
 ksh:err.lan_ip required
 ksh:err.mac and ip required
 ksh:err.malformed header field
@@ -60822,11 +61254,13 @@ ksw:err.invalid hostname
 ksw:err.invalid http version
 ksw:err.invalid id
 ksw:err.invalid kbps
+ksw:err.invalid kind
 ksw:err.invalid mac
 ksw:err.invalid mac/ip or hostname too long
 ksw:err.invalid port
 ksw:err.invalid proto
 ksw:err.invalid replace_mac
+ksw:err.invalid value
 ksw:err.lan_ip required
 ksw:err.mac and ip required
 ksw:err.malformed header field
@@ -61103,11 +61537,13 @@ ku:err.invalid hostname
 ku:err.invalid http version
 ku:err.invalid id
 ku:err.invalid kbps
+ku:err.invalid kind
 ku:err.invalid mac
 ku:err.invalid mac/ip or hostname too long
 ku:err.invalid port
 ku:err.invalid proto
 ku:err.invalid replace_mac
+ku:err.invalid value
 ku:err.mac and ip required
 ku:err.malformed header field
 ku:err.malformed header field name
@@ -61384,11 +61820,13 @@ kui:err.invalid hostname
 kui:err.invalid http version
 kui:err.invalid id
 kui:err.invalid kbps
+kui:err.invalid kind
 kui:err.invalid mac
 kui:err.invalid mac/ip or hostname too long
 kui:err.invalid port
 kui:err.invalid proto
 kui:err.invalid replace_mac
+kui:err.invalid value
 kui:err.lan_ip required
 kui:err.mac and ip required
 kui:err.malformed header field
@@ -61666,11 +62104,13 @@ kum:err.invalid hostname
 kum:err.invalid http version
 kum:err.invalid id
 kum:err.invalid kbps
+kum:err.invalid kind
 kum:err.invalid mac
 kum:err.invalid mac/ip or hostname too long
 kum:err.invalid port
 kum:err.invalid proto
 kum:err.invalid replace_mac
+kum:err.invalid value
 kum:err.lan_ip required
 kum:err.mac and ip required
 kum:err.malformed header field
@@ -61947,11 +62387,13 @@ kv:err.invalid hostname
 kv:err.invalid http version
 kv:err.invalid id
 kv:err.invalid kbps
+kv:err.invalid kind
 kv:err.invalid mac
 kv:err.invalid mac/ip or hostname too long
 kv:err.invalid port
 kv:err.invalid proto
 kv:err.invalid replace_mac
+kv:err.invalid value
 kv:err.mac and ip required
 kv:err.malformed header field
 kv:err.malformed header field name
@@ -62227,11 +62669,13 @@ kw:err.invalid hostname
 kw:err.invalid http version
 kw:err.invalid id
 kw:err.invalid kbps
+kw:err.invalid kind
 kw:err.invalid mac
 kw:err.invalid mac/ip or hostname too long
 kw:err.invalid port
 kw:err.invalid proto
 kw:err.invalid replace_mac
+kw:err.invalid value
 kw:err.mac and ip required
 kw:err.malformed header field
 kw:err.malformed header field name
@@ -62508,11 +62952,13 @@ kwn:err.invalid hostname
 kwn:err.invalid http version
 kwn:err.invalid id
 kwn:err.invalid kbps
+kwn:err.invalid kind
 kwn:err.invalid mac
 kwn:err.invalid mac/ip or hostname too long
 kwn:err.invalid port
 kwn:err.invalid proto
 kwn:err.invalid replace_mac
+kwn:err.invalid value
 kwn:err.lan_ip required
 kwn:err.mac and ip required
 kwn:err.malformed header field
@@ -62789,11 +63235,13 @@ ky:err.invalid hostname
 ky:err.invalid http version
 ky:err.invalid id
 ky:err.invalid kbps
+ky:err.invalid kind
 ky:err.invalid mac
 ky:err.invalid mac/ip or hostname too long
 ky:err.invalid port
 ky:err.invalid proto
 ky:err.invalid replace_mac
+ky:err.invalid value
 ky:err.mac and ip required
 ky:err.malformed header field
 ky:err.malformed header field name
@@ -63069,11 +63517,13 @@ la:err.invalid hostname
 la:err.invalid http version
 la:err.invalid id
 la:err.invalid kbps
+la:err.invalid kind
 la:err.invalid mac
 la:err.invalid mac/ip or hostname too long
 la:err.invalid port
 la:err.invalid proto
 la:err.invalid replace_mac
+la:err.invalid value
 la:err.mac and ip required
 la:err.malformed header field
 la:err.malformed header field name
@@ -63349,11 +63799,13 @@ lad:err.invalid hostname
 lad:err.invalid http version
 lad:err.invalid id
 lad:err.invalid kbps
+lad:err.invalid kind
 lad:err.invalid mac
 lad:err.invalid mac/ip or hostname too long
 lad:err.invalid port
 lad:err.invalid proto
 lad:err.invalid replace_mac
+lad:err.invalid value
 lad:err.mac and ip required
 lad:err.malformed header field
 lad:err.malformed header field name
@@ -63630,11 +64082,13 @@ lam:err.invalid hostname
 lam:err.invalid http version
 lam:err.invalid id
 lam:err.invalid kbps
+lam:err.invalid kind
 lam:err.invalid mac
 lam:err.invalid mac/ip or hostname too long
 lam:err.invalid port
 lam:err.invalid proto
 lam:err.invalid replace_mac
+lam:err.invalid value
 lam:err.lan_ip required
 lam:err.mac and ip required
 lam:err.malformed header field
@@ -63911,11 +64365,13 @@ lb:err.invalid hostname
 lb:err.invalid http version
 lb:err.invalid id
 lb:err.invalid kbps
+lb:err.invalid kind
 lb:err.invalid mac
 lb:err.invalid mac/ip or hostname too long
 lb:err.invalid port
 lb:err.invalid proto
 lb:err.invalid replace_mac
+lb:err.invalid value
 lb:err.mac and ip required
 lb:err.malformed header field
 lb:err.malformed header field name
@@ -64192,11 +64648,13 @@ lbe:err.invalid hostname
 lbe:err.invalid http version
 lbe:err.invalid id
 lbe:err.invalid kbps
+lbe:err.invalid kind
 lbe:err.invalid mac
 lbe:err.invalid mac/ip or hostname too long
 lbe:err.invalid port
 lbe:err.invalid proto
 lbe:err.invalid replace_mac
+lbe:err.invalid value
 lbe:err.lan_ip required
 lbe:err.mac and ip required
 lbe:err.malformed header field
@@ -64473,11 +64931,13 @@ lez:err.invalid hostname
 lez:err.invalid http version
 lez:err.invalid id
 lez:err.invalid kbps
+lez:err.invalid kind
 lez:err.invalid mac
 lez:err.invalid mac/ip or hostname too long
 lez:err.invalid port
 lez:err.invalid proto
 lez:err.invalid replace_mac
+lez:err.invalid value
 lez:err.mac and ip required
 lez:err.malformed header field
 lez:err.malformed header field name
@@ -64754,11 +65214,13 @@ lfn:err.invalid hostname
 lfn:err.invalid http version
 lfn:err.invalid id
 lfn:err.invalid kbps
+lfn:err.invalid kind
 lfn:err.invalid mac
 lfn:err.invalid mac/ip or hostname too long
 lfn:err.invalid port
 lfn:err.invalid proto
 lfn:err.invalid replace_mac
+lfn:err.invalid value
 lfn:err.lan_ip required
 lfn:err.mac and ip required
 lfn:err.malformed header field
@@ -65035,11 +65497,13 @@ lg:err.invalid hostname
 lg:err.invalid http version
 lg:err.invalid id
 lg:err.invalid kbps
+lg:err.invalid kind
 lg:err.invalid mac
 lg:err.invalid mac/ip or hostname too long
 lg:err.invalid port
 lg:err.invalid proto
 lg:err.invalid replace_mac
+lg:err.invalid value
 lg:err.mac and ip required
 lg:err.malformed header field
 lg:err.malformed header field name
@@ -65315,11 +65779,13 @@ li:err.invalid hostname
 li:err.invalid http version
 li:err.invalid id
 li:err.invalid kbps
+li:err.invalid kind
 li:err.invalid mac
 li:err.invalid mac/ip or hostname too long
 li:err.invalid port
 li:err.invalid proto
 li:err.invalid replace_mac
+li:err.invalid value
 li:err.mac and ip required
 li:err.malformed header field
 li:err.malformed header field name
@@ -65596,11 +66062,13 @@ lif:err.invalid hostname
 lif:err.invalid http version
 lif:err.invalid id
 lif:err.invalid kbps
+lif:err.invalid kind
 lif:err.invalid mac
 lif:err.invalid mac/ip or hostname too long
 lif:err.invalid port
 lif:err.invalid proto
 lif:err.invalid replace_mac
+lif:err.invalid value
 lif:err.lan_ip required
 lif:err.mac and ip required
 lif:err.malformed header field
@@ -65877,11 +66345,13 @@ lij:err.invalid hostname
 lij:err.invalid http version
 lij:err.invalid id
 lij:err.invalid kbps
+lij:err.invalid kind
 lij:err.invalid mac
 lij:err.invalid mac/ip or hostname too long
 lij:err.invalid port
 lij:err.invalid proto
 lij:err.invalid replace_mac
+lij:err.invalid value
 lij:err.mac and ip required
 lij:err.malformed header field
 lij:err.malformed header field name
@@ -66157,11 +66627,13 @@ lkt:err.invalid hostname
 lkt:err.invalid http version
 lkt:err.invalid id
 lkt:err.invalid kbps
+lkt:err.invalid kind
 lkt:err.invalid mac
 lkt:err.invalid mac/ip or hostname too long
 lkt:err.invalid port
 lkt:err.invalid proto
 lkt:err.invalid replace_mac
+lkt:err.invalid value
 lkt:err.mac and ip required
 lkt:err.malformed header field
 lkt:err.malformed header field name
@@ -66438,11 +66910,13 @@ lld:err.invalid hostname
 lld:err.invalid http version
 lld:err.invalid id
 lld:err.invalid kbps
+lld:err.invalid kind
 lld:err.invalid mac
 lld:err.invalid mac/ip or hostname too long
 lld:err.invalid port
 lld:err.invalid proto
 lld:err.invalid replace_mac
+lld:err.invalid value
 lld:err.lan_ip required
 lld:err.mac and ip required
 lld:err.malformed header field
@@ -66719,11 +67193,13 @@ lmo:err.invalid hostname
 lmo:err.invalid http version
 lmo:err.invalid id
 lmo:err.invalid kbps
+lmo:err.invalid kind
 lmo:err.invalid mac
 lmo:err.invalid mac/ip or hostname too long
 lmo:err.invalid port
 lmo:err.invalid proto
 lmo:err.invalid replace_mac
+lmo:err.invalid value
 lmo:err.mac and ip required
 lmo:err.malformed header field
 lmo:err.malformed header field name
@@ -66999,11 +67475,13 @@ ln:err.invalid hostname
 ln:err.invalid http version
 ln:err.invalid id
 ln:err.invalid kbps
+ln:err.invalid kind
 ln:err.invalid mac
 ln:err.invalid mac/ip or hostname too long
 ln:err.invalid port
 ln:err.invalid proto
 ln:err.invalid replace_mac
+ln:err.invalid value
 ln:err.mac and ip required
 ln:err.malformed header field
 ln:err.malformed header field name
@@ -67279,11 +67757,13 @@ lo:err.invalid hostname
 lo:err.invalid http version
 lo:err.invalid id
 lo:err.invalid kbps
+lo:err.invalid kind
 lo:err.invalid mac
 lo:err.invalid mac/ip or hostname too long
 lo:err.invalid port
 lo:err.invalid proto
 lo:err.invalid replace_mac
+lo:err.invalid value
 lo:err.mac and ip required
 lo:err.malformed header field
 lo:err.malformed header field name
@@ -67560,11 +68040,13 @@ lom:err.invalid hostname
 lom:err.invalid http version
 lom:err.invalid id
 lom:err.invalid kbps
+lom:err.invalid kind
 lom:err.invalid mac
 lom:err.invalid mac/ip or hostname too long
 lom:err.invalid port
 lom:err.invalid proto
 lom:err.invalid replace_mac
+lom:err.invalid value
 lom:err.lan_ip required
 lom:err.mac and ip required
 lom:err.malformed header field
@@ -67842,11 +68324,13 @@ loz:err.invalid hostname
 loz:err.invalid http version
 loz:err.invalid id
 loz:err.invalid kbps
+loz:err.invalid kind
 loz:err.invalid mac
 loz:err.invalid mac/ip or hostname too long
 loz:err.invalid port
 loz:err.invalid proto
 loz:err.invalid replace_mac
+loz:err.invalid value
 loz:err.lan_ip required
 loz:err.mac and ip required
 loz:err.malformed header field
@@ -68123,11 +68607,13 @@ lt:err.invalid hostname
 lt:err.invalid http version
 lt:err.invalid id
 lt:err.invalid kbps
+lt:err.invalid kind
 lt:err.invalid mac
 lt:err.invalid mac/ip or hostname too long
 lt:err.invalid port
 lt:err.invalid proto
 lt:err.invalid replace_mac
+lt:err.invalid value
 lt:err.mac and ip required
 lt:err.malformed header field
 lt:err.malformed header field name
@@ -68403,11 +68889,13 @@ lu:err.invalid hostname
 lu:err.invalid http version
 lu:err.invalid id
 lu:err.invalid kbps
+lu:err.invalid kind
 lu:err.invalid mac
 lu:err.invalid mac/ip or hostname too long
 lu:err.invalid port
 lu:err.invalid proto
 lu:err.invalid replace_mac
+lu:err.invalid value
 lu:err.mac and ip required
 lu:err.malformed header field
 lu:err.malformed header field name
@@ -68684,11 +69172,13 @@ lua:err.invalid hostname
 lua:err.invalid http version
 lua:err.invalid id
 lua:err.invalid kbps
+lua:err.invalid kind
 lua:err.invalid mac
 lua:err.invalid mac/ip or hostname too long
 lua:err.invalid port
 lua:err.invalid proto
 lua:err.invalid replace_mac
+lua:err.invalid value
 lua:err.lan_ip required
 lua:err.mac and ip required
 lua:err.malformed header field
@@ -68965,11 +69455,13 @@ lub:err.invalid hostname
 lub:err.invalid http version
 lub:err.invalid id
 lub:err.invalid kbps
+lub:err.invalid kind
 lub:err.invalid mac
 lub:err.invalid mac/ip or hostname too long
 lub:err.invalid port
 lub:err.invalid proto
 lub:err.invalid replace_mac
+lub:err.invalid value
 lub:err.mac and ip required
 lub:err.malformed header field
 lub:err.malformed header field name
@@ -69245,11 +69737,13 @@ luo:err.invalid hostname
 luo:err.invalid http version
 luo:err.invalid id
 luo:err.invalid kbps
+luo:err.invalid kind
 luo:err.invalid mac
 luo:err.invalid mac/ip or hostname too long
 luo:err.invalid port
 luo:err.invalid proto
 luo:err.invalid replace_mac
+luo:err.invalid value
 luo:err.mac and ip required
 luo:err.malformed header field
 luo:err.malformed header field name
@@ -69526,11 +70020,13 @@ lus:err.invalid hostname
 lus:err.invalid http version
 lus:err.invalid id
 lus:err.invalid kbps
+lus:err.invalid kind
 lus:err.invalid mac
 lus:err.invalid mac/ip or hostname too long
 lus:err.invalid port
 lus:err.invalid proto
 lus:err.invalid replace_mac
+lus:err.invalid value
 lus:err.lan_ip required
 lus:err.mac and ip required
 lus:err.malformed header field
@@ -69807,11 +70303,13 @@ lv:err.invalid hostname
 lv:err.invalid http version
 lv:err.invalid id
 lv:err.invalid kbps
+lv:err.invalid kind
 lv:err.invalid mac
 lv:err.invalid mac/ip or hostname too long
 lv:err.invalid port
 lv:err.invalid proto
 lv:err.invalid replace_mac
+lv:err.invalid value
 lv:err.mac and ip required
 lv:err.malformed header field
 lv:err.malformed header field name
@@ -70088,11 +70586,13 @@ lzz:err.invalid hostname
 lzz:err.invalid http version
 lzz:err.invalid id
 lzz:err.invalid kbps
+lzz:err.invalid kind
 lzz:err.invalid mac
 lzz:err.invalid mac/ip or hostname too long
 lzz:err.invalid port
 lzz:err.invalid proto
 lzz:err.invalid replace_mac
+lzz:err.invalid value
 lzz:err.lan_ip required
 lzz:err.mac and ip required
 lzz:err.malformed header field
@@ -70369,11 +70869,13 @@ mad:err.invalid hostname
 mad:err.invalid http version
 mad:err.invalid id
 mad:err.invalid kbps
+mad:err.invalid kind
 mad:err.invalid mac
 mad:err.invalid mac/ip or hostname too long
 mad:err.invalid port
 mad:err.invalid proto
 mad:err.invalid replace_mac
+mad:err.invalid value
 mad:err.mac and ip required
 mad:err.malformed header field
 mad:err.malformed header field name
@@ -70649,11 +71151,13 @@ mag:err.invalid hostname
 mag:err.invalid http version
 mag:err.invalid id
 mag:err.invalid kbps
+mag:err.invalid kind
 mag:err.invalid mac
 mag:err.invalid mac/ip or hostname too long
 mag:err.invalid port
 mag:err.invalid proto
 mag:err.invalid replace_mac
+mag:err.invalid value
 mag:err.mac and ip required
 mag:err.malformed header field
 mag:err.malformed header field name
@@ -70929,11 +71433,13 @@ mai:err.invalid hostname
 mai:err.invalid http version
 mai:err.invalid id
 mai:err.invalid kbps
+mai:err.invalid kind
 mai:err.invalid mac
 mai:err.invalid mac/ip or hostname too long
 mai:err.invalid port
 mai:err.invalid proto
 mai:err.invalid replace_mac
+mai:err.invalid value
 mai:err.mac and ip required
 mai:err.malformed header field
 mai:err.malformed header field name
@@ -71209,11 +71715,13 @@ mam:err.invalid hostname
 mam:err.invalid http version
 mam:err.invalid id
 mam:err.invalid kbps
+mam:err.invalid kind
 mam:err.invalid mac
 mam:err.invalid mac/ip or hostname too long
 mam:err.invalid port
 mam:err.invalid proto
 mam:err.invalid replace_mac
+mam:err.invalid value
 mam:err.mac and ip required
 mam:err.malformed header field
 mam:err.malformed header field name
@@ -71490,11 +71998,13 @@ mas:err.invalid hostname
 mas:err.invalid http version
 mas:err.invalid id
 mas:err.invalid kbps
+mas:err.invalid kind
 mas:err.invalid mac
 mas:err.invalid mac/ip or hostname too long
 mas:err.invalid port
 mas:err.invalid proto
 mas:err.invalid replace_mac
+mas:err.invalid value
 mas:err.lan_ip required
 mas:err.mac and ip required
 mas:err.malformed header field
@@ -71771,11 +72281,13 @@ mdf:err.invalid hostname
 mdf:err.invalid http version
 mdf:err.invalid id
 mdf:err.invalid kbps
+mdf:err.invalid kind
 mdf:err.invalid mac
 mdf:err.invalid mac/ip or hostname too long
 mdf:err.invalid port
 mdf:err.invalid proto
 mdf:err.invalid replace_mac
+mdf:err.invalid value
 mdf:err.mac and ip required
 mdf:err.malformed header field
 mdf:err.malformed header field name
@@ -72052,11 +72564,13 @@ men:err.invalid hostname
 men:err.invalid http version
 men:err.invalid id
 men:err.invalid kbps
+men:err.invalid kind
 men:err.invalid mac
 men:err.invalid mac/ip or hostname too long
 men:err.invalid port
 men:err.invalid proto
 men:err.invalid replace_mac
+men:err.invalid value
 men:err.lan_ip required
 men:err.mac and ip required
 men:err.malformed header field
@@ -72334,11 +72848,13 @@ mer:err.invalid hostname
 mer:err.invalid http version
 mer:err.invalid id
 mer:err.invalid kbps
+mer:err.invalid kind
 mer:err.invalid mac
 mer:err.invalid mac/ip or hostname too long
 mer:err.invalid port
 mer:err.invalid proto
 mer:err.invalid replace_mac
+mer:err.invalid value
 mer:err.lan_ip required
 mer:err.mac and ip required
 mer:err.malformed header field
@@ -72616,11 +73132,13 @@ mfa:err.invalid hostname
 mfa:err.invalid http version
 mfa:err.invalid id
 mfa:err.invalid kbps
+mfa:err.invalid kind
 mfa:err.invalid mac
 mfa:err.invalid mac/ip or hostname too long
 mfa:err.invalid port
 mfa:err.invalid proto
 mfa:err.invalid replace_mac
+mfa:err.invalid value
 mfa:err.lan_ip required
 mfa:err.mac and ip required
 mfa:err.malformed header field
@@ -72897,11 +73415,13 @@ mfe:err.invalid hostname
 mfe:err.invalid http version
 mfe:err.invalid id
 mfe:err.invalid kbps
+mfe:err.invalid kind
 mfe:err.invalid mac
 mfe:err.invalid mac/ip or hostname too long
 mfe:err.invalid port
 mfe:err.invalid proto
 mfe:err.invalid replace_mac
+mfe:err.invalid value
 mfe:err.mac and ip required
 mfe:err.malformed header field
 mfe:err.malformed header field name
@@ -73177,11 +73697,13 @@ mg:err.invalid hostname
 mg:err.invalid http version
 mg:err.invalid id
 mg:err.invalid kbps
+mg:err.invalid kind
 mg:err.invalid mac
 mg:err.invalid mac/ip or hostname too long
 mg:err.invalid port
 mg:err.invalid proto
 mg:err.invalid replace_mac
+mg:err.invalid value
 mg:err.mac and ip required
 mg:err.malformed header field
 mg:err.malformed header field name
@@ -73457,11 +73979,13 @@ mh:err.invalid hostname
 mh:err.invalid http version
 mh:err.invalid id
 mh:err.invalid kbps
+mh:err.invalid kind
 mh:err.invalid mac
 mh:err.invalid mac/ip or hostname too long
 mh:err.invalid port
 mh:err.invalid proto
 mh:err.invalid replace_mac
+mh:err.invalid value
 mh:err.mac and ip required
 mh:err.malformed header field
 mh:err.malformed header field name
@@ -73737,11 +74261,13 @@ mhr:err.invalid hostname
 mhr:err.invalid http version
 mhr:err.invalid id
 mhr:err.invalid kbps
+mhr:err.invalid kind
 mhr:err.invalid mac
 mhr:err.invalid mac/ip or hostname too long
 mhr:err.invalid port
 mhr:err.invalid proto
 mhr:err.invalid replace_mac
+mhr:err.invalid value
 mhr:err.mac and ip required
 mhr:err.malformed header field
 mhr:err.malformed header field name
@@ -74017,11 +74543,13 @@ mi:err.invalid hostname
 mi:err.invalid http version
 mi:err.invalid id
 mi:err.invalid kbps
+mi:err.invalid kind
 mi:err.invalid mac
 mi:err.invalid mac/ip or hostname too long
 mi:err.invalid port
 mi:err.invalid proto
 mi:err.invalid replace_mac
+mi:err.invalid value
 mi:err.mac and ip required
 mi:err.malformed header field
 mi:err.malformed header field name
@@ -74298,11 +74826,13 @@ mic:err.invalid hostname
 mic:err.invalid http version
 mic:err.invalid id
 mic:err.invalid kbps
+mic:err.invalid kind
 mic:err.invalid mac
 mic:err.invalid mac/ip or hostname too long
 mic:err.invalid port
 mic:err.invalid proto
 mic:err.invalid replace_mac
+mic:err.invalid value
 mic:err.lan_ip required
 mic:err.mac and ip required
 mic:err.malformed header field
@@ -74579,11 +75109,13 @@ min:err.invalid hostname
 min:err.invalid http version
 min:err.invalid id
 min:err.invalid kbps
+min:err.invalid kind
 min:err.invalid mac
 min:err.invalid mac/ip or hostname too long
 min:err.invalid port
 min:err.invalid proto
 min:err.invalid replace_mac
+min:err.invalid value
 min:err.mac and ip required
 min:err.malformed header field
 min:err.malformed header field name
@@ -74860,11 +75392,13 @@ mix:err.invalid hostname
 mix:err.invalid http version
 mix:err.invalid id
 mix:err.invalid kbps
+mix:err.invalid kind
 mix:err.invalid mac
 mix:err.invalid mac/ip or hostname too long
 mix:err.invalid port
 mix:err.invalid proto
 mix:err.invalid replace_mac
+mix:err.invalid value
 mix:err.lan_ip required
 mix:err.mac and ip required
 mix:err.malformed header field
@@ -75141,11 +75675,13 @@ mk:err.invalid hostname
 mk:err.invalid http version
 mk:err.invalid id
 mk:err.invalid kbps
+mk:err.invalid kind
 mk:err.invalid mac
 mk:err.invalid mac/ip or hostname too long
 mk:err.invalid port
 mk:err.invalid proto
 mk:err.invalid replace_mac
+mk:err.invalid value
 mk:err.mac and ip required
 mk:err.malformed header field
 mk:err.malformed header field name
@@ -75421,11 +75957,13 @@ ml:err.invalid hostname
 ml:err.invalid http version
 ml:err.invalid id
 ml:err.invalid kbps
+ml:err.invalid kind
 ml:err.invalid mac
 ml:err.invalid mac/ip or hostname too long
 ml:err.invalid port
 ml:err.invalid proto
 ml:err.invalid replace_mac
+ml:err.invalid value
 ml:err.mac and ip required
 ml:err.malformed header field
 ml:err.malformed header field name
@@ -75701,11 +76239,13 @@ mn:err.invalid hostname
 mn:err.invalid http version
 mn:err.invalid id
 mn:err.invalid kbps
+mn:err.invalid kind
 mn:err.invalid mac
 mn:err.invalid mac/ip or hostname too long
 mn:err.invalid port
 mn:err.invalid proto
 mn:err.invalid replace_mac
+mn:err.invalid value
 mn:err.mac and ip required
 mn:err.malformed header field
 mn:err.malformed header field name
@@ -75981,11 +76521,13 @@ mni:err.invalid hostname
 mni:err.invalid http version
 mni:err.invalid id
 mni:err.invalid kbps
+mni:err.invalid kind
 mni:err.invalid mac
 mni:err.invalid mac/ip or hostname too long
 mni:err.invalid port
 mni:err.invalid proto
 mni:err.invalid replace_mac
+mni:err.invalid value
 mni:err.mac and ip required
 mni:err.malformed header field
 mni:err.malformed header field name
@@ -76262,11 +76804,13 @@ mnk:err.invalid hostname
 mnk:err.invalid http version
 mnk:err.invalid id
 mnk:err.invalid kbps
+mnk:err.invalid kind
 mnk:err.invalid mac
 mnk:err.invalid mac/ip or hostname too long
 mnk:err.invalid port
 mnk:err.invalid proto
 mnk:err.invalid replace_mac
+mnk:err.invalid value
 mnk:err.lan_ip required
 mnk:err.mac and ip required
 mnk:err.malformed header field
@@ -76544,11 +77088,13 @@ mnp:err.invalid hostname
 mnp:err.invalid http version
 mnp:err.invalid id
 mnp:err.invalid kbps
+mnp:err.invalid kind
 mnp:err.invalid mac
 mnp:err.invalid mac/ip or hostname too long
 mnp:err.invalid port
 mnp:err.invalid proto
 mnp:err.invalid replace_mac
+mnp:err.invalid value
 mnp:err.lan_ip required
 mnp:err.mac and ip required
 mnp:err.malformed header field
@@ -76826,11 +77372,13 @@ mns:err.invalid hostname
 mns:err.invalid http version
 mns:err.invalid id
 mns:err.invalid kbps
+mns:err.invalid kind
 mns:err.invalid mac
 mns:err.invalid mac/ip or hostname too long
 mns:err.invalid port
 mns:err.invalid proto
 mns:err.invalid replace_mac
+mns:err.invalid value
 mns:err.lan_ip required
 mns:err.mac and ip required
 mns:err.malformed header field
@@ -77107,11 +77655,13 @@ mos:err.invalid hostname
 mos:err.invalid http version
 mos:err.invalid id
 mos:err.invalid kbps
+mos:err.invalid kind
 mos:err.invalid mac
 mos:err.invalid mac/ip or hostname too long
 mos:err.invalid port
 mos:err.invalid proto
 mos:err.invalid replace_mac
+mos:err.invalid value
 mos:err.mac and ip required
 mos:err.malformed header field
 mos:err.malformed header field name
@@ -77387,11 +77937,13 @@ mr:err.invalid hostname
 mr:err.invalid http version
 mr:err.invalid id
 mr:err.invalid kbps
+mr:err.invalid kind
 mr:err.invalid mac
 mr:err.invalid mac/ip or hostname too long
 mr:err.invalid port
 mr:err.invalid proto
 mr:err.invalid replace_mac
+mr:err.invalid value
 mr:err.mac and ip required
 mr:err.malformed header field
 mr:err.malformed header field name
@@ -77668,11 +78220,13 @@ mrw:err.invalid hostname
 mrw:err.invalid http version
 mrw:err.invalid id
 mrw:err.invalid kbps
+mrw:err.invalid kind
 mrw:err.invalid mac
 mrw:err.invalid mac/ip or hostname too long
 mrw:err.invalid port
 mrw:err.invalid proto
 mrw:err.invalid replace_mac
+mrw:err.invalid value
 mrw:err.lan_ip required
 mrw:err.mac and ip required
 mrw:err.malformed header field
@@ -77949,11 +78503,13 @@ ms:err.invalid hostname
 ms:err.invalid http version
 ms:err.invalid id
 ms:err.invalid kbps
+ms:err.invalid kind
 ms:err.invalid mac
 ms:err.invalid mac/ip or hostname too long
 ms:err.invalid port
 ms:err.invalid proto
 ms:err.invalid replace_mac
+ms:err.invalid value
 ms:err.mac and ip required
 ms:err.malformed header field
 ms:err.malformed header field name
@@ -78229,11 +78785,13 @@ mt:err.invalid hostname
 mt:err.invalid http version
 mt:err.invalid id
 mt:err.invalid kbps
+mt:err.invalid kind
 mt:err.invalid mac
 mt:err.invalid mac/ip or hostname too long
 mt:err.invalid port
 mt:err.invalid proto
 mt:err.invalid replace_mac
+mt:err.invalid value
 mt:err.mac and ip required
 mt:err.malformed header field
 mt:err.malformed header field name
@@ -78510,11 +79068,13 @@ mua:err.invalid hostname
 mua:err.invalid http version
 mua:err.invalid id
 mua:err.invalid kbps
+mua:err.invalid kind
 mua:err.invalid mac
 mua:err.invalid mac/ip or hostname too long
 mua:err.invalid port
 mua:err.invalid proto
 mua:err.invalid replace_mac
+mua:err.invalid value
 mua:err.lan_ip required
 mua:err.mac and ip required
 mua:err.malformed header field
@@ -78792,11 +79352,13 @@ mus:err.invalid hostname
 mus:err.invalid http version
 mus:err.invalid id
 mus:err.invalid kbps
+mus:err.invalid kind
 mus:err.invalid mac
 mus:err.invalid mac/ip or hostname too long
 mus:err.invalid port
 mus:err.invalid proto
 mus:err.invalid replace_mac
+mus:err.invalid value
 mus:err.lan_ip required
 mus:err.mac and ip required
 mus:err.malformed header field
@@ -79073,11 +79635,13 @@ mwl:err.invalid hostname
 mwl:err.invalid http version
 mwl:err.invalid id
 mwl:err.invalid kbps
+mwl:err.invalid kind
 mwl:err.invalid mac
 mwl:err.invalid mac/ip or hostname too long
 mwl:err.invalid port
 mwl:err.invalid proto
 mwl:err.invalid replace_mac
+mwl:err.invalid value
 mwl:err.mac and ip required
 mwl:err.malformed header field
 mwl:err.malformed header field name
@@ -79354,11 +79918,13 @@ mww:err.invalid hostname
 mww:err.invalid http version
 mww:err.invalid id
 mww:err.invalid kbps
+mww:err.invalid kind
 mww:err.invalid mac
 mww:err.invalid mac/ip or hostname too long
 mww:err.invalid port
 mww:err.invalid proto
 mww:err.invalid replace_mac
+mww:err.invalid value
 mww:err.lan_ip required
 mww:err.mac and ip required
 mww:err.malformed header field
@@ -79635,11 +80201,13 @@ my:err.invalid hostname
 my:err.invalid http version
 my:err.invalid id
 my:err.invalid kbps
+my:err.invalid kind
 my:err.invalid mac
 my:err.invalid mac/ip or hostname too long
 my:err.invalid port
 my:err.invalid proto
 my:err.invalid replace_mac
+my:err.invalid value
 my:err.mac and ip required
 my:err.malformed header field
 my:err.malformed header field name
@@ -79915,11 +80483,13 @@ myv:err.invalid hostname
 myv:err.invalid http version
 myv:err.invalid id
 myv:err.invalid kbps
+myv:err.invalid kind
 myv:err.invalid mac
 myv:err.invalid mac/ip or hostname too long
 myv:err.invalid port
 myv:err.invalid proto
 myv:err.invalid replace_mac
+myv:err.invalid value
 myv:err.mac and ip required
 myv:err.malformed header field
 myv:err.malformed header field name
@@ -80197,11 +80767,13 @@ mzn:err.invalid hostname
 mzn:err.invalid http version
 mzn:err.invalid id
 mzn:err.invalid kbps
+mzn:err.invalid kind
 mzn:err.invalid mac
 mzn:err.invalid mac/ip or hostname too long
 mzn:err.invalid port
 mzn:err.invalid proto
 mzn:err.invalid replace_mac
+mzn:err.invalid value
 mzn:err.lan_ip required
 mzn:err.mac and ip required
 mzn:err.malformed header field
@@ -80478,11 +81050,13 @@ na:err.invalid hostname
 na:err.invalid http version
 na:err.invalid id
 na:err.invalid kbps
+na:err.invalid kind
 na:err.invalid mac
 na:err.invalid mac/ip or hostname too long
 na:err.invalid port
 na:err.invalid proto
 na:err.invalid replace_mac
+na:err.invalid value
 na:err.mac and ip required
 na:err.malformed header field
 na:err.malformed header field name
@@ -80758,11 +81332,13 @@ nah:err.invalid hostname
 nah:err.invalid http version
 nah:err.invalid id
 nah:err.invalid kbps
+nah:err.invalid kind
 nah:err.invalid mac
 nah:err.invalid mac/ip or hostname too long
 nah:err.invalid port
 nah:err.invalid proto
 nah:err.invalid replace_mac
+nah:err.invalid value
 nah:err.mac and ip required
 nah:err.malformed header field
 nah:err.malformed header field name
@@ -81038,11 +81614,13 @@ nan:err.invalid hostname
 nan:err.invalid http version
 nan:err.invalid id
 nan:err.invalid kbps
+nan:err.invalid kind
 nan:err.invalid mac
 nan:err.invalid mac/ip or hostname too long
 nan:err.invalid port
 nan:err.invalid proto
 nan:err.invalid replace_mac
+nan:err.invalid value
 nan:err.mac and ip required
 nan:err.malformed header field
 nan:err.malformed header field name
@@ -81317,11 +81895,13 @@ nap:err.invalid hostname
 nap:err.invalid http version
 nap:err.invalid id
 nap:err.invalid kbps
+nap:err.invalid kind
 nap:err.invalid mac
 nap:err.invalid mac/ip or hostname too long
 nap:err.invalid port
 nap:err.invalid proto
 nap:err.invalid replace_mac
+nap:err.invalid value
 nap:err.mac and ip required
 nap:err.malformed header field
 nap:err.malformed header field name
@@ -81597,11 +82177,13 @@ nb:err.invalid hostname
 nb:err.invalid http version
 nb:err.invalid id
 nb:err.invalid kbps
+nb:err.invalid kind
 nb:err.invalid mac
 nb:err.invalid mac/ip or hostname too long
 nb:err.invalid port
 nb:err.invalid proto
 nb:err.invalid replace_mac
+nb:err.invalid value
 nb:err.mac and ip required
 nb:err.malformed header field
 nb:err.malformed header field name
@@ -81877,11 +82459,13 @@ nd:err.invalid hostname
 nd:err.invalid http version
 nd:err.invalid id
 nd:err.invalid kbps
+nd:err.invalid kind
 nd:err.invalid mac
 nd:err.invalid mac/ip or hostname too long
 nd:err.invalid port
 nd:err.invalid proto
 nd:err.invalid replace_mac
+nd:err.invalid value
 nd:err.mac and ip required
 nd:err.malformed header field
 nd:err.malformed header field name
@@ -82157,11 +82741,13 @@ nds:err.invalid hostname
 nds:err.invalid http version
 nds:err.invalid id
 nds:err.invalid kbps
+nds:err.invalid kind
 nds:err.invalid mac
 nds:err.invalid mac/ip or hostname too long
 nds:err.invalid port
 nds:err.invalid proto
 nds:err.invalid replace_mac
+nds:err.invalid value
 nds:err.mac and ip required
 nds:err.malformed header field
 nds:err.malformed header field name
@@ -82437,11 +83023,13 @@ ne:err.invalid hostname
 ne:err.invalid http version
 ne:err.invalid id
 ne:err.invalid kbps
+ne:err.invalid kind
 ne:err.invalid mac
 ne:err.invalid mac/ip or hostname too long
 ne:err.invalid port
 ne:err.invalid proto
 ne:err.invalid replace_mac
+ne:err.invalid value
 ne:err.mac and ip required
 ne:err.malformed header field
 ne:err.malformed header field name
@@ -82717,11 +83305,13 @@ new:err.invalid hostname
 new:err.invalid http version
 new:err.invalid id
 new:err.invalid kbps
+new:err.invalid kind
 new:err.invalid mac
 new:err.invalid mac/ip or hostname too long
 new:err.invalid port
 new:err.invalid proto
 new:err.invalid replace_mac
+new:err.invalid value
 new:err.mac and ip required
 new:err.malformed header field
 new:err.malformed header field name
@@ -82997,11 +83587,13 @@ ng:err.invalid hostname
 ng:err.invalid http version
 ng:err.invalid id
 ng:err.invalid kbps
+ng:err.invalid kind
 ng:err.invalid mac
 ng:err.invalid mac/ip or hostname too long
 ng:err.invalid port
 ng:err.invalid proto
 ng:err.invalid replace_mac
+ng:err.invalid value
 ng:err.mac and ip required
 ng:err.malformed header field
 ng:err.malformed header field name
@@ -83277,11 +83869,13 @@ niu:err.invalid hostname
 niu:err.invalid http version
 niu:err.invalid id
 niu:err.invalid kbps
+niu:err.invalid kind
 niu:err.invalid mac
 niu:err.invalid mac/ip or hostname too long
 niu:err.invalid port
 niu:err.invalid proto
 niu:err.invalid replace_mac
+niu:err.invalid value
 niu:err.mac and ip required
 niu:err.malformed header field
 niu:err.malformed header field name
@@ -83557,11 +84151,13 @@ nl:err.invalid hostname
 nl:err.invalid http version
 nl:err.invalid id
 nl:err.invalid kbps
+nl:err.invalid kind
 nl:err.invalid mac
 nl:err.invalid mac/ip or hostname too long
 nl:err.invalid port
 nl:err.invalid proto
 nl:err.invalid replace_mac
+nl:err.invalid value
 nl:err.mac and ip required
 nl:err.malformed header field
 nl:err.malformed header field name
@@ -83839,11 +84435,13 @@ nn:err.invalid hostname
 nn:err.invalid http version
 nn:err.invalid id
 nn:err.invalid kbps
+nn:err.invalid kind
 nn:err.invalid mac
 nn:err.invalid mac/ip or hostname too long
 nn:err.invalid port
 nn:err.invalid proto
 nn:err.invalid replace_mac
+nn:err.invalid value
 nn:err.mac and ip required
 nn:err.malformed header field
 nn:err.malformed header field name
@@ -84120,11 +84718,13 @@ no:err.invalid hostname
 no:err.invalid http version
 no:err.invalid id
 no:err.invalid kbps
+no:err.invalid kind
 no:err.invalid mac
 no:err.invalid mac/ip or hostname too long
 no:err.invalid port
 no:err.invalid proto
 no:err.invalid replace_mac
+no:err.invalid value
 no:err.mac and ip required
 no:err.malformed header field
 no:err.malformed header field name
@@ -84401,11 +85001,13 @@ nog:err.invalid hostname
 nog:err.invalid http version
 nog:err.invalid id
 nog:err.invalid kbps
+nog:err.invalid kind
 nog:err.invalid mac
 nog:err.invalid mac/ip or hostname too long
 nog:err.invalid port
 nog:err.invalid proto
 nog:err.invalid replace_mac
+nog:err.invalid value
 nog:err.lan_ip required
 nog:err.mac and ip required
 nog:err.malformed header field
@@ -84682,11 +85284,13 @@ nr:err.invalid hostname
 nr:err.invalid http version
 nr:err.invalid id
 nr:err.invalid kbps
+nr:err.invalid kind
 nr:err.invalid mac
 nr:err.invalid mac/ip or hostname too long
 nr:err.invalid port
 nr:err.invalid proto
 nr:err.invalid replace_mac
+nr:err.invalid value
 nr:err.mac and ip required
 nr:err.malformed header field
 nr:err.malformed header field name
@@ -84962,11 +85566,13 @@ nrm:err.invalid hostname
 nrm:err.invalid http version
 nrm:err.invalid id
 nrm:err.invalid kbps
+nrm:err.invalid kind
 nrm:err.invalid mac
 nrm:err.invalid mac/ip or hostname too long
 nrm:err.invalid port
 nrm:err.invalid proto
 nrm:err.invalid replace_mac
+nrm:err.invalid value
 nrm:err.mac and ip required
 nrm:err.malformed header field
 nrm:err.malformed header field name
@@ -85242,11 +85848,13 @@ nso:err.invalid hostname
 nso:err.invalid http version
 nso:err.invalid id
 nso:err.invalid kbps
+nso:err.invalid kind
 nso:err.invalid mac
 nso:err.invalid mac/ip or hostname too long
 nso:err.invalid port
 nso:err.invalid proto
 nso:err.invalid replace_mac
+nso:err.invalid value
 nso:err.mac and ip required
 nso:err.malformed header field
 nso:err.malformed header field name
@@ -85523,11 +86131,13 @@ nus:err.invalid hostname
 nus:err.invalid http version
 nus:err.invalid id
 nus:err.invalid kbps
+nus:err.invalid kind
 nus:err.invalid mac
 nus:err.invalid mac/ip or hostname too long
 nus:err.invalid port
 nus:err.invalid proto
 nus:err.invalid replace_mac
+nus:err.invalid value
 nus:err.lan_ip required
 nus:err.mac and ip required
 nus:err.malformed header field
@@ -85804,11 +86414,13 @@ nv:err.invalid hostname
 nv:err.invalid http version
 nv:err.invalid id
 nv:err.invalid kbps
+nv:err.invalid kind
 nv:err.invalid mac
 nv:err.invalid mac/ip or hostname too long
 nv:err.invalid port
 nv:err.invalid proto
 nv:err.invalid replace_mac
+nv:err.invalid value
 nv:err.mac and ip required
 nv:err.malformed header field
 nv:err.malformed header field name
@@ -86084,11 +86696,13 @@ ny:err.invalid hostname
 ny:err.invalid http version
 ny:err.invalid id
 ny:err.invalid kbps
+ny:err.invalid kind
 ny:err.invalid mac
 ny:err.invalid mac/ip or hostname too long
 ny:err.invalid port
 ny:err.invalid proto
 ny:err.invalid replace_mac
+ny:err.invalid value
 ny:err.mac and ip required
 ny:err.malformed header field
 ny:err.malformed header field name
@@ -86385,11 +86999,13 @@ nyn:err.invalid hostname
 nyn:err.invalid http version
 nyn:err.invalid id
 nyn:err.invalid kbps
+nyn:err.invalid kind
 nyn:err.invalid mac
 nyn:err.invalid mac/ip or hostname too long
 nyn:err.invalid port
 nyn:err.invalid proto
 nyn:err.invalid replace_mac
+nyn:err.invalid value
 nyn:err.mac and ip required
 nyn:err.malformed header field
 nyn:err.malformed header field name
@@ -86678,11 +87294,13 @@ oc:err.invalid hostname
 oc:err.invalid http version
 oc:err.invalid id
 oc:err.invalid kbps
+oc:err.invalid kind
 oc:err.invalid mac
 oc:err.invalid mac/ip or hostname too long
 oc:err.invalid port
 oc:err.invalid proto
 oc:err.invalid replace_mac
+oc:err.invalid value
 oc:err.mac and ip required
 oc:err.malformed header field
 oc:err.malformed header field name
@@ -86958,11 +87576,13 @@ oj:err.invalid hostname
 oj:err.invalid http version
 oj:err.invalid id
 oj:err.invalid kbps
+oj:err.invalid kind
 oj:err.invalid mac
 oj:err.invalid mac/ip or hostname too long
 oj:err.invalid port
 oj:err.invalid proto
 oj:err.invalid replace_mac
+oj:err.invalid value
 oj:err.mac and ip required
 oj:err.malformed header field
 oj:err.malformed header field name
@@ -87239,11 +87859,13 @@ olo:err.invalid hostname
 olo:err.invalid http version
 olo:err.invalid id
 olo:err.invalid kbps
+olo:err.invalid kind
 olo:err.invalid mac
 olo:err.invalid mac/ip or hostname too long
 olo:err.invalid port
 olo:err.invalid proto
 olo:err.invalid replace_mac
+olo:err.invalid value
 olo:err.lan_ip required
 olo:err.mac and ip required
 olo:err.malformed header field
@@ -87520,11 +88142,13 @@ om:err.invalid hostname
 om:err.invalid http version
 om:err.invalid id
 om:err.invalid kbps
+om:err.invalid kind
 om:err.invalid mac
 om:err.invalid mac/ip or hostname too long
 om:err.invalid port
 om:err.invalid proto
 om:err.invalid replace_mac
+om:err.invalid value
 om:err.mac and ip required
 om:err.malformed header field
 om:err.malformed header field name
@@ -87800,11 +88424,13 @@ or:err.invalid hostname
 or:err.invalid http version
 or:err.invalid id
 or:err.invalid kbps
+or:err.invalid kind
 or:err.invalid mac
 or:err.invalid mac/ip or hostname too long
 or:err.invalid port
 or:err.invalid proto
 or:err.invalid replace_mac
+or:err.invalid value
 or:err.mac and ip required
 or:err.malformed header field
 or:err.malformed header field name
@@ -88080,11 +88706,13 @@ os:err.invalid hostname
 os:err.invalid http version
 os:err.invalid id
 os:err.invalid kbps
+os:err.invalid kind
 os:err.invalid mac
 os:err.invalid mac/ip or hostname too long
 os:err.invalid port
 os:err.invalid proto
 os:err.invalid replace_mac
+os:err.invalid value
 os:err.mac and ip required
 os:err.malformed header field
 os:err.malformed header field name
@@ -88361,11 +88989,13 @@ oto:err.invalid hostname
 oto:err.invalid http version
 oto:err.invalid id
 oto:err.invalid kbps
+oto:err.invalid kind
 oto:err.invalid mac
 oto:err.invalid mac/ip or hostname too long
 oto:err.invalid port
 oto:err.invalid proto
 oto:err.invalid replace_mac
+oto:err.invalid value
 oto:err.lan_ip required
 oto:err.mac and ip required
 oto:err.malformed header field
@@ -88642,11 +89272,13 @@ pa:err.invalid hostname
 pa:err.invalid http version
 pa:err.invalid id
 pa:err.invalid kbps
+pa:err.invalid kind
 pa:err.invalid mac
 pa:err.invalid mac/ip or hostname too long
 pa:err.invalid port
 pa:err.invalid proto
 pa:err.invalid replace_mac
+pa:err.invalid value
 pa:err.mac and ip required
 pa:err.malformed header field
 pa:err.malformed header field name
@@ -88922,11 +89554,13 @@ pag:err.invalid hostname
 pag:err.invalid http version
 pag:err.invalid id
 pag:err.invalid kbps
+pag:err.invalid kind
 pag:err.invalid mac
 pag:err.invalid mac/ip or hostname too long
 pag:err.invalid port
 pag:err.invalid proto
 pag:err.invalid replace_mac
+pag:err.invalid value
 pag:err.mac and ip required
 pag:err.malformed header field
 pag:err.malformed header field name
@@ -89202,11 +89836,13 @@ pam:err.invalid hostname
 pam:err.invalid http version
 pam:err.invalid id
 pam:err.invalid kbps
+pam:err.invalid kind
 pam:err.invalid mac
 pam:err.invalid mac/ip or hostname too long
 pam:err.invalid port
 pam:err.invalid proto
 pam:err.invalid replace_mac
+pam:err.invalid value
 pam:err.mac and ip required
 pam:err.malformed header field
 pam:err.malformed header field name
@@ -89482,11 +90118,13 @@ pap:err.invalid hostname
 pap:err.invalid http version
 pap:err.invalid id
 pap:err.invalid kbps
+pap:err.invalid kind
 pap:err.invalid mac
 pap:err.invalid mac/ip or hostname too long
 pap:err.invalid port
 pap:err.invalid proto
 pap:err.invalid replace_mac
+pap:err.invalid value
 pap:err.mac and ip required
 pap:err.malformed header field
 pap:err.malformed header field name
@@ -89762,11 +90400,13 @@ pau:err.invalid hostname
 pau:err.invalid http version
 pau:err.invalid id
 pau:err.invalid kbps
+pau:err.invalid kind
 pau:err.invalid mac
 pau:err.invalid mac/ip or hostname too long
 pau:err.invalid port
 pau:err.invalid proto
 pau:err.invalid replace_mac
+pau:err.invalid value
 pau:err.mac and ip required
 pau:err.malformed header field
 pau:err.malformed header field name
@@ -90043,11 +90683,13 @@ pcc:err.invalid hostname
 pcc:err.invalid http version
 pcc:err.invalid id
 pcc:err.invalid kbps
+pcc:err.invalid kind
 pcc:err.invalid mac
 pcc:err.invalid mac/ip or hostname too long
 pcc:err.invalid port
 pcc:err.invalid proto
 pcc:err.invalid replace_mac
+pcc:err.invalid value
 pcc:err.lan_ip required
 pcc:err.mac and ip required
 pcc:err.malformed header field
@@ -90324,11 +90966,13 @@ pcd:err.invalid hostname
 pcd:err.invalid http version
 pcd:err.invalid id
 pcd:err.invalid kbps
+pcd:err.invalid kind
 pcd:err.invalid mac
 pcd:err.invalid mac/ip or hostname too long
 pcd:err.invalid port
 pcd:err.invalid proto
 pcd:err.invalid replace_mac
+pcd:err.invalid value
 pcd:err.mac and ip required
 pcd:err.malformed header field
 pcd:err.malformed header field name
@@ -90605,11 +91249,13 @@ pcm:err.invalid hostname
 pcm:err.invalid http version
 pcm:err.invalid id
 pcm:err.invalid kbps
+pcm:err.invalid kind
 pcm:err.invalid mac
 pcm:err.invalid mac/ip or hostname too long
 pcm:err.invalid port
 pcm:err.invalid proto
 pcm:err.invalid replace_mac
+pcm:err.invalid value
 pcm:err.lan_ip required
 pcm:err.mac and ip required
 pcm:err.malformed header field
@@ -90887,11 +91533,13 @@ pdc:err.invalid hostname
 pdc:err.invalid http version
 pdc:err.invalid id
 pdc:err.invalid kbps
+pdc:err.invalid kind
 pdc:err.invalid mac
 pdc:err.invalid mac/ip or hostname too long
 pdc:err.invalid port
 pdc:err.invalid proto
 pdc:err.invalid replace_mac
+pdc:err.invalid value
 pdc:err.lan_ip required
 pdc:err.mac and ip required
 pdc:err.malformed header field
@@ -91169,11 +91817,13 @@ pfl:err.invalid hostname
 pfl:err.invalid http version
 pfl:err.invalid id
 pfl:err.invalid kbps
+pfl:err.invalid kind
 pfl:err.invalid mac
 pfl:err.invalid mac/ip or hostname too long
 pfl:err.invalid port
 pfl:err.invalid proto
 pfl:err.invalid replace_mac
+pfl:err.invalid value
 pfl:err.lan_ip required
 pfl:err.mac and ip required
 pfl:err.malformed header field
@@ -91451,11 +92101,13 @@ pga:err.invalid hostname
 pga:err.invalid http version
 pga:err.invalid id
 pga:err.invalid kbps
+pga:err.invalid kind
 pga:err.invalid mac
 pga:err.invalid mac/ip or hostname too long
 pga:err.invalid port
 pga:err.invalid proto
 pga:err.invalid replace_mac
+pga:err.invalid value
 pga:err.lan_ip required
 pga:err.mac and ip required
 pga:err.malformed header field
@@ -91732,11 +92384,13 @@ pi:err.invalid hostname
 pi:err.invalid http version
 pi:err.invalid id
 pi:err.invalid kbps
+pi:err.invalid kind
 pi:err.invalid mac
 pi:err.invalid mac/ip or hostname too long
 pi:err.invalid port
 pi:err.invalid proto
 pi:err.invalid replace_mac
+pi:err.invalid value
 pi:err.mac and ip required
 pi:err.malformed header field
 pi:err.malformed header field name
@@ -92012,11 +92666,13 @@ pl:err.invalid hostname
 pl:err.invalid http version
 pl:err.invalid id
 pl:err.invalid kbps
+pl:err.invalid kind
 pl:err.invalid mac
 pl:err.invalid mac/ip or hostname too long
 pl:err.invalid port
 pl:err.invalid proto
 pl:err.invalid replace_mac
+pl:err.invalid value
 pl:err.mac and ip required
 pl:err.malformed header field
 pl:err.malformed header field name
@@ -92292,11 +92948,13 @@ pms:err.invalid hostname
 pms:err.invalid http version
 pms:err.invalid id
 pms:err.invalid kbps
+pms:err.invalid kind
 pms:err.invalid mac
 pms:err.invalid mac/ip or hostname too long
 pms:err.invalid port
 pms:err.invalid proto
 pms:err.invalid replace_mac
+pms:err.invalid value
 pms:err.mac and ip required
 pms:err.malformed header field
 pms:err.malformed header field name
@@ -92574,11 +93232,13 @@ pnb:err.invalid hostname
 pnb:err.invalid http version
 pnb:err.invalid id
 pnb:err.invalid kbps
+pnb:err.invalid kind
 pnb:err.invalid mac
 pnb:err.invalid mac/ip or hostname too long
 pnb:err.invalid port
 pnb:err.invalid proto
 pnb:err.invalid replace_mac
+pnb:err.invalid value
 pnb:err.lan_ip required
 pnb:err.mac and ip required
 pnb:err.malformed header field
@@ -92856,11 +93516,13 @@ pon:err.invalid hostname
 pon:err.invalid http version
 pon:err.invalid id
 pon:err.invalid kbps
+pon:err.invalid kind
 pon:err.invalid mac
 pon:err.invalid mac/ip or hostname too long
 pon:err.invalid port
 pon:err.invalid proto
 pon:err.invalid replace_mac
+pon:err.invalid value
 pon:err.lan_ip required
 pon:err.mac and ip required
 pon:err.malformed header field
@@ -93138,11 +93800,13 @@ ps:err.invalid hostname
 ps:err.invalid http version
 ps:err.invalid id
 ps:err.invalid kbps
+ps:err.invalid kind
 ps:err.invalid mac
 ps:err.invalid mac/ip or hostname too long
 ps:err.invalid port
 ps:err.invalid proto
 ps:err.invalid replace_mac
+ps:err.invalid value
 ps:err.mac and ip required
 ps:err.malformed header field
 ps:err.malformed header field name
@@ -93418,11 +94082,13 @@ pt:err.invalid hostname
 pt:err.invalid http version
 pt:err.invalid id
 pt:err.invalid kbps
+pt:err.invalid kind
 pt:err.invalid mac
 pt:err.invalid mac/ip or hostname too long
 pt:err.invalid port
 pt:err.invalid proto
 pt:err.invalid replace_mac
+pt:err.invalid value
 pt:err.mac and ip required
 pt:err.malformed header field
 pt:err.malformed header field name
@@ -93698,11 +94364,13 @@ qu:err.invalid hostname
 qu:err.invalid http version
 qu:err.invalid id
 qu:err.invalid kbps
+qu:err.invalid kind
 qu:err.invalid mac
 qu:err.invalid mac/ip or hostname too long
 qu:err.invalid port
 qu:err.invalid proto
 qu:err.invalid replace_mac
+qu:err.invalid value
 qu:err.mac and ip required
 qu:err.malformed header field
 qu:err.malformed header field name
@@ -93978,11 +94646,13 @@ quc:err.invalid hostname
 quc:err.invalid http version
 quc:err.invalid id
 quc:err.invalid kbps
+quc:err.invalid kind
 quc:err.invalid mac
 quc:err.invalid mac/ip or hostname too long
 quc:err.invalid port
 quc:err.invalid proto
 quc:err.invalid replace_mac
+quc:err.invalid value
 quc:err.mac and ip required
 quc:err.malformed header field
 quc:err.malformed header field name
@@ -94259,11 +94929,13 @@ qug:err.invalid hostname
 qug:err.invalid http version
 qug:err.invalid id
 qug:err.invalid kbps
+qug:err.invalid kind
 qug:err.invalid mac
 qug:err.invalid mac/ip or hostname too long
 qug:err.invalid port
 qug:err.invalid proto
 qug:err.invalid replace_mac
+qug:err.invalid value
 qug:err.lan_ip required
 qug:err.mac and ip required
 qug:err.malformed header field
@@ -94541,11 +95213,13 @@ quh:err.invalid hostname
 quh:err.invalid http version
 quh:err.invalid id
 quh:err.invalid kbps
+quh:err.invalid kind
 quh:err.invalid mac
 quh:err.invalid mac/ip or hostname too long
 quh:err.invalid port
 quh:err.invalid proto
 quh:err.invalid replace_mac
+quh:err.invalid value
 quh:err.lan_ip required
 quh:err.mac and ip required
 quh:err.malformed header field
@@ -94823,11 +95497,13 @@ qus:err.invalid hostname
 qus:err.invalid http version
 qus:err.invalid id
 qus:err.invalid kbps
+qus:err.invalid kind
 qus:err.invalid mac
 qus:err.invalid mac/ip or hostname too long
 qus:err.invalid port
 qus:err.invalid proto
 qus:err.invalid replace_mac
+qus:err.invalid value
 qus:err.lan_ip required
 qus:err.mac and ip required
 qus:err.malformed header field
@@ -95105,11 +95781,13 @@ rar:err.invalid hostname
 rar:err.invalid http version
 rar:err.invalid id
 rar:err.invalid kbps
+rar:err.invalid kind
 rar:err.invalid mac
 rar:err.invalid mac/ip or hostname too long
 rar:err.invalid port
 rar:err.invalid proto
 rar:err.invalid replace_mac
+rar:err.invalid value
 rar:err.lan_ip required
 rar:err.mac and ip required
 rar:err.malformed header field
@@ -95387,11 +96065,13 @@ rif:err.invalid hostname
 rif:err.invalid http version
 rif:err.invalid id
 rif:err.invalid kbps
+rif:err.invalid kind
 rif:err.invalid mac
 rif:err.invalid mac/ip or hostname too long
 rif:err.invalid port
 rif:err.invalid proto
 rif:err.invalid replace_mac
+rif:err.invalid value
 rif:err.lan_ip required
 rif:err.mac and ip required
 rif:err.malformed header field
@@ -95668,11 +96348,13 @@ rm:err.invalid hostname
 rm:err.invalid http version
 rm:err.invalid id
 rm:err.invalid kbps
+rm:err.invalid kind
 rm:err.invalid mac
 rm:err.invalid mac/ip or hostname too long
 rm:err.invalid port
 rm:err.invalid proto
 rm:err.invalid replace_mac
+rm:err.invalid value
 rm:err.mac and ip required
 rm:err.malformed header field
 rm:err.malformed header field name
@@ -95948,11 +96630,13 @@ rmy:err.invalid hostname
 rmy:err.invalid http version
 rmy:err.invalid id
 rmy:err.invalid kbps
+rmy:err.invalid kind
 rmy:err.invalid mac
 rmy:err.invalid mac/ip or hostname too long
 rmy:err.invalid port
 rmy:err.invalid proto
 rmy:err.invalid replace_mac
+rmy:err.invalid value
 rmy:err.mac and ip required
 rmy:err.malformed header field
 rmy:err.malformed header field name
@@ -96228,11 +96912,13 @@ rn:err.invalid hostname
 rn:err.invalid http version
 rn:err.invalid id
 rn:err.invalid kbps
+rn:err.invalid kind
 rn:err.invalid mac
 rn:err.invalid mac/ip or hostname too long
 rn:err.invalid port
 rn:err.invalid proto
 rn:err.invalid replace_mac
+rn:err.invalid value
 rn:err.mac and ip required
 rn:err.malformed header field
 rn:err.malformed header field name
@@ -96508,11 +97194,13 @@ ro:err.invalid hostname
 ro:err.invalid http version
 ro:err.invalid id
 ro:err.invalid kbps
+ro:err.invalid kind
 ro:err.invalid mac
 ro:err.invalid mac/ip or hostname too long
 ro:err.invalid port
 ro:err.invalid proto
 ro:err.invalid replace_mac
+ro:err.invalid value
 ro:err.mac and ip required
 ro:err.malformed header field
 ro:err.malformed header field name
@@ -96788,11 +97476,13 @@ ru:err.invalid hostname
 ru:err.invalid http version
 ru:err.invalid id
 ru:err.invalid kbps
+ru:err.invalid kind
 ru:err.invalid mac
 ru:err.invalid mac/ip or hostname too long
 ru:err.invalid port
 ru:err.invalid proto
 ru:err.invalid replace_mac
+ru:err.invalid value
 ru:err.mac and ip required
 ru:err.malformed header field
 ru:err.malformed header field name
@@ -97069,11 +97759,13 @@ rue:err.invalid hostname
 rue:err.invalid http version
 rue:err.invalid id
 rue:err.invalid kbps
+rue:err.invalid kind
 rue:err.invalid mac
 rue:err.invalid mac/ip or hostname too long
 rue:err.invalid port
 rue:err.invalid proto
 rue:err.invalid replace_mac
+rue:err.invalid value
 rue:err.lan_ip required
 rue:err.mac and ip required
 rue:err.malformed header field
@@ -97350,11 +98042,13 @@ rw:err.invalid hostname
 rw:err.invalid http version
 rw:err.invalid id
 rw:err.invalid kbps
+rw:err.invalid kind
 rw:err.invalid mac
 rw:err.invalid mac/ip or hostname too long
 rw:err.invalid port
 rw:err.invalid proto
 rw:err.invalid replace_mac
+rw:err.invalid value
 rw:err.mac and ip required
 rw:err.malformed header field
 rw:err.malformed header field name
@@ -97631,11 +98325,13 @@ rwk:err.invalid hostname
 rwk:err.invalid http version
 rwk:err.invalid id
 rwk:err.invalid kbps
+rwk:err.invalid kind
 rwk:err.invalid mac
 rwk:err.invalid mac/ip or hostname too long
 rwk:err.invalid port
 rwk:err.invalid proto
 rwk:err.invalid replace_mac
+rwk:err.invalid value
 rwk:err.lan_ip required
 rwk:err.mac and ip required
 rwk:err.malformed header field
@@ -97912,11 +98608,13 @@ sa:err.invalid hostname
 sa:err.invalid http version
 sa:err.invalid id
 sa:err.invalid kbps
+sa:err.invalid kind
 sa:err.invalid mac
 sa:err.invalid mac/ip or hostname too long
 sa:err.invalid port
 sa:err.invalid proto
 sa:err.invalid replace_mac
+sa:err.invalid value
 sa:err.mac and ip required
 sa:err.malformed header field
 sa:err.malformed header field name
@@ -98192,11 +98890,13 @@ sah:err.invalid hostname
 sah:err.invalid http version
 sah:err.invalid id
 sah:err.invalid kbps
+sah:err.invalid kind
 sah:err.invalid mac
 sah:err.invalid mac/ip or hostname too long
 sah:err.invalid port
 sah:err.invalid proto
 sah:err.invalid replace_mac
+sah:err.invalid value
 sah:err.mac and ip required
 sah:err.malformed header field
 sah:err.malformed header field name
@@ -98472,11 +99172,13 @@ sas:err.invalid hostname
 sas:err.invalid http version
 sas:err.invalid id
 sas:err.invalid kbps
+sas:err.invalid kind
 sas:err.invalid mac
 sas:err.invalid mac/ip or hostname too long
 sas:err.invalid port
 sas:err.invalid proto
 sas:err.invalid replace_mac
+sas:err.invalid value
 sas:err.mac and ip required
 sas:err.malformed header field
 sas:err.malformed header field name
@@ -98752,11 +99454,13 @@ sat:err.invalid hostname
 sat:err.invalid http version
 sat:err.invalid id
 sat:err.invalid kbps
+sat:err.invalid kind
 sat:err.invalid mac
 sat:err.invalid mac/ip or hostname too long
 sat:err.invalid port
 sat:err.invalid proto
 sat:err.invalid replace_mac
+sat:err.invalid value
 sat:err.mac and ip required
 sat:err.malformed header field
 sat:err.malformed header field name
@@ -99032,11 +99736,13 @@ sc:err.invalid hostname
 sc:err.invalid http version
 sc:err.invalid id
 sc:err.invalid kbps
+sc:err.invalid kind
 sc:err.invalid mac
 sc:err.invalid mac/ip or hostname too long
 sc:err.invalid port
 sc:err.invalid proto
 sc:err.invalid replace_mac
+sc:err.invalid value
 sc:err.mac and ip required
 sc:err.malformed header field
 sc:err.malformed header field name
@@ -99312,11 +100018,13 @@ scn:err.invalid hostname
 scn:err.invalid http version
 scn:err.invalid id
 scn:err.invalid kbps
+scn:err.invalid kind
 scn:err.invalid mac
 scn:err.invalid mac/ip or hostname too long
 scn:err.invalid port
 scn:err.invalid proto
 scn:err.invalid replace_mac
+scn:err.invalid value
 scn:err.mac and ip required
 scn:err.malformed header field
 scn:err.malformed header field name
@@ -99592,11 +100300,13 @@ sco:err.invalid hostname
 sco:err.invalid http version
 sco:err.invalid id
 sco:err.invalid kbps
+sco:err.invalid kind
 sco:err.invalid mac
 sco:err.invalid mac/ip or hostname too long
 sco:err.invalid port
 sco:err.invalid proto
 sco:err.invalid replace_mac
+sco:err.invalid value
 sco:err.mac and ip required
 sco:err.malformed header field
 sco:err.malformed header field name
@@ -99873,11 +100583,13 @@ sd:err.invalid hostname
 sd:err.invalid http version
 sd:err.invalid id
 sd:err.invalid kbps
+sd:err.invalid kind
 sd:err.invalid mac
 sd:err.invalid mac/ip or hostname too long
 sd:err.invalid port
 sd:err.invalid proto
 sd:err.invalid replace_mac
+sd:err.invalid value
 sd:err.mac and ip required
 sd:err.malformed header field
 sd:err.malformed header field name
@@ -100153,11 +100865,13 @@ sda:err.invalid hostname
 sda:err.invalid http version
 sda:err.invalid id
 sda:err.invalid kbps
+sda:err.invalid kind
 sda:err.invalid mac
 sda:err.invalid mac/ip or hostname too long
 sda:err.invalid port
 sda:err.invalid proto
 sda:err.invalid replace_mac
+sda:err.invalid value
 sda:err.mac and ip required
 sda:err.malformed header field
 sda:err.malformed header field name
@@ -100434,11 +101148,13 @@ sdc:err.invalid hostname
 sdc:err.invalid http version
 sdc:err.invalid id
 sdc:err.invalid kbps
+sdc:err.invalid kind
 sdc:err.invalid mac
 sdc:err.invalid mac/ip or hostname too long
 sdc:err.invalid port
 sdc:err.invalid proto
 sdc:err.invalid replace_mac
+sdc:err.invalid value
 sdc:err.lan_ip required
 sdc:err.mac and ip required
 sdc:err.malformed header field
@@ -100716,11 +101432,13 @@ sdn:err.invalid hostname
 sdn:err.invalid http version
 sdn:err.invalid id
 sdn:err.invalid kbps
+sdn:err.invalid kind
 sdn:err.invalid mac
 sdn:err.invalid mac/ip or hostname too long
 sdn:err.invalid port
 sdn:err.invalid proto
 sdn:err.invalid replace_mac
+sdn:err.invalid value
 sdn:err.lan_ip required
 sdn:err.mac and ip required
 sdn:err.malformed header field
@@ -100997,11 +101715,13 @@ se:err.invalid hostname
 se:err.invalid http version
 se:err.invalid id
 se:err.invalid kbps
+se:err.invalid kind
 se:err.invalid mac
 se:err.invalid mac/ip or hostname too long
 se:err.invalid port
 se:err.invalid proto
 se:err.invalid replace_mac
+se:err.invalid value
 se:err.mac and ip required
 se:err.malformed header field
 se:err.malformed header field name
@@ -101278,11 +101998,13 @@ ses:err.invalid hostname
 ses:err.invalid http version
 ses:err.invalid id
 ses:err.invalid kbps
+ses:err.invalid kind
 ses:err.invalid mac
 ses:err.invalid mac/ip or hostname too long
 ses:err.invalid port
 ses:err.invalid proto
 ses:err.invalid replace_mac
+ses:err.invalid value
 ses:err.lan_ip required
 ses:err.mac and ip required
 ses:err.malformed header field
@@ -101559,11 +102281,13 @@ sg:err.invalid hostname
 sg:err.invalid http version
 sg:err.invalid id
 sg:err.invalid kbps
+sg:err.invalid kind
 sg:err.invalid mac
 sg:err.invalid mac/ip or hostname too long
 sg:err.invalid port
 sg:err.invalid proto
 sg:err.invalid replace_mac
+sg:err.invalid value
 sg:err.mac and ip required
 sg:err.malformed header field
 sg:err.malformed header field name
@@ -101840,11 +102564,13 @@ shi:err.invalid hostname
 shi:err.invalid http version
 shi:err.invalid id
 shi:err.invalid kbps
+shi:err.invalid kind
 shi:err.invalid mac
 shi:err.invalid mac/ip or hostname too long
 shi:err.invalid port
 shi:err.invalid proto
 shi:err.invalid replace_mac
+shi:err.invalid value
 shi:err.lan_ip required
 shi:err.mac and ip required
 shi:err.malformed header field
@@ -102122,11 +102848,13 @@ shn:err.invalid hostname
 shn:err.invalid http version
 shn:err.invalid id
 shn:err.invalid kbps
+shn:err.invalid kind
 shn:err.invalid mac
 shn:err.invalid mac/ip or hostname too long
 shn:err.invalid port
 shn:err.invalid proto
 shn:err.invalid replace_mac
+shn:err.invalid value
 shn:err.lan_ip required
 shn:err.mac and ip required
 shn:err.malformed header field
@@ -102404,11 +103132,13 @@ shp:err.invalid hostname
 shp:err.invalid http version
 shp:err.invalid id
 shp:err.invalid kbps
+shp:err.invalid kind
 shp:err.invalid mac
 shp:err.invalid mac/ip or hostname too long
 shp:err.invalid port
 shp:err.invalid proto
 shp:err.invalid replace_mac
+shp:err.invalid value
 shp:err.lan_ip required
 shp:err.mac and ip required
 shp:err.malformed header field
@@ -102685,11 +103415,13 @@ si:err.invalid hostname
 si:err.invalid http version
 si:err.invalid id
 si:err.invalid kbps
+si:err.invalid kind
 si:err.invalid mac
 si:err.invalid mac/ip or hostname too long
 si:err.invalid port
 si:err.invalid proto
 si:err.invalid replace_mac
+si:err.invalid value
 si:err.mac and ip required
 si:err.malformed header field
 si:err.malformed header field name
@@ -102966,11 +103698,13 @@ sjd:err.invalid hostname
 sjd:err.invalid http version
 sjd:err.invalid id
 sjd:err.invalid kbps
+sjd:err.invalid kind
 sjd:err.invalid mac
 sjd:err.invalid mac/ip or hostname too long
 sjd:err.invalid port
 sjd:err.invalid proto
 sjd:err.invalid replace_mac
+sjd:err.invalid value
 sjd:err.lan_ip required
 sjd:err.mac and ip required
 sjd:err.malformed header field
@@ -103247,11 +103981,13 @@ sk:err.invalid hostname
 sk:err.invalid http version
 sk:err.invalid id
 sk:err.invalid kbps
+sk:err.invalid kind
 sk:err.invalid mac
 sk:err.invalid mac/ip or hostname too long
 sk:err.invalid port
 sk:err.invalid proto
 sk:err.invalid replace_mac
+sk:err.invalid value
 sk:err.mac and ip required
 sk:err.malformed header field
 sk:err.malformed header field name
@@ -103529,11 +104265,13 @@ skr:err.invalid hostname
 skr:err.invalid http version
 skr:err.invalid id
 skr:err.invalid kbps
+skr:err.invalid kind
 skr:err.invalid mac
 skr:err.invalid mac/ip or hostname too long
 skr:err.invalid port
 skr:err.invalid proto
 skr:err.invalid replace_mac
+skr:err.invalid value
 skr:err.lan_ip required
 skr:err.mac and ip required
 skr:err.malformed header field
@@ -103810,11 +104548,13 @@ sl:err.invalid hostname
 sl:err.invalid http version
 sl:err.invalid id
 sl:err.invalid kbps
+sl:err.invalid kind
 sl:err.invalid mac
 sl:err.invalid mac/ip or hostname too long
 sl:err.invalid port
 sl:err.invalid proto
 sl:err.invalid replace_mac
+sl:err.invalid value
 sl:err.mac and ip required
 sl:err.malformed header field
 sl:err.malformed header field name
@@ -104090,11 +104830,13 @@ sm:err.invalid hostname
 sm:err.invalid http version
 sm:err.invalid id
 sm:err.invalid kbps
+sm:err.invalid kind
 sm:err.invalid mac
 sm:err.invalid mac/ip or hostname too long
 sm:err.invalid port
 sm:err.invalid proto
 sm:err.invalid replace_mac
+sm:err.invalid value
 sm:err.mac and ip required
 sm:err.malformed header field
 sm:err.malformed header field name
@@ -104370,11 +105112,13 @@ sn:err.invalid hostname
 sn:err.invalid http version
 sn:err.invalid id
 sn:err.invalid kbps
+sn:err.invalid kind
 sn:err.invalid mac
 sn:err.invalid mac/ip or hostname too long
 sn:err.invalid port
 sn:err.invalid proto
 sn:err.invalid replace_mac
+sn:err.invalid value
 sn:err.mac and ip required
 sn:err.malformed header field
 sn:err.malformed header field name
@@ -104651,11 +105395,13 @@ snk:err.invalid hostname
 snk:err.invalid http version
 snk:err.invalid id
 snk:err.invalid kbps
+snk:err.invalid kind
 snk:err.invalid mac
 snk:err.invalid mac/ip or hostname too long
 snk:err.invalid port
 snk:err.invalid proto
 snk:err.invalid replace_mac
+snk:err.invalid value
 snk:err.lan_ip required
 snk:err.mac and ip required
 snk:err.malformed header field
@@ -104932,11 +105678,13 @@ so:err.invalid hostname
 so:err.invalid http version
 so:err.invalid id
 so:err.invalid kbps
+so:err.invalid kind
 so:err.invalid mac
 so:err.invalid mac/ip or hostname too long
 so:err.invalid port
 so:err.invalid proto
 so:err.invalid replace_mac
+so:err.invalid value
 so:err.mac and ip required
 so:err.malformed header field
 so:err.malformed header field name
@@ -105212,11 +105960,13 @@ sq:err.invalid hostname
 sq:err.invalid http version
 sq:err.invalid id
 sq:err.invalid kbps
+sq:err.invalid kind
 sq:err.invalid mac
 sq:err.invalid mac/ip or hostname too long
 sq:err.invalid port
 sq:err.invalid proto
 sq:err.invalid replace_mac
+sq:err.invalid value
 sq:err.mac and ip required
 sq:err.malformed header field
 sq:err.malformed header field name
@@ -105492,11 +106242,13 @@ sr:err.invalid hostname
 sr:err.invalid http version
 sr:err.invalid id
 sr:err.invalid kbps
+sr:err.invalid kind
 sr:err.invalid mac
 sr:err.invalid mac/ip or hostname too long
 sr:err.invalid port
 sr:err.invalid proto
 sr:err.invalid replace_mac
+sr:err.invalid value
 sr:err.mac and ip required
 sr:err.malformed header field
 sr:err.malformed header field name
@@ -105772,11 +106524,13 @@ srn:err.invalid hostname
 srn:err.invalid http version
 srn:err.invalid id
 srn:err.invalid kbps
+srn:err.invalid kind
 srn:err.invalid mac
 srn:err.invalid mac/ip or hostname too long
 srn:err.invalid port
 srn:err.invalid proto
 srn:err.invalid replace_mac
+srn:err.invalid value
 srn:err.mac and ip required
 srn:err.malformed header field
 srn:err.malformed header field name
@@ -106052,11 +106806,13 @@ ss:err.invalid hostname
 ss:err.invalid http version
 ss:err.invalid id
 ss:err.invalid kbps
+ss:err.invalid kind
 ss:err.invalid mac
 ss:err.invalid mac/ip or hostname too long
 ss:err.invalid port
 ss:err.invalid proto
 ss:err.invalid replace_mac
+ss:err.invalid value
 ss:err.mac and ip required
 ss:err.malformed header field
 ss:err.malformed header field name
@@ -106333,11 +107089,13 @@ ssh:err.invalid hostname
 ssh:err.invalid http version
 ssh:err.invalid id
 ssh:err.invalid kbps
+ssh:err.invalid kind
 ssh:err.invalid mac
 ssh:err.invalid mac/ip or hostname too long
 ssh:err.invalid port
 ssh:err.invalid proto
 ssh:err.invalid replace_mac
+ssh:err.invalid value
 ssh:err.lan_ip required
 ssh:err.mac and ip required
 ssh:err.malformed header field
@@ -106614,11 +107372,13 @@ st:err.invalid hostname
 st:err.invalid http version
 st:err.invalid id
 st:err.invalid kbps
+st:err.invalid kind
 st:err.invalid mac
 st:err.invalid mac/ip or hostname too long
 st:err.invalid port
 st:err.invalid proto
 st:err.invalid replace_mac
+st:err.invalid value
 st:err.mac and ip required
 st:err.malformed header field
 st:err.malformed header field name
@@ -106895,11 +107655,13 @@ stq:err.invalid hostname
 stq:err.invalid http version
 stq:err.invalid id
 stq:err.invalid kbps
+stq:err.invalid kind
 stq:err.invalid mac
 stq:err.invalid mac/ip or hostname too long
 stq:err.invalid port
 stq:err.invalid proto
 stq:err.invalid replace_mac
+stq:err.invalid value
 stq:err.lan_ip required
 stq:err.mac and ip required
 stq:err.malformed header field
@@ -107176,11 +107938,13 @@ su:err.invalid hostname
 su:err.invalid http version
 su:err.invalid id
 su:err.invalid kbps
+su:err.invalid kind
 su:err.invalid mac
 su:err.invalid mac/ip or hostname too long
 su:err.invalid port
 su:err.invalid proto
 su:err.invalid replace_mac
+su:err.invalid value
 su:err.mac and ip required
 su:err.malformed header field
 su:err.malformed header field name
@@ -107457,11 +108221,13 @@ suk:err.invalid hostname
 suk:err.invalid http version
 suk:err.invalid id
 suk:err.invalid kbps
+suk:err.invalid kind
 suk:err.invalid mac
 suk:err.invalid mac/ip or hostname too long
 suk:err.invalid port
 suk:err.invalid proto
 suk:err.invalid replace_mac
+suk:err.invalid value
 suk:err.lan_ip required
 suk:err.mac and ip required
 suk:err.malformed header field
@@ -107739,11 +108505,13 @@ sus:err.invalid hostname
 sus:err.invalid http version
 sus:err.invalid id
 sus:err.invalid kbps
+sus:err.invalid kind
 sus:err.invalid mac
 sus:err.invalid mac/ip or hostname too long
 sus:err.invalid port
 sus:err.invalid proto
 sus:err.invalid replace_mac
+sus:err.invalid value
 sus:err.lan_ip required
 sus:err.mac and ip required
 sus:err.malformed header field
@@ -108020,11 +108788,13 @@ sv:err.invalid hostname
 sv:err.invalid http version
 sv:err.invalid id
 sv:err.invalid kbps
+sv:err.invalid kind
 sv:err.invalid mac
 sv:err.invalid mac/ip or hostname too long
 sv:err.invalid port
 sv:err.invalid proto
 sv:err.invalid replace_mac
+sv:err.invalid value
 sv:err.mac and ip required
 sv:err.malformed header field
 sv:err.malformed header field name
@@ -108300,11 +109070,13 @@ sw:err.invalid hostname
 sw:err.invalid http version
 sw:err.invalid id
 sw:err.invalid kbps
+sw:err.invalid kind
 sw:err.invalid mac
 sw:err.invalid mac/ip or hostname too long
 sw:err.invalid port
 sw:err.invalid proto
 sw:err.invalid replace_mac
+sw:err.invalid value
 sw:err.mac and ip required
 sw:err.malformed header field
 sw:err.malformed header field name
@@ -108581,11 +109353,13 @@ syl:err.invalid hostname
 syl:err.invalid http version
 syl:err.invalid id
 syl:err.invalid kbps
+syl:err.invalid kind
 syl:err.invalid mac
 syl:err.invalid mac/ip or hostname too long
 syl:err.invalid port
 syl:err.invalid proto
 syl:err.invalid replace_mac
+syl:err.invalid value
 syl:err.lan_ip required
 syl:err.mac and ip required
 syl:err.malformed header field
@@ -108862,11 +109636,13 @@ szl:err.invalid hostname
 szl:err.invalid http version
 szl:err.invalid id
 szl:err.invalid kbps
+szl:err.invalid kind
 szl:err.invalid mac
 szl:err.invalid mac/ip or hostname too long
 szl:err.invalid port
 szl:err.invalid proto
 szl:err.invalid replace_mac
+szl:err.invalid value
 szl:err.mac and ip required
 szl:err.malformed header field
 szl:err.malformed header field name
@@ -109142,11 +109918,13 @@ ta:err.invalid hostname
 ta:err.invalid http version
 ta:err.invalid id
 ta:err.invalid kbps
+ta:err.invalid kind
 ta:err.invalid mac
 ta:err.invalid mac/ip or hostname too long
 ta:err.invalid port
 ta:err.invalid proto
 ta:err.invalid replace_mac
+ta:err.invalid value
 ta:err.mac and ip required
 ta:err.malformed header field
 ta:err.malformed header field name
@@ -109423,11 +110201,13 @@ tab:err.invalid hostname
 tab:err.invalid http version
 tab:err.invalid id
 tab:err.invalid kbps
+tab:err.invalid kind
 tab:err.invalid mac
 tab:err.invalid mac/ip or hostname too long
 tab:err.invalid port
 tab:err.invalid proto
 tab:err.invalid replace_mac
+tab:err.invalid value
 tab:err.lan_ip required
 tab:err.mac and ip required
 tab:err.malformed header field
@@ -109705,11 +110485,13 @@ tcy:err.invalid hostname
 tcy:err.invalid http version
 tcy:err.invalid id
 tcy:err.invalid kbps
+tcy:err.invalid kind
 tcy:err.invalid mac
 tcy:err.invalid mac/ip or hostname too long
 tcy:err.invalid port
 tcy:err.invalid proto
 tcy:err.invalid replace_mac
+tcy:err.invalid value
 tcy:err.lan_ip required
 tcy:err.mac and ip required
 tcy:err.malformed header field
@@ -109987,11 +110769,13 @@ tdd:err.invalid hostname
 tdd:err.invalid http version
 tdd:err.invalid id
 tdd:err.invalid kbps
+tdd:err.invalid kind
 tdd:err.invalid mac
 tdd:err.invalid mac/ip or hostname too long
 tdd:err.invalid port
 tdd:err.invalid proto
 tdd:err.invalid replace_mac
+tdd:err.invalid value
 tdd:err.lan_ip required
 tdd:err.mac and ip required
 tdd:err.malformed header field
@@ -110268,11 +111052,13 @@ te:err.invalid hostname
 te:err.invalid http version
 te:err.invalid id
 te:err.invalid kbps
+te:err.invalid kind
 te:err.invalid mac
 te:err.invalid mac/ip or hostname too long
 te:err.invalid port
 te:err.invalid proto
 te:err.invalid replace_mac
+te:err.invalid value
 te:err.mac and ip required
 te:err.malformed header field
 te:err.malformed header field name
@@ -110549,11 +111335,13 @@ tem:err.invalid hostname
 tem:err.invalid http version
 tem:err.invalid id
 tem:err.invalid kbps
+tem:err.invalid kind
 tem:err.invalid mac
 tem:err.invalid mac/ip or hostname too long
 tem:err.invalid port
 tem:err.invalid proto
 tem:err.invalid replace_mac
+tem:err.invalid value
 tem:err.lan_ip required
 tem:err.mac and ip required
 tem:err.malformed header field
@@ -110831,11 +111619,13 @@ teo:err.invalid hostname
 teo:err.invalid http version
 teo:err.invalid id
 teo:err.invalid kbps
+teo:err.invalid kind
 teo:err.invalid mac
 teo:err.invalid mac/ip or hostname too long
 teo:err.invalid port
 teo:err.invalid proto
 teo:err.invalid replace_mac
+teo:err.invalid value
 teo:err.lan_ip required
 teo:err.mac and ip required
 teo:err.malformed header field
@@ -111112,11 +111902,13 @@ tet:err.invalid hostname
 tet:err.invalid http version
 tet:err.invalid id
 tet:err.invalid kbps
+tet:err.invalid kind
 tet:err.invalid mac
 tet:err.invalid mac/ip or hostname too long
 tet:err.invalid port
 tet:err.invalid proto
 tet:err.invalid replace_mac
+tet:err.invalid value
 tet:err.mac and ip required
 tet:err.malformed header field
 tet:err.malformed header field name
@@ -111392,11 +112184,13 @@ tg:err.invalid hostname
 tg:err.invalid http version
 tg:err.invalid id
 tg:err.invalid kbps
+tg:err.invalid kind
 tg:err.invalid mac
 tg:err.invalid mac/ip or hostname too long
 tg:err.invalid port
 tg:err.invalid proto
 tg:err.invalid replace_mac
+tg:err.invalid value
 tg:err.mac and ip required
 tg:err.malformed header field
 tg:err.malformed header field name
@@ -111672,11 +112466,13 @@ th:err.invalid hostname
 th:err.invalid http version
 th:err.invalid id
 th:err.invalid kbps
+th:err.invalid kind
 th:err.invalid mac
 th:err.invalid mac/ip or hostname too long
 th:err.invalid port
 th:err.invalid proto
 th:err.invalid replace_mac
+th:err.invalid value
 th:err.mac and ip required
 th:err.malformed header field
 th:err.malformed header field name
@@ -111952,11 +112748,13 @@ ti:err.invalid hostname
 ti:err.invalid http version
 ti:err.invalid id
 ti:err.invalid kbps
+ti:err.invalid kind
 ti:err.invalid mac
 ti:err.invalid mac/ip or hostname too long
 ti:err.invalid port
 ti:err.invalid proto
 ti:err.invalid replace_mac
+ti:err.invalid value
 ti:err.mac and ip required
 ti:err.malformed header field
 ti:err.malformed header field name
@@ -112233,11 +113031,13 @@ tig:err.invalid hostname
 tig:err.invalid http version
 tig:err.invalid id
 tig:err.invalid kbps
+tig:err.invalid kind
 tig:err.invalid mac
 tig:err.invalid mac/ip or hostname too long
 tig:err.invalid port
 tig:err.invalid proto
 tig:err.invalid replace_mac
+tig:err.invalid value
 tig:err.lan_ip required
 tig:err.mac and ip required
 tig:err.malformed header field
@@ -112514,11 +113314,13 @@ tiv:err.invalid hostname
 tiv:err.invalid http version
 tiv:err.invalid id
 tiv:err.invalid kbps
+tiv:err.invalid kind
 tiv:err.invalid mac
 tiv:err.invalid mac/ip or hostname too long
 tiv:err.invalid port
 tiv:err.invalid proto
 tiv:err.invalid replace_mac
+tiv:err.invalid value
 tiv:err.mac and ip required
 tiv:err.malformed header field
 tiv:err.malformed header field name
@@ -112794,11 +113596,13 @@ tk:err.invalid hostname
 tk:err.invalid http version
 tk:err.invalid id
 tk:err.invalid kbps
+tk:err.invalid kind
 tk:err.invalid mac
 tk:err.invalid mac/ip or hostname too long
 tk:err.invalid port
 tk:err.invalid proto
 tk:err.invalid replace_mac
+tk:err.invalid value
 tk:err.mac and ip required
 tk:err.malformed header field
 tk:err.malformed header field name
@@ -113074,11 +113878,13 @@ tl:err.invalid hostname
 tl:err.invalid http version
 tl:err.invalid id
 tl:err.invalid kbps
+tl:err.invalid kind
 tl:err.invalid mac
 tl:err.invalid mac/ip or hostname too long
 tl:err.invalid port
 tl:err.invalid proto
 tl:err.invalid replace_mac
+tl:err.invalid value
 tl:err.mac and ip required
 tl:err.malformed header field
 tl:err.malformed header field name
@@ -113355,11 +114161,13 @@ tlh:err.invalid hostname
 tlh:err.invalid http version
 tlh:err.invalid id
 tlh:err.invalid kbps
+tlh:err.invalid kind
 tlh:err.invalid mac
 tlh:err.invalid mac/ip or hostname too long
 tlh:err.invalid port
 tlh:err.invalid proto
 tlh:err.invalid replace_mac
+tlh:err.invalid value
 tlh:err.lan_ip required
 tlh:err.mac and ip required
 tlh:err.malformed header field
@@ -113637,11 +114445,13 @@ tly:err.invalid hostname
 tly:err.invalid http version
 tly:err.invalid id
 tly:err.invalid kbps
+tly:err.invalid kind
 tly:err.invalid mac
 tly:err.invalid mac/ip or hostname too long
 tly:err.invalid port
 tly:err.invalid proto
 tly:err.invalid replace_mac
+tly:err.invalid value
 tly:err.lan_ip required
 tly:err.mac and ip required
 tly:err.malformed header field
@@ -113919,11 +114729,13 @@ tmh:err.invalid hostname
 tmh:err.invalid http version
 tmh:err.invalid id
 tmh:err.invalid kbps
+tmh:err.invalid kind
 tmh:err.invalid mac
 tmh:err.invalid mac/ip or hostname too long
 tmh:err.invalid port
 tmh:err.invalid proto
 tmh:err.invalid replace_mac
+tmh:err.invalid value
 tmh:err.lan_ip required
 tmh:err.mac and ip required
 tmh:err.malformed header field
@@ -114201,11 +115013,13 @@ tmz:err.invalid hostname
 tmz:err.invalid http version
 tmz:err.invalid id
 tmz:err.invalid kbps
+tmz:err.invalid kind
 tmz:err.invalid mac
 tmz:err.invalid mac/ip or hostname too long
 tmz:err.invalid port
 tmz:err.invalid proto
 tmz:err.invalid replace_mac
+tmz:err.invalid value
 tmz:err.lan_ip required
 tmz:err.mac and ip required
 tmz:err.malformed header field
@@ -114482,11 +115296,13 @@ tn:err.invalid hostname
 tn:err.invalid http version
 tn:err.invalid id
 tn:err.invalid kbps
+tn:err.invalid kind
 tn:err.invalid mac
 tn:err.invalid mac/ip or hostname too long
 tn:err.invalid port
 tn:err.invalid proto
 tn:err.invalid replace_mac
+tn:err.invalid value
 tn:err.mac and ip required
 tn:err.malformed header field
 tn:err.malformed header field name
@@ -114762,11 +115578,13 @@ to:err.invalid hostname
 to:err.invalid http version
 to:err.invalid id
 to:err.invalid kbps
+to:err.invalid kind
 to:err.invalid mac
 to:err.invalid mac/ip or hostname too long
 to:err.invalid port
 to:err.invalid proto
 to:err.invalid replace_mac
+to:err.invalid value
 to:err.mac and ip required
 to:err.malformed header field
 to:err.malformed header field name
@@ -115043,11 +115861,13 @@ toj:err.invalid hostname
 toj:err.invalid http version
 toj:err.invalid id
 toj:err.invalid kbps
+toj:err.invalid kind
 toj:err.invalid mac
 toj:err.invalid mac/ip or hostname too long
 toj:err.invalid port
 toj:err.invalid proto
 toj:err.invalid replace_mac
+toj:err.invalid value
 toj:err.lan_ip required
 toj:err.mac and ip required
 toj:err.malformed header field
@@ -115325,11 +116145,13 @@ tok:err.invalid hostname
 tok:err.invalid http version
 tok:err.invalid id
 tok:err.invalid kbps
+tok:err.invalid kind
 tok:err.invalid mac
 tok:err.invalid mac/ip or hostname too long
 tok:err.invalid port
 tok:err.invalid proto
 tok:err.invalid replace_mac
+tok:err.invalid value
 tok:err.lan_ip required
 tok:err.mac and ip required
 tok:err.malformed header field
@@ -115606,11 +116428,13 @@ tpi:err.invalid hostname
 tpi:err.invalid http version
 tpi:err.invalid id
 tpi:err.invalid kbps
+tpi:err.invalid kind
 tpi:err.invalid mac
 tpi:err.invalid mac/ip or hostname too long
 tpi:err.invalid port
 tpi:err.invalid proto
 tpi:err.invalid replace_mac
+tpi:err.invalid value
 tpi:err.mac and ip required
 tpi:err.malformed header field
 tpi:err.malformed header field name
@@ -115886,11 +116710,13 @@ tr:err.invalid hostname
 tr:err.invalid http version
 tr:err.invalid id
 tr:err.invalid kbps
+tr:err.invalid kind
 tr:err.invalid mac
 tr:err.invalid mac/ip or hostname too long
 tr:err.invalid port
 tr:err.invalid proto
 tr:err.invalid replace_mac
+tr:err.invalid value
 tr:err.mac and ip required
 tr:err.malformed header field
 tr:err.malformed header field name
@@ -116166,11 +116992,13 @@ ts:err.invalid hostname
 ts:err.invalid http version
 ts:err.invalid id
 ts:err.invalid kbps
+ts:err.invalid kind
 ts:err.invalid mac
 ts:err.invalid mac/ip or hostname too long
 ts:err.invalid port
 ts:err.invalid proto
 ts:err.invalid replace_mac
+ts:err.invalid value
 ts:err.mac and ip required
 ts:err.malformed header field
 ts:err.malformed header field name
@@ -116446,11 +117274,13 @@ tsg:err.invalid hostname
 tsg:err.invalid http version
 tsg:err.invalid id
 tsg:err.invalid kbps
+tsg:err.invalid kind
 tsg:err.invalid mac
 tsg:err.invalid mac/ip or hostname too long
 tsg:err.invalid port
 tsg:err.invalid proto
 tsg:err.invalid replace_mac
+tsg:err.invalid value
 tsg:err.mac and ip required
 tsg:err.malformed header field
 tsg:err.malformed header field name
@@ -116726,11 +117556,13 @@ tt:err.invalid hostname
 tt:err.invalid http version
 tt:err.invalid id
 tt:err.invalid kbps
+tt:err.invalid kind
 tt:err.invalid mac
 tt:err.invalid mac/ip or hostname too long
 tt:err.invalid port
 tt:err.invalid proto
 tt:err.invalid replace_mac
+tt:err.invalid value
 tt:err.mac and ip required
 tt:err.malformed header field
 tt:err.malformed header field name
@@ -117007,11 +117839,13 @@ tum:err.invalid hostname
 tum:err.invalid http version
 tum:err.invalid id
 tum:err.invalid kbps
+tum:err.invalid kind
 tum:err.invalid mac
 tum:err.invalid mac/ip or hostname too long
 tum:err.invalid port
 tum:err.invalid proto
 tum:err.invalid replace_mac
+tum:err.invalid value
 tum:err.lan_ip required
 tum:err.mac and ip required
 tum:err.malformed header field
@@ -117288,11 +118122,13 @@ tw:err.invalid hostname
 tw:err.invalid http version
 tw:err.invalid id
 tw:err.invalid kbps
+tw:err.invalid kind
 tw:err.invalid mac
 tw:err.invalid mac/ip or hostname too long
 tw:err.invalid port
 tw:err.invalid proto
 tw:err.invalid replace_mac
+tw:err.invalid value
 tw:err.mac and ip required
 tw:err.malformed header field
 tw:err.malformed header field name
@@ -117568,11 +118404,13 @@ ty:err.invalid hostname
 ty:err.invalid http version
 ty:err.invalid id
 ty:err.invalid kbps
+ty:err.invalid kind
 ty:err.invalid mac
 ty:err.invalid mac/ip or hostname too long
 ty:err.invalid port
 ty:err.invalid proto
 ty:err.invalid replace_mac
+ty:err.invalid value
 ty:err.mac and ip required
 ty:err.malformed header field
 ty:err.malformed header field name
@@ -117848,11 +118686,13 @@ tyv:err.invalid hostname
 tyv:err.invalid http version
 tyv:err.invalid id
 tyv:err.invalid kbps
+tyv:err.invalid kind
 tyv:err.invalid mac
 tyv:err.invalid mac/ip or hostname too long
 tyv:err.invalid port
 tyv:err.invalid proto
 tyv:err.invalid replace_mac
+tyv:err.invalid value
 tyv:err.mac and ip required
 tyv:err.malformed header field
 tyv:err.malformed header field name
@@ -118129,11 +118969,13 @@ tzc:err.invalid hostname
 tzc:err.invalid http version
 tzc:err.invalid id
 tzc:err.invalid kbps
+tzc:err.invalid kind
 tzc:err.invalid mac
 tzc:err.invalid mac/ip or hostname too long
 tzc:err.invalid port
 tzc:err.invalid proto
 tzc:err.invalid replace_mac
+tzc:err.invalid value
 tzc:err.lan_ip required
 tzc:err.mac and ip required
 tzc:err.malformed header field
@@ -118410,11 +119252,13 @@ tzh:err.invalid hostname
 tzh:err.invalid http version
 tzh:err.invalid id
 tzh:err.invalid kbps
+tzh:err.invalid kind
 tzh:err.invalid mac
 tzh:err.invalid mac/ip or hostname too long
 tzh:err.invalid port
 tzh:err.invalid proto
 tzh:err.invalid replace_mac
+tzh:err.invalid value
 tzh:err.mac and ip required
 tzh:err.malformed header field
 tzh:err.malformed header field name
@@ -118691,11 +119535,13 @@ tzm:err.invalid hostname
 tzm:err.invalid http version
 tzm:err.invalid id
 tzm:err.invalid kbps
+tzm:err.invalid kind
 tzm:err.invalid mac
 tzm:err.invalid mac/ip or hostname too long
 tzm:err.invalid port
 tzm:err.invalid proto
 tzm:err.invalid replace_mac
+tzm:err.invalid value
 tzm:err.lan_ip required
 tzm:err.mac and ip required
 tzm:err.malformed header field
@@ -118973,11 +119819,13 @@ tzo:err.invalid hostname
 tzo:err.invalid http version
 tzo:err.invalid id
 tzo:err.invalid kbps
+tzo:err.invalid kind
 tzo:err.invalid mac
 tzo:err.invalid mac/ip or hostname too long
 tzo:err.invalid port
 tzo:err.invalid proto
 tzo:err.invalid replace_mac
+tzo:err.invalid value
 tzo:err.lan_ip required
 tzo:err.mac and ip required
 tzo:err.malformed header field
@@ -119254,11 +120102,13 @@ udm:err.invalid hostname
 udm:err.invalid http version
 udm:err.invalid id
 udm:err.invalid kbps
+udm:err.invalid kind
 udm:err.invalid mac
 udm:err.invalid mac/ip or hostname too long
 udm:err.invalid port
 udm:err.invalid proto
 udm:err.invalid replace_mac
+udm:err.invalid value
 udm:err.mac and ip required
 udm:err.malformed header field
 udm:err.malformed header field name
@@ -119535,11 +120385,13 @@ ug:err.invalid hostname
 ug:err.invalid http version
 ug:err.invalid id
 ug:err.invalid kbps
+ug:err.invalid kind
 ug:err.invalid mac
 ug:err.invalid mac/ip or hostname too long
 ug:err.invalid port
 ug:err.invalid proto
 ug:err.invalid replace_mac
+ug:err.invalid value
 ug:err.mac and ip required
 ug:err.malformed header field
 ug:err.malformed header field name
@@ -119815,11 +120667,13 @@ uk:err.invalid hostname
 uk:err.invalid http version
 uk:err.invalid id
 uk:err.invalid kbps
+uk:err.invalid kind
 uk:err.invalid mac
 uk:err.invalid mac/ip or hostname too long
 uk:err.invalid port
 uk:err.invalid proto
 uk:err.invalid replace_mac
+uk:err.invalid value
 uk:err.mac and ip required
 uk:err.malformed header field
 uk:err.malformed header field name
@@ -120096,11 +120950,13 @@ umb:err.invalid hostname
 umb:err.invalid http version
 umb:err.invalid id
 umb:err.invalid kbps
+umb:err.invalid kind
 umb:err.invalid mac
 umb:err.invalid mac/ip or hostname too long
 umb:err.invalid port
 umb:err.invalid proto
 umb:err.invalid replace_mac
+umb:err.invalid value
 umb:err.lan_ip required
 umb:err.mac and ip required
 umb:err.malformed header field
@@ -120378,11 +121234,13 @@ ur:err.invalid hostname
 ur:err.invalid http version
 ur:err.invalid id
 ur:err.invalid kbps
+ur:err.invalid kind
 ur:err.invalid mac
 ur:err.invalid mac/ip or hostname too long
 ur:err.invalid port
 ur:err.invalid proto
 ur:err.invalid replace_mac
+ur:err.invalid value
 ur:err.mac and ip required
 ur:err.malformed header field
 ur:err.malformed header field name
@@ -120658,11 +121516,13 @@ uz:err.invalid hostname
 uz:err.invalid http version
 uz:err.invalid id
 uz:err.invalid kbps
+uz:err.invalid kind
 uz:err.invalid mac
 uz:err.invalid mac/ip or hostname too long
 uz:err.invalid port
 uz:err.invalid proto
 uz:err.invalid replace_mac
+uz:err.invalid value
 uz:err.mac and ip required
 uz:err.malformed header field
 uz:err.malformed header field name
@@ -120939,11 +121799,13 @@ vai:err.invalid hostname
 vai:err.invalid http version
 vai:err.invalid id
 vai:err.invalid kbps
+vai:err.invalid kind
 vai:err.invalid mac
 vai:err.invalid mac/ip or hostname too long
 vai:err.invalid port
 vai:err.invalid proto
 vai:err.invalid replace_mac
+vai:err.invalid value
 vai:err.lan_ip required
 vai:err.mac and ip required
 vai:err.malformed header field
@@ -121220,11 +122082,13 @@ ve:err.invalid hostname
 ve:err.invalid http version
 ve:err.invalid id
 ve:err.invalid kbps
+ve:err.invalid kind
 ve:err.invalid mac
 ve:err.invalid mac/ip or hostname too long
 ve:err.invalid port
 ve:err.invalid proto
 ve:err.invalid replace_mac
+ve:err.invalid value
 ve:err.mac and ip required
 ve:err.malformed header field
 ve:err.malformed header field name
@@ -121500,11 +122364,13 @@ vec:err.invalid hostname
 vec:err.invalid http version
 vec:err.invalid id
 vec:err.invalid kbps
+vec:err.invalid kind
 vec:err.invalid mac
 vec:err.invalid mac/ip or hostname too long
 vec:err.invalid port
 vec:err.invalid proto
 vec:err.invalid replace_mac
+vec:err.invalid value
 vec:err.mac and ip required
 vec:err.malformed header field
 vec:err.malformed header field name
@@ -121780,11 +122646,13 @@ vi:err.invalid hostname
 vi:err.invalid http version
 vi:err.invalid id
 vi:err.invalid kbps
+vi:err.invalid kind
 vi:err.invalid mac
 vi:err.invalid mac/ip or hostname too long
 vi:err.invalid port
 vi:err.invalid proto
 vi:err.invalid replace_mac
+vi:err.invalid value
 vi:err.mac and ip required
 vi:err.malformed header field
 vi:err.malformed header field name
@@ -122060,11 +122928,13 @@ vls:err.invalid hostname
 vls:err.invalid http version
 vls:err.invalid id
 vls:err.invalid kbps
+vls:err.invalid kind
 vls:err.invalid mac
 vls:err.invalid mac/ip or hostname too long
 vls:err.invalid port
 vls:err.invalid proto
 vls:err.invalid replace_mac
+vls:err.invalid value
 vls:err.mac and ip required
 vls:err.malformed header field
 vls:err.malformed header field name
@@ -122341,11 +123211,13 @@ vmf:err.invalid hostname
 vmf:err.invalid http version
 vmf:err.invalid id
 vmf:err.invalid kbps
+vmf:err.invalid kind
 vmf:err.invalid mac
 vmf:err.invalid mac/ip or hostname too long
 vmf:err.invalid port
 vmf:err.invalid proto
 vmf:err.invalid replace_mac
+vmf:err.invalid value
 vmf:err.lan_ip required
 vmf:err.mac and ip required
 vmf:err.malformed header field
@@ -122623,11 +123495,13 @@ vmw:err.invalid hostname
 vmw:err.invalid http version
 vmw:err.invalid id
 vmw:err.invalid kbps
+vmw:err.invalid kind
 vmw:err.invalid mac
 vmw:err.invalid mac/ip or hostname too long
 vmw:err.invalid port
 vmw:err.invalid proto
 vmw:err.invalid replace_mac
+vmw:err.invalid value
 vmw:err.lan_ip required
 vmw:err.mac and ip required
 vmw:err.malformed header field
@@ -122905,11 +123779,13 @@ vo:err.invalid hostname
 vo:err.invalid http version
 vo:err.invalid id
 vo:err.invalid kbps
+vo:err.invalid kind
 vo:err.invalid mac
 vo:err.invalid mac/ip or hostname too long
 vo:err.invalid port
 vo:err.invalid proto
 vo:err.invalid replace_mac
+vo:err.invalid value
 vo:err.lan_ip required
 vo:err.mac and ip required
 vo:err.malformed header field
@@ -123187,11 +124063,13 @@ vro:err.invalid hostname
 vro:err.invalid http version
 vro:err.invalid id
 vro:err.invalid kbps
+vro:err.invalid kind
 vro:err.invalid mac
 vro:err.invalid mac/ip or hostname too long
 vro:err.invalid port
 vro:err.invalid proto
 vro:err.invalid replace_mac
+vro:err.invalid value
 vro:err.lan_ip required
 vro:err.mac and ip required
 vro:err.malformed header field
@@ -123469,11 +124347,13 @@ vun:err.invalid hostname
 vun:err.invalid http version
 vun:err.invalid id
 vun:err.invalid kbps
+vun:err.invalid kind
 vun:err.invalid mac
 vun:err.invalid mac/ip or hostname too long
 vun:err.invalid port
 vun:err.invalid proto
 vun:err.invalid replace_mac
+vun:err.invalid value
 vun:err.lan_ip required
 vun:err.mac and ip required
 vun:err.malformed header field
@@ -123750,11 +124630,13 @@ wa:err.invalid hostname
 wa:err.invalid http version
 wa:err.invalid id
 wa:err.invalid kbps
+wa:err.invalid kind
 wa:err.invalid mac
 wa:err.invalid mac/ip or hostname too long
 wa:err.invalid port
 wa:err.invalid proto
 wa:err.invalid replace_mac
+wa:err.invalid value
 wa:err.mac and ip required
 wa:err.malformed header field
 wa:err.malformed header field name
@@ -124030,11 +124912,13 @@ war:err.invalid hostname
 war:err.invalid http version
 war:err.invalid id
 war:err.invalid kbps
+war:err.invalid kind
 war:err.invalid mac
 war:err.invalid mac/ip or hostname too long
 war:err.invalid port
 war:err.invalid proto
 war:err.invalid replace_mac
+war:err.invalid value
 war:err.mac and ip required
 war:err.malformed header field
 war:err.malformed header field name
@@ -124310,11 +125194,13 @@ wo:err.invalid hostname
 wo:err.invalid http version
 wo:err.invalid id
 wo:err.invalid kbps
+wo:err.invalid kind
 wo:err.invalid mac
 wo:err.invalid mac/ip or hostname too long
 wo:err.invalid port
 wo:err.invalid proto
 wo:err.invalid replace_mac
+wo:err.invalid value
 wo:err.mac and ip required
 wo:err.malformed header field
 wo:err.malformed header field name
@@ -124590,11 +125476,13 @@ wuu:err.invalid hostname
 wuu:err.invalid http version
 wuu:err.invalid id
 wuu:err.invalid kbps
+wuu:err.invalid kind
 wuu:err.invalid mac
 wuu:err.invalid mac/ip or hostname too long
 wuu:err.invalid port
 wuu:err.invalid proto
 wuu:err.invalid replace_mac
+wuu:err.invalid value
 wuu:err.mac and ip required
 wuu:err.malformed header field
 wuu:err.malformed header field name
@@ -124870,11 +125758,13 @@ xal:err.invalid hostname
 xal:err.invalid http version
 xal:err.invalid id
 xal:err.invalid kbps
+xal:err.invalid kind
 xal:err.invalid mac
 xal:err.invalid mac/ip or hostname too long
 xal:err.invalid port
 xal:err.invalid proto
 xal:err.invalid replace_mac
+xal:err.invalid value
 xal:err.mac and ip required
 xal:err.malformed header field
 xal:err.malformed header field name
@@ -125150,11 +126040,13 @@ xh:err.invalid hostname
 xh:err.invalid http version
 xh:err.invalid id
 xh:err.invalid kbps
+xh:err.invalid kind
 xh:err.invalid mac
 xh:err.invalid mac/ip or hostname too long
 xh:err.invalid port
 xh:err.invalid proto
 xh:err.invalid replace_mac
+xh:err.invalid value
 xh:err.mac and ip required
 xh:err.malformed header field
 xh:err.malformed header field name
@@ -125431,11 +126323,13 @@ xmf:err.invalid hostname
 xmf:err.invalid http version
 xmf:err.invalid id
 xmf:err.invalid kbps
+xmf:err.invalid kind
 xmf:err.invalid mac
 xmf:err.invalid mac/ip or hostname too long
 xmf:err.invalid port
 xmf:err.invalid proto
 xmf:err.invalid replace_mac
+xmf:err.invalid value
 xmf:err.lan_ip required
 xmf:err.mac and ip required
 xmf:err.malformed header field
@@ -125713,11 +126607,13 @@ xnr:err.invalid hostname
 xnr:err.invalid http version
 xnr:err.invalid id
 xnr:err.invalid kbps
+xnr:err.invalid kind
 xnr:err.invalid mac
 xnr:err.invalid mac/ip or hostname too long
 xnr:err.invalid port
 xnr:err.invalid proto
 xnr:err.invalid replace_mac
+xnr:err.invalid value
 xnr:err.lan_ip required
 xnr:err.mac and ip required
 xnr:err.malformed header field
@@ -125995,11 +126891,13 @@ xog:err.invalid hostname
 xog:err.invalid http version
 xog:err.invalid id
 xog:err.invalid kbps
+xog:err.invalid kind
 xog:err.invalid mac
 xog:err.invalid mac/ip or hostname too long
 xog:err.invalid port
 xog:err.invalid proto
 xog:err.invalid replace_mac
+xog:err.invalid value
 xog:err.lan_ip required
 xog:err.mac and ip required
 xog:err.malformed header field
@@ -126277,11 +127175,13 @@ yi:err.invalid hostname
 yi:err.invalid http version
 yi:err.invalid id
 yi:err.invalid kbps
+yi:err.invalid kind
 yi:err.invalid mac
 yi:err.invalid mac/ip or hostname too long
 yi:err.invalid port
 yi:err.invalid proto
 yi:err.invalid replace_mac
+yi:err.invalid value
 yi:err.mac and ip required
 yi:err.malformed header field
 yi:err.malformed header field name
@@ -126557,11 +127457,13 @@ yo:err.invalid hostname
 yo:err.invalid http version
 yo:err.invalid id
 yo:err.invalid kbps
+yo:err.invalid kind
 yo:err.invalid mac
 yo:err.invalid mac/ip or hostname too long
 yo:err.invalid port
 yo:err.invalid proto
 yo:err.invalid replace_mac
+yo:err.invalid value
 yo:err.mac and ip required
 yo:err.malformed header field
 yo:err.malformed header field name
@@ -126837,11 +127739,13 @@ yua:err.invalid hostname
 yua:err.invalid http version
 yua:err.invalid id
 yua:err.invalid kbps
+yua:err.invalid kind
 yua:err.invalid mac
 yua:err.invalid mac/ip or hostname too long
 yua:err.invalid port
 yua:err.invalid proto
 yua:err.invalid replace_mac
+yua:err.invalid value
 yua:err.mac and ip required
 yua:err.malformed header field
 yua:err.malformed header field name
@@ -127117,11 +128021,13 @@ yue:err.invalid hostname
 yue:err.invalid http version
 yue:err.invalid id
 yue:err.invalid kbps
+yue:err.invalid kind
 yue:err.invalid mac
 yue:err.invalid mac/ip or hostname too long
 yue:err.invalid port
 yue:err.invalid proto
 yue:err.invalid replace_mac
+yue:err.invalid value
 yue:err.mac and ip required
 yue:err.malformed header field
 yue:err.malformed header field name
@@ -127397,11 +128303,13 @@ za:err.invalid hostname
 za:err.invalid http version
 za:err.invalid id
 za:err.invalid kbps
+za:err.invalid kind
 za:err.invalid mac
 za:err.invalid mac/ip or hostname too long
 za:err.invalid port
 za:err.invalid proto
 za:err.invalid replace_mac
+za:err.invalid value
 za:err.mac and ip required
 za:err.malformed header field
 za:err.malformed header field name
@@ -127677,11 +128585,13 @@ zap:err.invalid hostname
 zap:err.invalid http version
 zap:err.invalid id
 zap:err.invalid kbps
+zap:err.invalid kind
 zap:err.invalid mac
 zap:err.invalid mac/ip or hostname too long
 zap:err.invalid port
 zap:err.invalid proto
 zap:err.invalid replace_mac
+zap:err.invalid value
 zap:err.mac and ip required
 zap:err.malformed header field
 zap:err.malformed header field name
@@ -127958,11 +128868,13 @@ znd:err.invalid hostname
 znd:err.invalid http version
 znd:err.invalid id
 znd:err.invalid kbps
+znd:err.invalid kind
 znd:err.invalid mac
 znd:err.invalid mac/ip or hostname too long
 znd:err.invalid port
 znd:err.invalid proto
 znd:err.invalid replace_mac
+znd:err.invalid value
 znd:err.lan_ip required
 znd:err.mac and ip required
 znd:err.malformed header field
@@ -128239,11 +129151,13 @@ zu:err.invalid hostname
 zu:err.invalid http version
 zu:err.invalid id
 zu:err.invalid kbps
+zu:err.invalid kind
 zu:err.invalid mac
 zu:err.invalid mac/ip or hostname too long
 zu:err.invalid port
 zu:err.invalid proto
 zu:err.invalid replace_mac
+zu:err.invalid value
 zu:err.mac and ip required
 zu:err.malformed header field
 zu:err.malformed header field name
@@ -128520,11 +129434,13 @@ zza:err.invalid hostname
 zza:err.invalid http version
 zza:err.invalid id
 zza:err.invalid kbps
+zza:err.invalid kind
 zza:err.invalid mac
 zza:err.invalid mac/ip or hostname too long
 zza:err.invalid port
 zza:err.invalid proto
 zza:err.invalid replace_mac
+zza:err.invalid value
 zza:err.lan_ip required
 zza:err.mac and ip required
 zza:err.malformed header field

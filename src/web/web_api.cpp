@@ -3535,9 +3535,21 @@ namespace vgww {
                     return Response::Error(
                         400, "only tcp port-forwarding is supported");
                 }
-                if (!JsonGetString(request.body, "lan_ip", value)) {
+                // P412: presence is probed syntactically (like P401/P411).
+                // JsonGetString also returns false for a PRESENT non-string
+                // ("lan_ip":123, null, true, a malformed escape, a repeated
+                // key); the old code answered "lan_ip required" for a field
+                // the caller did send. Absent -> required; present but
+                // unparseable -> "invalid ip address" (the same token the
+                // ParseIpv4 check below uses).
+                if (std::string::npos ==
+                    FindJsonKeyOutsideStrings(request.body, "\"lan_ip\"")) {
                     audit("portmap add rejected (lan_ip required)");
                     return Response::Error(400, "lan_ip required");
+                }
+                if (!JsonGetString(request.body, "lan_ip", value)) {
+                    audit("portmap add rejected (invalid ip address)");
+                    return Response::Error(400, "invalid ip address");
                 }
                 // The data plane dials host sockets via sscanf_s "%u.%u.%u.%u"
                 // (portmap_manager.cpp); a non-IPv4 value would be stored as a
@@ -3719,10 +3731,26 @@ namespace vgww {
 
             server.Route("POST", "/api/bans", [audit](const Request& request) {
                 BanEntry ban;
-                if (!JsonGetString(request.body, "kind", ban.kind) ||
-                    !JsonGetString(request.body, "value", ban.value)) {
+                // P412: presence is probed syntactically. A present
+                // non-string kind or value ("kind":123, "value":null, a
+                // malformed escape or a repeated key) used to answer "kind and
+                // value required" - naming neither half and claiming a field
+                // was missing when it was sent. Absent -> required; present
+                // but unparseable -> "invalid kind" / "invalid value".
+                if (std::string::npos ==
+                        FindJsonKeyOutsideStrings(request.body, "\"kind\"") ||
+                    std::string::npos ==
+                        FindJsonKeyOutsideStrings(request.body, "\"value\"")) {
                     audit("ban add rejected (kind and value required)");
                     return Response::Error(400, "kind and value required");
+                }
+                if (!JsonGetString(request.body, "kind", ban.kind)) {
+                    audit("ban add rejected (invalid kind)");
+                    return Response::Error(400, "invalid kind");
+                }
+                if (!JsonGetString(request.body, "value", ban.value)) {
+                    audit("ban add rejected (invalid value)");
+                    return Response::Error(400, "invalid value");
                 }
                 // The data plane enforces exactly these two kinds; accepting a
                 // "domain"/"dns" rule would silently no-op (fake privilege).
@@ -3841,9 +3869,17 @@ namespace vgww {
 
             server.Route("POST", "/api/ratelimit", [audit](const Request& request) {
                 RateLimitRule rule;
-                if (!JsonGetString(request.body, "mac", rule.mac)) {
+                // P412: presence is probed syntactically (same rule as the
+                // optional replace_mac below and P401/P411). A present
+                // non-string mac used to answer "mac required".
+                if (std::string::npos ==
+                    FindJsonKeyOutsideStrings(request.body, "\"mac\"")) {
                     audit("ratelimit set rejected (mac required)");
                     return Response::Error(400, "mac required");
+                }
+                if (!JsonGetString(request.body, "mac", rule.mac)) {
+                    audit("ratelimit set rejected (invalid mac address)");
+                    return Response::Error(400, "invalid mac address");
                 }
                 // batch139: optional ""replace_mac"". When present the rule
                 // keyed by that MAC is dropped in the SAME store transaction as
@@ -4051,11 +4087,30 @@ namespace vgww {
                                                          "service not running");
                               }
                               std::string mac, ip, hostname;
-                              if (!JsonGetString(request.body, "mac", mac) ||
-                                  !JsonGetString(request.body, "ip", ip)) {
+                              // P412: presence is probed syntactically. A
+                              // present non-string mac or ip used to answer
+                              // "mac and ip required", claiming a field the
+                              // caller sent was missing. Absent -> required;
+                              // present but unparseable -> "invalid mac" /
+                              // "invalid ip address".
+                              if (std::string::npos ==
+                                      FindJsonKeyOutsideStrings(request.body,
+                                                                "\"mac\"") ||
+                                  std::string::npos ==
+                                      FindJsonKeyOutsideStrings(request.body,
+                                                                "\"ip\"")) {
                                   audit("dhcp binding add rejected (mac and ip "
                                         "required)");
                                   return Response::Error(400, "mac and ip required");
+                              }
+                              if (!JsonGetString(request.body, "mac", mac)) {
+                                  audit("dhcp binding add rejected (invalid mac)");
+                                  return Response::Error(400, "invalid mac");
+                              }
+                              if (!JsonGetString(request.body, "ip", ip)) {
+                                  audit("dhcp binding add rejected (invalid ip "
+                                        "address)");
+                                  return Response::Error(400, "invalid ip address");
                               }
                               // P401: the hostname is OPTIONAL, so a false
                               // return used to mean "not sent" - but
@@ -4244,12 +4299,29 @@ namespace vgww {
                                                          "service not running");
                               }
                               std::string duid, ip, hostname;
-                              if (!JsonGetString(request.body, "duid", duid) ||
-                                  !JsonGetString(request.body, "ip", ip)) {
+                              // P412: same rule as the v4 sibling - presence
+                              // is probed syntactically; a present non-string
+                              // duid or ip answers "invalid duid" /
+                              // "invalid ip address" instead of "required".
+                              if (std::string::npos ==
+                                      FindJsonKeyOutsideStrings(request.body,
+                                                                "\"duid\"") ||
+                                  std::string::npos ==
+                                      FindJsonKeyOutsideStrings(request.body,
+                                                                "\"ip\"")) {
                                   audit("dhcp6 binding add rejected (duid and ip "
                                         "required)");
                                   return Response::Error(400,
                                                          "duid and ip required");
+                              }
+                              if (!JsonGetString(request.body, "duid", duid)) {
+                                  audit("dhcp6 binding add rejected (invalid duid)");
+                                  return Response::Error(400, "invalid duid");
+                              }
+                              if (!JsonGetString(request.body, "ip", ip)) {
+                                  audit("dhcp6 binding add rejected (invalid ip "
+                                        "address)");
+                                  return Response::Error(400, "invalid ip address");
                               }
                               // P401: optional hostname, present means it
                               // must parse (same shape as the v4 route).

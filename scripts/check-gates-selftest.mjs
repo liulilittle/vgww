@@ -507,6 +507,25 @@ const CASES = [
     needle: /\/api\/portmap never probes the presence of wan_port/,
   },
   {
+    // P412: a required string field needs a presence probe, or a present
+    // non-string answers "required" for a field the caller sent.
+    script: 'check-json-key-scanner.mjs',
+    name: 'json-key-scanner (required string field presence probe)',
+    mutate(dir) {
+      const p = 'src/web/web_api.cpp';
+      const src = readIn(dir, p);
+      const from = [
+        '                if (std::string::npos ==',
+        '                    FindJsonKeyOutsideStrings(request.body, "\\"lan_ip\\"")) {',
+      ].join('\n');
+      if (!src.includes(from)) {
+        throw new Error('json-key-scanner: the lan_ip presence probe moved - update this case');
+      }
+      writeIn(dir, p, src.replace(from, '                if (false) {'));
+    },
+    needle: /portmap never probes lan_ip presence/,
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and
