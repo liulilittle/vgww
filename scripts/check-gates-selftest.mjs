@@ -690,6 +690,32 @@ const CASES = [
     needle: /not run through EllipsizeToWidth/
   },
   {
+    // P420: Button painted its label with the wrapping DrawText into a
+    // rect as wide as the control; a long label wraps out of it.
+    script: 'check-button-label-ellipsized.mjs',
+    name: 'button-label-ellipsized (raw button label wraps)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const fn = src.indexOf('void Button::RenderCore(RenderCtx& ctx) {');
+      const start = fn < 0 ? -1 : src.indexOf('            // P420: same single-line contract as Text::RenderCore - a label', fn);
+      const end = start < 0 ? -1 : src.indexOf('            ctx.DrawTextSingleLine(shown, text_rect, FontToken::Body,', start);
+      if (start < 0 || end < 0) {
+        throw new Error('button-label-ellipsized: draw block moved - update this case');
+      }
+      const tail = src.indexOf('text_align_);', end);
+      if (tail < 0) {
+        throw new Error('button-label-ellipsized: draw tail moved - update this case');
+      }
+      const raw = [
+        '            ctx.DrawText(label_, text_rect, FontToken::Body, text_color,',
+        '                         ',
+      ].join('\n');
+      writeIn(dir, p, src.slice(0, start) + raw + src.slice(tail));
+    },
+    needle: /not run through EllipsizeToWidth/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

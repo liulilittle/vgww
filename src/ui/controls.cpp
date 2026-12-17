@@ -6391,8 +6391,15 @@ namespace vgww {
                                  std::max(bounds_.w - text_indent_, 0.0f),
                                  bounds_.h};
             }
-            ctx.DrawText(label_, text_rect, FontToken::Body, text_color,
-                         text_align_);
+            // P420: same single-line contract as Text::RenderCore - a label
+            // wider than the button (a squeezed GridLayout column, a long
+            // translation) is ellipsized instead of wrapping out of the
+            // fixed-height control.
+            const std::wstring shown = EllipsizeToWidth(
+                label_, FontToken::Body, text_rect.w,
+                MeasureText(L"x", FontToken::Body, 1.0f).w <= 1.5f);
+            ctx.DrawTextSingleLine(shown, text_rect, FontToken::Body,
+                                   text_color, text_align_);
         }
 
         void Checkbox::RenderCore(RenderCtx& ctx) {

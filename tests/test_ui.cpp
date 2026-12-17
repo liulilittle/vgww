@@ -25569,6 +25569,48 @@ static void TestP419LinkLabelIsEllipsized() {
     SetTextMeasure(nullptr);
 }
 
+static void TestP420ButtonLabelIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+    const std::wstring long_label(30, L'a');
+    Button button(long_label, ButtonStyle::Primary);
+    button.Arrange({0.0f, 0.0f, 80.0f, 32.0f});
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    button.Render(ctx);
+    ctx.EndRecord();
+    std::wstring drawn;
+    float drawn_w = 0.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText) {
+            drawn = op.text;
+            drawn_w = op.rect.w;
+        }
+    }
+    std::printf("p420 label len=%zu w=%.1f drawn_w=%.1f\n", drawn.size(),
+                MeasureText(drawn, FontToken::Body, 1.0e9f).w, drawn_w);
+    CHECK(!drawn.empty());
+    CHECK(drawn != long_label);
+    CHECK(!drawn.empty() && drawn.back() == L'\u2026');
+    CHECK(std::fabs(drawn_w - 80.0f) < 0.01f);
+    CHECK(MeasureText(drawn, FontToken::Body, 1.0e9f).w <= drawn_w + 0.5f);
+
+    Button short_button(L"Go", ButtonStyle::Primary);
+    short_button.Arrange({0.0f, 0.0f, 80.0f, 32.0f});
+    ctx.BeginRecord();
+    short_button.Render(ctx);
+    ctx.EndRecord();
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText) short_drawn = op.text;
+    }
+    CHECK(short_drawn == L"Go");
+    SetTextMeasure(nullptr);
+}
+
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43708,6 +43750,7 @@ int main() {
     TestP415ContextMenuLabelIsEllipsized();
     TestP418BadgeLabelIsEllipsized();
     TestP419LinkLabelIsEllipsized();
+    TestP420ButtonLabelIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();
