@@ -630,6 +630,7 @@ if(VGWW_BUILD_TESTS)
 # P375: RFC 9112 3.2 requires a 400 for any HTTP/1.1 request with no Host (or an
 # empty one); HTTP/1.0 has no such requirement.
     add_test(NAME host_header_required COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-host-header-required.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME delete_key_validation COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-delete-key-validation.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 # P376: RFC 9110 5.5 - a header value may carry VCHAR/SP/HTAB/obs-text only;
 # a NUL, BEL or DEL in the middle used to travel into the header map.
     add_test(NAME header_value_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-header-value-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})

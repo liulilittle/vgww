@@ -60,6 +60,7 @@ jobs:
             "allow-header-completeness",
             "expect-continue",
             "host-header-required",
+            "delete-key-validation",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

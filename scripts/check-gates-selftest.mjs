@@ -463,6 +463,30 @@ const CASES = [
     needle: /the Host check never validates the VALUE/,
   },
   {
+    // P410: a malformed DELETE key must be a 400, not the same 404 as a miss.
+    // Dropping the parse guard sends the raw key to the store, which matches
+    // nothing and reports "binding not found" for a rule that is still live.
+    script: 'check-delete-key-validation.mjs',
+    name: 'delete-key-validation (malformed binding key treated as a miss)',
+    mutate(dir) {
+      const p = 'src/web/web_api.cpp';
+      const src = readIn(dir, p);
+      const from = `                              {
+                                  core::MacAddress parsed{};
+                                  if (!core::ParseMac(it->second, parsed)) {
+                                      audit("dhcp binding delete rejected (invalid mac)");
+                                      return Response::Error(400, "invalid mac");
+                                  }
+                              }
+`;
+      if (!src.includes(from)) {
+        throw new Error('delete-key-validation: the v4 binding key guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(from, ''));
+    },
+    needle: /DELETE \/api\/dhcp\/bindings does not refuse an unparseable v4 binding key/,
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

@@ -7416,6 +7416,130 @@ static void TestP409InvalidHostHeaderIsRejected() {
     srv.Stop();
 }
 
+// P410: the three key-addressed DELETE routes answered a MALFORMED key with
+// the SAME 404 as an absent one ("binding not found" / "no such ratelimit").
+// An operator whose MAC lost a digit was told the rule does not exist - the
+// rule was in fact still in force - while the POST sibling refuses the same
+// spelling with 400. A key the grammar cannot produce is a client error, and
+// it must never be reported as absence.
+static void TestP410MalformedDeleteKeyIsNotAMiss() {
+    using namespace vgww::core;
+    const std::string path = ScratchFile("p410-binding.json");
+    const std::string lease_path = ScratchFile("p410_leases.json");
+    std::remove(path.c_str());
+    std::remove(lease_path.c_str());
+    Config cfg;
+    cfg.adapter = "P410NIC";
+    cfg.mode = Mode::kMain;
+    cfg.dhcp.enabled = true;
+    cfg.web.port = static_cast<uint16_t>(UniquePort());
+    cfg.web.token = "tok";
+    bool ok = false;
+    cfg.gateway.ipv4 = ParseIpv4("192.168.64.1", ok);
+    cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+    cfg.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xB4};
+    cfg.dhcp.pool_start = ParseIpv4("192.168.64.100", ok);
+    cfg.dhcp.pool_end = ParseIpv4("192.168.64.200", ok);
+    cfg.dhcp.lease_seconds = 3600;
+    cfg.ipv6.enabled = true;
+    cfg.ipv6.prefix_len = 64;
+    cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                           0x77, 0, 0, 0, 0, 0, 0, 0, 0};
+    cfg.ipv6.dhcpv6.enabled = true;
+    cfg.ipv6.dhcpv6.pool_start = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                                  0x77, 0, 0, 0, 0, 0, 0, 0x10, 0x00};
+    cfg.ipv6.dhcpv6.pool_end = {0xFD, 0x00, 0x11, 0x33, 0x44, 0x55, 0x66,
+                                0x77, 0, 0, 0, 0, 0, 0, 0x1F, 0xFF};
+    cfg.perf.workers = 2;
+    cfg.perf.ring_capacity = 64;
+    cfg.perf.max_conns = 64;
+    std::string err;
+    CHECK(cfg.SaveToFile(path, err));
+
+    vgww::runtime::Dataplane dp(cfg, lease_path);
+    dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+    std::string start_error;
+    CHECK(dp.Start(start_error));
+    CHECK(dp.DhcpActive());
+    CHECK(dp.Dhcp6Active());
+
+    HttpServer api;
+    std::vector<std::string> audit_lines;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, "tok", {}, [] { return true; },
+        [](bool) { return false; },
+        [&audit_lines](const std::string& line) {
+            audit_lines.push_back(line);
+        });
+    const uint16_t kPort = UniquePort();
+    CHECK(api.Start("127.0.0.1", kPort, err));
+    vgww::web::RuleStore::Instance().Clear();
+
+    std::string body;
+    const auto audit_has = [&audit_lines](const std::string& needle) {
+        for (const auto& line : audit_lines) {
+            if (line.find(needle) != std::string::npos) return true;
+        }
+        return false;
+    };
+
+    // A stored v4 binding: a malformed DELETE must leave it in place.
+    CHECK(HttpPost(kPort, "/api/dhcp/bindings", "tok",
+                   R"({"mac":"02:00:00:00:b4:11","ip":"192.168.64.111"})",
+                   body) == 200);
+    audit_lines.clear();
+    CHECK(HttpDeleteWithToken("/api/dhcp/bindings?mac=02-00-00-00-b4-1",
+                              kPort, "tok", body) == 400);
+    CHECK(body.find("invalid mac") != std::string::npos);
+    CHECK(body.find("binding not found") == std::string::npos);
+    CHECK(audit_has("dhcp binding delete rejected (invalid mac)"));
+    CHECK(HttpGet("/api/dhcp/bindings", kPort, body) == 200);
+    CHECK(body.find("02:00:00:00:B4:11") != std::string::npos);
+
+    // A stored v6 binding, same rule.
+    CHECK(HttpPost(kPort, "/api/dhcp6/bindings", "tok",
+                   R"({"duid":"00:03:00:01:02:00:00:b4:11","ip":"fd00:1133:4455:6677::1100"})",
+                   body) == 200);
+    audit_lines.clear();
+    CHECK(HttpDeleteWithToken("/api/dhcp6/bindings?duid=not-a-duid",
+                              kPort, "tok", body) == 400);
+    CHECK(body.find("invalid duid") != std::string::npos);
+    CHECK(body.find("binding not found") == std::string::npos);
+    CHECK(audit_has("dhcp6 binding delete rejected (invalid duid)"));
+    CHECK(HttpGet("/api/dhcp6/bindings", kPort, body) == 200);
+    CHECK(body.find("00:03:00:01:02:00:00:b4:11") != std::string::npos);
+
+    // The rate-limit DELETE is keyed by MAC and refused the same way.
+    CHECK(HttpPost(kPort, "/api/ratelimit", "tok",
+                   R"({"mac":"02:00:00:00:b4:12","uplink_kbps":10,"downlink_kbps":10})",
+                   body) == 200);
+    audit_lines.clear();
+    CHECK(HttpDeleteWithToken("/api/ratelimit?mac=not-a-mac", kPort, "tok",
+                              body) == 400);
+    CHECK(body.find("invalid mac address") != std::string::npos);
+    CHECK(body.find("no such ratelimit") == std::string::npos);
+    CHECK(audit_has("ratelimit delete rejected (invalid mac address)"));
+    CHECK(HttpGet("/api/ratelimit", kPort, body) == 200);
+    CHECK(body.find("02:00:00:00:B4:12") != std::string::npos);
+
+    // Not over-strict: a well-formed key that matches nothing is still a 404.
+    CHECK(HttpDeleteWithToken("/api/dhcp/bindings?mac=02:00:00:00:b4:99",
+                              kPort, "tok", body) == 404);
+    CHECK(HttpDeleteWithToken(
+              "/api/dhcp6/bindings?duid=00:03:00:01:02:00:00:b4:99",
+              kPort, "tok", body) == 404);
+    CHECK(HttpDeleteWithToken("/api/ratelimit?mac=02:00:00:00:b4:99", kPort,
+                              "tok", body) == 404);
+
+    api.Stop();
+    std::string stop_error;
+    CHECK(dp.Stop(stop_error));
+    vgww::web::RuleStore::Instance().Clear();
+    std::remove(path.c_str());
+    std::remove(lease_path.c_str());
+    std::remove((std::string(lease_path) + ".leases6").c_str());
+}
+
 static void TestP399AutostartBooleanNeedsAWordBoundary() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -14214,6 +14338,7 @@ int main(int argc, char** argv) {
     TestP399AutostartBooleanNeedsAWordBoundary();
     TestP408RateLimitMissNamesItsKey();
     TestP409InvalidHostHeaderIsRejected();
+    TestP410MalformedDeleteKeyIsNotAMiss();
     TestP400JsonNumberRejectsLeadingZero();
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();

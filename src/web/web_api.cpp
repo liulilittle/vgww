@@ -3935,13 +3935,18 @@ namespace vgww {
                 // P8 regression (audit A2): POST stores the MAC in canonical
                 // form, so DELETE must canonicalise the query string too - else
                 // a client reusing a non-canonical spelling (case/separator)
-                // would silently no-op while getting {"ok":true}. Invalid text
-                // is passed through unchanged (same no-op as before).
+                // would silently no-op while getting {"ok":true}.
+                // P410: invalid text is a 400, not a 404 miss - the POST route
+                // already answers "invalid mac address" for the same syntax,
+                // and a 404 told the operator the rule was absent when the key
+                // they typed simply was not a MAC.
                 std::string mac = it->second;
                 core::MacAddress m;
-                if (core::ParseMac(mac, m)) {
-                    mac = CanonicalMac(m);
+                if (!core::ParseMac(mac, m)) {
+                    audit("ratelimit delete rejected (invalid mac address)");
+                    return Response::Error(400, "invalid mac address");
                 }
+                mac = CanonicalMac(m);
                 // batch40 (live CRUD audit): mirror the portmap/ban DELETEs -
                 // a delete that matched nothing must NOT report success (the
                 // old unconditional {"ok":true} was a plausible-but-broken fake
@@ -4120,6 +4125,19 @@ namespace vgww {
                                         "required)");
                                   return Response::Error(400, "mac required");
                               }
+                              // P410: a key the MAC grammar cannot produce is a
+                              // client error, not a miss. Reporting it as 404
+                              // "binding not found" told an operator whose MAC
+                              // lost a digit that the rule was gone while it was
+                              // still in force - and the POST sibling refuses
+                              // the same spelling with 400.
+                              {
+                                  core::MacAddress parsed{};
+                                  if (!core::ParseMac(it->second, parsed)) {
+                                      audit("dhcp binding delete rejected (invalid mac)");
+                                      return Response::Error(400, "invalid mac");
+                                  }
+                              }
                               if (!dataplane.RemoveDhcpBinding(it->second)) {
                                   audit("dhcp binding delete " + it->second +
                                         " failed (no such binding)");
@@ -4297,6 +4315,15 @@ namespace vgww {
                                   audit("dhcp6 binding delete rejected (duid "
                                         "required)");
                                   return Response::Error(400, "duid required");
+                              }
+                              // P410: same rule as the v4 sibling - a malformed
+                              // DUID is a 400, never a 404 miss.
+                              {
+                                  std::vector<uint8_t> parsed;
+                                  if (!runtime::ParseDuidText(it->second, parsed)) {
+                                      audit("dhcp6 binding delete rejected (invalid duid)");
+                                      return Response::Error(400, "invalid duid");
+                                  }
                               }
                               if (!dataplane.RemoveDhcp6Binding(it->second)) {
                                   audit("dhcp6 binding delete " + it->second +
