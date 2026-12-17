@@ -595,6 +595,24 @@ const CASES = [
     needle: /not run through EllipsizeToWidth/
   },
   {
+    // P416: the Web stylesheet ships RTL languages but several physical
+    // leading edges (table caption alignment, toast level stripe, required
+    // marker, live-traffic cue) had no [dir="rtl"] mirror.
+    script: 'check-web-rtl-mirrored-edges.mjs',
+    name: 'web-rtl-mirrored-edges (physical left edge not mirrored)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const marker = '[dir="rtl"] caption{text-align:right}';
+      const caption = 'caption{text-align:left;padding:11px 14px;font-size:.82rem;font-weight:600;color:var(--muted);letter-spacing:.3px;border-bottom:1px solid var(--line)}';
+      if (!src.includes(caption) || !src.includes(marker)) {
+        throw new Error('web-rtl-mirrored-edges: caption/mirror anchor moved - update this case');
+      }
+      writeIn(dir, p, src.replace(marker + '\n', ''));
+    },
+    needle: /text-align:left has no \[dir="rtl"\] mirror/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

@@ -64,6 +64,7 @@ jobs:
             "ime-preedit-replaces-value",
             "toast-label-ellipsized",
             "context-menu-label-ellipsized",
+            "web-rtl-mirrored-edges",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",
