@@ -7399,15 +7399,33 @@ namespace vgww {
             const Color text_color =
                 LerpColor(accent, ScaleRgb(accent, 1.15f), hover_t_);
             const Size t = MeasureText(text_, FontToken::Body, kUnboundedWidth);
-            ctx.DrawText(text_, Rect{bounds_.x, bounds_.y, t.w, bounds_.h},
-                         FontToken::Body, text_color, Align::Start);
-            float right = bounds_.x + t.w;
+            // P419: the label is clipped to what the element can actually
+            // show. The old draw used the UNBOUNDED natural width and the
+            // wrapping DrawText, so a label wider than bounds painted past
+            // the element and wrapped. Ellipsize to the space left after the
+            // arrow (measured below) and draw single-line.
             const Size arrow =
                 MeasureText(L"\u2197", FontToken::Small, kUnboundedWidth);
+            const float arrow_w = arrow.w;
+            const float text_budget =
+                std::max(bounds_.w - (arrow_w > 0.0f ? kLinkArrowGap + arrow_w
+                                                            : 0.0f),
+                         0.0f);
+            const std::wstring shown = EllipsizeToWidth(
+                text_, FontToken::Body, text_budget,
+                MeasureText(L"x", FontToken::Body, 1.0f).w <= 1.5f);
+            const float shown_w =
+                MeasureText(shown, FontToken::Body, kUnboundedWidth).w;
+            ctx.DrawTextSingleLine(shown,
+                                   Rect{bounds_.x, bounds_.y, shown_w,
+                                        bounds_.h},
+                                   FontToken::Body, text_color, Align::Start);
+            float right = bounds_.x + shown_w;
             if (arrow.w > 0.0f) {
-                const float ax = bounds_.x + t.w + kLinkArrowGap;
-                ctx.DrawText(L"\u2197", Rect{ax, bounds_.y, arrow.w, bounds_.h},
-                             FontToken::Small, text_color, Align::Start);
+                const float ax = bounds_.x + shown_w + kLinkArrowGap;
+                ctx.DrawTextSingleLine(
+                    L"\u2197", Rect{ax, bounds_.y, arrow.w, bounds_.h},
+                    FontToken::Small, text_color, Align::Start);
                 right = ax + arrow.w;
             }
             if (underlined()) {

@@ -25517,6 +25517,58 @@ static void TestP418BadgeLabelIsEllipsized() {
     SetTextMeasure(nullptr);
 }
 
+static void TestP419LinkLabelIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+    const std::wstring long_label(40, L'a');
+    LinkElement link(long_label, L"https://example.invalid");
+    link.Arrange({0.0f, 0.0f, 120.0f, 24.0f});
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    link.Render(ctx);
+    ctx.EndRecord();
+    std::wstring text_drawn;
+    float text_w = 0.0f;
+    float text_x = -1.0f;
+    float arrow_w = 0.0f;
+    float arrow_x = -1.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::DrawText) continue;
+        if (op.text == L"\u2197") { arrow_w = op.rect.w; arrow_x = op.rect.x; continue; }
+        text_drawn = op.text;
+        text_w = op.rect.w;
+        text_x = op.rect.x;
+    }
+    std::printf("p419 label len=%zu w=%.1f drawn_w=%.1f x=%.1f arrow_w=%.1f\n",
+                text_drawn.size(),
+                MeasureText(text_drawn, FontToken::Body, 1.0e9f).w, text_w,
+                text_x, arrow_w);
+    CHECK(!text_drawn.empty());
+    CHECK(text_drawn != long_label);
+    CHECK(!text_drawn.empty() && text_drawn.back() == L'\u2026');
+    CHECK(text_w <= 120.0f);
+    CHECK(MeasureText(text_drawn, FontToken::Body, 1.0e9f).w <= text_w + 0.5f);
+    CHECK(std::fabs(text_x - 0.0f) < 0.01f);
+    CHECK(arrow_w > 0.0f);
+    CHECK(text_w + arrow_w <= 120.0f);
+    CHECK(std::fabs(arrow_x - (text_x + text_w + 4.0f)) < 0.01f);
+
+    LinkElement short_link(L"hi", L"https://example.invalid");
+    short_link.Arrange({0.0f, 0.0f, 120.0f, 24.0f});
+    ctx.BeginRecord();
+    short_link.Render(ctx);
+    ctx.EndRecord();
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText && op.text != L"\u2197") short_drawn = op.text;
+    }
+    CHECK(short_drawn == L"hi");
+    SetTextMeasure(nullptr);
+}
+
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43655,6 +43707,7 @@ int main() {
     TestP414ToastLabelIsEllipsized();
     TestP415ContextMenuLabelIsEllipsized();
     TestP418BadgeLabelIsEllipsized();
+    TestP419LinkLabelIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();

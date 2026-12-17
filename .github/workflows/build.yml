@@ -67,6 +67,7 @@ jobs:
             "web-rtl-mirrored-edges",
             "web-toast-overflow",
             "badge-label-ellipsized",
+            "link-label-ellipsized",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

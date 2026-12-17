@@ -657,6 +657,39 @@ const CASES = [
     needle: /not run through EllipsizeToWidth/
   },
   {
+    // P419: LinkElement painted its label at its unbounded natural width
+    // with the wrapping DrawText, past the element bounds.
+    script: 'check-link-label-ellipsized.mjs',
+    name: 'link-label-ellipsized (raw link label drawn at natural width)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const fn = src.indexOf('void LinkElement::RenderCore(RenderCtx& ctx) {');
+      const start = fn < 0 ? -1 : src.indexOf('            const Size t = MeasureText(text_, FontToken::Body, kUnboundedWidth);', fn);
+      const end = start < 0 ? -1 : src.indexOf('            if (underlined()) {', start);
+      if (start < 0 || end < 0) {
+        throw new Error('link-label-ellipsized: draw block moved - update this case');
+      }
+      const raw = [
+        '            const Size t = MeasureText(text_, FontToken::Body, kUnboundedWidth);',
+        '            ctx.DrawText(text_, Rect{bounds_.x, bounds_.y, t.w, bounds_.h},',
+        '                         FontToken::Body, text_color, Align::Start);',
+        '            float right = bounds_.x + t.w;',
+        '            const Size arrow =',
+        '                MeasureText(L"\\u2197", FontToken::Small, kUnboundedWidth);',
+        '            if (arrow.w > 0.0f) {',
+        '                const float ax = bounds_.x + t.w + kLinkArrowGap;',
+        '                ctx.DrawText(L"\\u2197", Rect{ax, bounds_.y, arrow.w, bounds_.h},',
+        '                             FontToken::Small, text_color, Align::Start);',
+        '                right = ax + arrow.w;',
+        '            }',
+        '',
+      ].join('\n');
+      writeIn(dir, p, src.slice(0, start) + raw + src.slice(end));
+    },
+    needle: /not run through EllipsizeToWidth/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and
