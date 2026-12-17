@@ -255,6 +255,96 @@ namespace vgww {
                 }
                 return false;
             }
+
+            /// True when `host` matches the RFC 9110 7.2 Host grammar
+            /// (uri-host [ ":" port ]): a reg-name of unreserved / pct-encoded
+            /// / sub-delims characters, or a bracketed IP-literal, followed by
+            /// an optional all-digit port. RFC 9112 3.2 requires a 400 for a
+            /// present Host with an invalid value; the empty case is checked
+            /// by the caller.
+            bool IsValidHostHeaderValue(const std::string& host) noexcept {
+                if (host.empty()) {
+                    return false;
+                }
+                if ('[' == host[0]) {
+                    const size_t close = host.find(']');
+                    if (std::string::npos == close || 1 == close) {
+                        return false;
+                    }
+                    for (size_t i = 1; i < close; ++i) {
+                        const unsigned char c =
+                            static_cast<unsigned char>(host[i]);
+                        const bool ok =
+                            (c >= '0' && c <= '9') ||
+                            (c >= 'a' && c <= 'f') ||
+                            (c >= 'A' && c <= 'F') || ':' == c || '.' == c ||
+                            'v' == c || 'V' == c || '%' == c;
+                        if (!ok) {
+                            return false;
+                        }
+                    }
+                    if (close + 1 == host.size()) {
+                        return true;
+                    }
+                    if (':' != host[close + 1]) {
+                        return false;
+                    }
+                    for (size_t i = close + 2; i < host.size(); ++i) {
+                        const unsigned char c =
+                            static_cast<unsigned char>(host[i]);
+                        if (c < '0' || c > '9') {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                const size_t colon = host.find(':');
+                const std::string uri_host =
+                    (std::string::npos == colon) ? host : host.substr(0, colon);
+                if (std::string::npos != colon) {
+                    for (size_t i = colon + 1; i < host.size(); ++i) {
+                        const unsigned char c =
+                            static_cast<unsigned char>(host[i]);
+                        if (c < '0' || c > '9') {
+                            return false;
+                        }
+                    }
+                }
+                if (uri_host.empty()) {
+                    return false;
+                }
+                const auto hex = [](unsigned char h) {
+                    return (h >= '0' && h <= '9') ||
+                           (h >= 'a' && h <= 'f') ||
+                           (h >= 'A' && h <= 'F');
+                };
+                for (size_t i = 0; i < uri_host.size(); ++i) {
+                    const unsigned char c =
+                        static_cast<unsigned char>(uri_host[i]);
+                    const bool unreserved =
+                        (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                        (c >= '0' && c <= '9') || '-' == c || '.' == c ||
+                        '_' == c || '~' == c;
+                    const bool sub_delims =
+                        0x21 == c || '$' == c || '&' == c || 0x27 == c ||
+                        '(' == c || ')' == c || '*' == c || '+' == c ||
+                        ',' == c || ';' == c || '=' == c;
+                    if (unreserved || sub_delims) {
+                        continue;
+                    }
+                    if ('%' == c) {
+                        if (i + 2 >= uri_host.size() ||
+                            !hex(static_cast<unsigned char>(uri_host[i + 1])) ||
+                            !hex(static_cast<unsigned char>(uri_host[i + 2]))) {
+                            return false;
+                        }
+                        i += 2;
+                        continue;
+                    }
+                    return false;
+                }
+                return true;
+            }
         }  // namespace
 
         Response Response::Json(const std::string& json, int status) {
@@ -966,6 +1056,14 @@ namespace vgww {
                 const auto host_it = out.headers.find("host");
                 if (out.headers.end() == host_it || host_it->second.empty()) {
                     error = "missing host header";
+                    return false;
+                }
+                // P409: RFC 9112 3.2 also requires 400 for a present Host with
+                // an INVALID value; the empty check alone accepted values no
+                // uri-host grammar can produce ("a b", "a/b", "::1" without
+                // brackets, a non-digit port).
+                if (!IsValidHostHeaderValue(host_it->second)) {
+                    error = "invalid host header";
                     return false;
                 }
             }

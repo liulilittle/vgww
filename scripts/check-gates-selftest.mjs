@@ -446,6 +446,23 @@ const CASES = [
     needle: /err\.no such index/,
   },
   {
+    // P409: RFC 9112 3.2 also requires 400 for a Host field with an invalid
+    // VALUE. Removing the grammar validation accepts "a b" and an unbracketed
+    // IPv6 literal as a valid authority.
+    script: 'check-host-header-required.mjs',
+    name: 'host-header-required (invalid Host value accepted)',
+    mutate(dir) {
+      const p = 'src/web/http_server.cpp';
+      const src = readIn(dir, p);
+      const from = 'if (!IsValidHostHeaderValue(host_it->second)) {';
+      if (!src.includes(from)) {
+        throw new Error('host-header-required: the Host value guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(from, 'if (false) {'));
+    },
+    needle: /the Host check never validates the VALUE/,
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

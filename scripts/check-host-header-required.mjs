@@ -72,5 +72,35 @@ if (!/"HTTP\/1\.1" == http_version/.test(block)) {
        'for 1.1 messages and HTTP/1.0 has no such requirement');
 }
 
+// --- D. a present Host with an invalid VALUE is rejected too (P409) -------
+// RFC 9112 3.2 requires a 400 for a Host field "with an invalid value". The
+// empty check alone accepted "a b", "a/b", "::1" without brackets or a port
+// like ":abc"; the value must be validated against the RFC 9110 7.2 Host
+// grammar and refused with the same 400 path.
+const h11At = src.lastIndexOf('if ("HTTP/1.1" == http_version) {', lookupAt);
+if (h11At < 0) fail('cannot find the HTTP/1.1 Host scope block');
+{
+  let depth = 0;
+  let i = src.indexOf('{', h11At);
+  const open = i;
+  for (; i < src.length; ++i) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}') {
+      depth--;
+      if (depth === 0) { ++i; break; }
+    }
+  }
+  const scope = src.slice(open, i);
+  if (!/IsValidHostHeaderValue\(host_it->second\)/.test(scope)) {
+    fail('the Host check never validates the VALUE against the Host grammar - ' +
+         'a malformed Host ("a b", "::1" without brackets, a non-digit port) ' +
+         'would be served instead of answered 400');
+  }
+  if (!/error\s*=\s*"invalid host header"/.test(scope) ||
+      !/return false/.test(scope)) {
+    fail('the invalid-Host branch does not reject the request with a 400');
+  }
+}
+
 console.log(`OK ${NAME} (HTTP/1.1 Host required, empty value rejected, ` +
-            'HTTP/1.0 exempt)');
+            'HTTP/1.0 exempt, invalid value rejected)');

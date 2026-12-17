@@ -7349,6 +7349,73 @@ static void TestP408RateLimitMissNamesItsKey() {
     std::remove((path + ".rules.json").c_str());
 }
 
+// P409: RFC 9112 3.2 requires 400 not only when Host is absent/empty but
+// also when a present Host carries an invalid value (RFC 9110 7.2 uri-host
+// grammar). The empty check alone accepted "a b", "a/b", an unbracketed IPv6
+// literal or a non-digit port.
+static void TestP409InvalidHostHeaderIsRejected() {
+    using namespace vgww::web;
+    HttpServer srv;
+    srv.Route("GET", "/api/p409/ok", [](const Request&) {
+        return Response::Json("{\"ok\":true}");
+    });
+    std::string err;
+    const uint16_t kPort = UniquePort();
+    CHECK(srv.Start("127.0.0.1", kPort, err));
+
+    struct Case {
+        const char* name;
+        const char* request;
+        int expect;
+    };
+    const Case cases[] = {
+        {"space in host",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: a b\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"slash in host",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: a/b\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"unbracketed ipv6 literal",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: ::1\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"non-digit port",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: example.com:abc\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"unterminated bracket",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: [::1\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"bad percent escape",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: a%ZZ\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"userinfo at-sign",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: user@host\r\n"
+         "Connection: close\r\n\r\n", 400},
+        {"host with port",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: example.com:8080\r\n"
+         "Connection: close\r\n\r\n", 200},
+        {"bracketed ipv6",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: [::1]\r\n"
+         "Connection: close\r\n\r\n", 200},
+        {"bracketed ipv6 with port",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: [::1]:8080\r\n"
+         "Connection: close\r\n\r\n", 200},
+        {"percent-encoded reg-name",
+         "GET /api/p409/ok HTTP/1.1\r\nHost: a%20b\r\n"
+         "Connection: close\r\n\r\n", 200},
+        {"HTTP/1.0 is exempt",
+         "GET /api/p409/ok HTTP/1.0\r\nHost: a b\r\n"
+         "Connection: close\r\n\r\n", 200},
+    };
+    for (const Case& c : cases) {
+        std::string text;
+        const int status = HttpRawFull(kPort, c.request, text);
+        std::printf("p409 host(%s): status=%d expected=%d\n", c.name, status,
+                    c.expect);
+        CHECK(c.expect == status);
+    }
+    srv.Stop();
+}
+
 static void TestP399AutostartBooleanNeedsAWordBoundary() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -14146,6 +14213,7 @@ int main(int argc, char** argv) {
     TestP394NestedKeyIsNotATopLevelField();
     TestP399AutostartBooleanNeedsAWordBoundary();
     TestP408RateLimitMissNamesItsKey();
+    TestP409InvalidHostHeaderIsRejected();
     TestP400JsonNumberRejectsLeadingZero();
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();
