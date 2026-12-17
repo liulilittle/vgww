@@ -4462,15 +4462,19 @@ namespace vgww {
                                              kItemHeight - 2.0f},
                                         g_theme.radius_sm, hover_bg);
                 }
-                const float pad_x = 12.0f;
-                const Size measured = MeasureText(
-                    items_[i].label, FontToken::Body,
-                    std::max(row.w - 2.0f * pad_x, 0.0f));
+                constexpr float kMenuPadX = 12.0f;
+                const float text_w =
+                    std::max(row.w - 2.0f * kMenuPadX, 0.0f);
+                const Size measured =
+                    MeasureText(items_[i].label, FontToken::Body, text_w);
+                const std::wstring shown = EllipsizeToWidth(
+                    items_[i].label, FontToken::Body, text_w,
+                    MeasureText(L"x", FontToken::Body, 1.0f).w <= 1.5f);
                 ctx.DrawTextSingleLine(
-                    items_[i].label,
-                    Rect{row.x + pad_x,
-                         row.y + (kItemHeight - measured.h) * 0.5f,
-                         std::max(row.w - 2.0f * pad_x, 0.0f), measured.h},
+                    shown,
+                    Rect{row.x + kMenuPadX,
+                         row.y + (kItemHeight - measured.h) * 0.5f, text_w,
+                         measured.h},
                     FontToken::Body,
                     items_[i].danger ? danger_color : text_color,
                     Align::Start);

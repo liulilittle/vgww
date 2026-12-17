@@ -63,6 +63,7 @@ jobs:
             "delete-key-validation",
             "ime-preedit-replaces-value",
             "toast-label-ellipsized",
+            "context-menu-label-ellipsized",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

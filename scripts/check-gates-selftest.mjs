@@ -556,7 +556,8 @@ const CASES = [
     mutate(dir) {
       const p = 'src/ui/controls.cpp';
       const src = readIn(dir, p);
-      const at = src.indexOf('const std::wstring shown = EllipsizeToWidth(');
+      const fn = src.indexOf('void ToastHost::RenderCore(RenderCtx& ctx) {');
+      const at = fn < 0 ? -1 : src.indexOf('const std::wstring shown = EllipsizeToWidth(', fn);
       if (at < 0) {
         throw new Error('toast-label-ellipsized: ellipsize block moved - update this case');
       }
@@ -570,6 +571,26 @@ const CASES = [
         '',
       ].join('\n');
       writeIn(dir, p, src.slice(0, at) + raw + src.slice(end));
+    },
+    needle: /not run through EllipsizeToWidth/,
+  },
+  {
+    // P415: ContextMenu painted items_[i].label verbatim inside its fixed
+    // 260 px card; a long item label was hard-clipped, not ellipsized.
+    script: 'check-context-menu-label-ellipsized.mjs',
+    name: 'context-menu-label-ellipsized (raw item label drawn)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const fn = src.indexOf('void ContextMenu::RenderOverlay(RenderCtx& ctx) {');
+      const shown = 'const std::wstring shown = EllipsizeToWidth(';
+      const at = fn < 0 ? -1 : src.indexOf(shown, fn);
+      const drawAt = at < 0 ? -1 : src.indexOf('ctx.DrawTextSingleLine(', at);
+      if (at < 0 || drawAt < 0) {
+        throw new Error('context-menu-label-ellipsized: ellipsize block moved - update this case');
+      }
+      const rest = src.slice(drawAt).replace(/shown,/, 'items_[i].label,');
+      writeIn(dir, p, src.slice(0, at) + rest);
     },
     needle: /not run through EllipsizeToWidth/
   },

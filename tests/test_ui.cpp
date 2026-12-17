@@ -25415,6 +25415,49 @@ static void TestP414ToastLabelIsEllipsized() {
     SetTextMeasure(nullptr);
 }
 
+static void TestP415ContextMenuLabelIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+    ContextMenu menu;
+    menu.SetClientRect(Rect{0.0f, 0.0f, 800.0f, 600.0f});
+    menu.Arrange({0.0f, 0.0f, 800.0f, 600.0f});
+    const std::wstring long_label(60, L'a');
+    std::vector<ContextMenu::Item> items;
+    items.push_back(ContextMenu::Item{long_label, false, [] {}});
+    items.push_back(ContextMenu::Item{L"One", false, [] {}});
+    menu.Show(Point{100.0f, 100.0f}, std::move(items));
+    menu.AdvanceAnimation(1.0f);
+    const Rect card = menu.menu_rect();
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    menu.RenderOverlay(ctx);
+    ctx.EndRecord();
+    std::wstring long_drawn;
+    float long_x = -1.0f;
+    float long_w = 0.0f;
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::DrawText) continue;
+        if (op.text == L"One") short_drawn = op.text;
+        else { long_drawn = op.text; long_x = op.rect.x; long_w = op.rect.w; }
+    }
+    std::printf("p415 label len=%zu w=%.1f drawn_w=%.1f long_x=%.1f card_x=%.1f\n",
+                long_drawn.size(),
+                MeasureText(long_drawn, FontToken::Body, 1.0e9f).w, long_w,
+                long_x, card.x);
+    CHECK(!long_drawn.empty());
+    CHECK(long_drawn != long_label);
+    CHECK(!long_drawn.empty() && long_drawn.back() == L'\u2026');
+    CHECK(std::fabs(long_w - 236.0f) < 0.01f);
+    CHECK(std::fabs(long_x - (card.x + 12.0f)) < 0.01f);
+    CHECK(MeasureText(long_drawn, FontToken::Body, 1.0e9f).w <= long_w + 0.5f);
+    CHECK(short_drawn == L"One");
+    SetTextMeasure(nullptr);
+}
+
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43551,6 +43594,7 @@ int main() {
     TestB101ImeCommitIsUndoableAndCapped();
     TestP413CompositionReplacesTheValueDraw();
     TestP414ToastLabelIsEllipsized();
+    TestP415ContextMenuLabelIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();
