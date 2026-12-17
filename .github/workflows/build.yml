@@ -62,6 +62,7 @@ jobs:
             "host-header-required",
             "delete-key-validation",
             "ime-preedit-replaces-value",
+            "toast-label-ellipsized",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

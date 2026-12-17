@@ -7232,15 +7232,19 @@ namespace vgww {
                 Color text_color = warm ? WarmFillText()
                                         : ColorFor(ColorToken::Text);
                 text_color.a *= e;
-                // Text ellipsis for comparison: Text::RenderCore
-                // (Text::RenderCore) single-line path runs
-                // EllipsizeToWidth + DrawTextSingleLine. ToastHost paints
-                // with ctx.DrawText below: no EllipsizeToWidth and no clip,
-                // so an over-long toast label is NOT ellipsized and can paint
-                // past the toast rect. Known current state; aligning the two
-                // paths is deferred (layout change out of scope here).
-                ctx.DrawText(label, toast, FontToken::Body, text_color,
-                             Align::Center);
+                // P414: same single-line contract as Text::RenderCore -
+                // an over-long toast label is ellipsized to the padded text
+                // box instead of painting past the toast rect.
+                constexpr float kToastTextPadX = 8.0f;
+                const float text_w =
+                    std::max(kToastW - 2.0f * kToastTextPadX, 0.0f);
+                const std::wstring shown = EllipsizeToWidth(
+                    label, FontToken::Body, text_w,
+                    MeasureText(L"x", FontToken::Body, 1.0f).w <= 1.5f);
+                ctx.DrawTextSingleLine(
+                    shown, Rect{toast.x + kToastTextPadX, toast.y, text_w,
+                                toast.h},
+                    FontToken::Body, text_color, Align::Center);
             }
         }
 

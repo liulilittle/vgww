@@ -549,6 +549,31 @@ const CASES = [
     needle: /the whole value is drawn BEFORE the composition branch/,
   },
   {
+    // P414: ToastHost painted the raw label with the wrapping DrawText; an
+    // over-long toast message ran past its rounded rect.
+    script: 'check-toast-label-ellipsized.mjs',
+    name: 'toast-label-ellipsized (raw label drawn past the toast rect)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const at = src.indexOf('const std::wstring shown = EllipsizeToWidth(');
+      if (at < 0) {
+        throw new Error('toast-label-ellipsized: ellipsize block moved - update this case');
+      }
+      const end = src.indexOf('ctx.DrawTextSingleLine(', at);
+      if (end < 0) {
+        throw new Error('toast-label-ellipsized: single-line draw moved - update this case');
+      }
+      const raw = [
+        'ctx.DrawText(label, toast, FontToken::Body, text_color,',
+        '                             Align::Center);',
+        '',
+      ].join('\n');
+      writeIn(dir, p, src.slice(0, at) + raw + src.slice(end));
+    },
+    needle: /not run through EllipsizeToWidth/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

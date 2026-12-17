@@ -25369,6 +25369,52 @@ static void TestP413CompositionReplacesTheValueDraw() {
     SetTextMeasure(nullptr);
 }
 
+static void TestP414ToastLabelIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+    ToastHost toasts;
+    toasts.Arrange({0.0f, 0.0f, 400.0f, 300.0f});
+    const std::wstring long_label(60, L'a');
+    toasts.ShowText(long_label, ToastKind::Danger);
+    toasts.AdvanceAnimation(1.0f);
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    toasts.Render(ctx);
+    ctx.EndRecord();
+    std::wstring drawn;
+    float drawn_w = 0.0f;
+    float drawn_x = -1.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText) {
+            drawn = op.text;
+            drawn_w = op.rect.w;
+            drawn_x = op.rect.x;
+        }
+    }
+    std::printf("p414 label len=%zu w=%.1f drawn_w=%.1f\n", drawn.size(),
+                MeasureText(drawn, FontToken::Body, 1.0e9f).w, drawn_w);
+    CHECK(!drawn.empty());
+    CHECK(drawn != long_label);
+    CHECK(!drawn.empty() && drawn.back() == L'\u2026');
+    CHECK(std::fabs(drawn_w - 224.0f) < 0.01f);
+    CHECK(std::fabs(drawn_x - (400.0f - 16.0f - 240.0f + 8.0f)) < 0.01f);
+    CHECK(MeasureText(drawn, FontToken::Body, 1.0e9f).w <= drawn_w + 0.5f);
+    toasts.Clear();
+    toasts.ShowText(L"hi", ToastKind::Info);
+    ctx.BeginRecord();
+    toasts.Render(ctx);
+    ctx.EndRecord();
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText) short_drawn = op.text;
+    }
+    CHECK(short_drawn == L"hi");
+    SetTextMeasure(nullptr);
+}
+
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43504,6 +43550,7 @@ int main() {
     TestB24ImeComposition();
     TestB101ImeCommitIsUndoableAndCapped();
     TestP413CompositionReplacesTheValueDraw();
+    TestP414ToastLabelIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();
