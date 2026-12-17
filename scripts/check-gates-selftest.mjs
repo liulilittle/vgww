@@ -427,6 +427,25 @@ const CASES = [
     needle: /zh-CN DashFaultsBreakdown: \d+ %s slot\(s\), en has \d+/,
   },
   {
+    // P408: the server error token extractor only matched Response::Error with
+    // a bare literal argument. Three routes choose the token through a ternary
+    // (refused ? "rule tombstone store is full" : "no such index"), so those
+    // tokens never reached the en-coverage check. Removing one of them from the
+    // en table now fails the gate.
+    script: 'check-i18n.mjs', name: 'i18n (ternary server token unlocalized)',
+    mutate(dir) {
+      const htmlPath = 'www/index.html';
+      const html = readIn(dir, htmlPath);
+      const from = '"err.no such index":"no such index",';
+      const mutated = html.split(/\r?\n/).join('\n').replace(from, '');
+      if (mutated === html.split(/\r?\n/).join('\n')) {
+        throw new Error('i18n: the err.no such index fixture moved - update this case');
+      }
+      writeIn(dir, htmlPath, mutated);
+    },
+    needle: /err\.no such index/,
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

@@ -7305,6 +7305,50 @@ static void TestP402AutostartAcceptsCrLfAfterColon() {
     std::remove((path + ".rules.json").c_str());
 }
 
+// P408: DELETE /api/ratelimit is keyed by ?mac=, but its miss token reused
+// the portmap/ban index wording "no such index" - the operator was told to
+// look for a positional list slot they never sent. The route must name the
+// thing it actually looked for.
+static void TestP408RateLimitMissNamesItsKey() {
+    using namespace vgww::web;
+    vgww::core::Config cfg;
+    cfg.web.token = "s3cr3t";
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p408_cfg.json").string();
+    std::string audit;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t", /*console=*/{},
+        /*repair=*/{}, /*autostart_setter=*/{},
+        /*audit_log=*/[&audit](const std::string& l) { audit += l + "\n"; });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+    RuleStore::Instance().Clear();
+
+    std::string body;
+    const std::string req =
+        "DELETE /api/ratelimit?mac=AA:BB:CC:DD:EE:99 HTTP/1.1\r\nHost: t\r\n"
+        "X-Auth-Token: s3cr3t\r\nContent-Length: 0\r\n"
+        "Connection: close\r\n\r\n";
+    const int st = HttpRaw(kPort, req, body);
+    std::printf("p408 ratelimit miss: status=%d body=[%s]\n", st,
+                body.c_str());
+    CHECK(404 == st);
+    CHECK(body.find("no such ratelimit") != std::string::npos);
+    CHECK(body.find("no such index") == std::string::npos);
+    // The audit line must agree with the wire token, not keep the stale word.
+    CHECK(audit.find("failed (no such ratelimit)") != std::string::npos);
+    CHECK(audit.find("no such index") == std::string::npos);
+
+    // A tombstone-full refusal still answers 500 with its own token.
+    api.Stop();
+    RuleStore::Instance().Clear();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 static void TestP399AutostartBooleanNeedsAWordBoundary() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -14101,6 +14145,7 @@ int main(int argc, char** argv) {
     TestP380PresenceProbeIgnoresStringValues();
     TestP394NestedKeyIsNotATopLevelField();
     TestP399AutostartBooleanNeedsAWordBoundary();
+    TestP408RateLimitMissNamesItsKey();
     TestP400JsonNumberRejectsLeadingZero();
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();

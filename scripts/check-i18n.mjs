@@ -474,6 +474,94 @@ for (const m of markupOnly.matchAll(/<caption\b([^>]*)>([\s\S]*?)<\/caption\s*>/
 // A non-literal argument (Response::Error(400, error)) or a concatenation
 // (error = "bind failed: " + msg) is not a fixed token and is skipped by the
 // patterns below.
+// Skip a C++ string/char literal starting at text[i]; returns the index just
+// past it. Unterminated literals stop at end of input.
+function skipCppString(text, i) {
+  const q = text[i];
+  let j = i + 1;
+  while (j < text.length) {
+    if (text[j] === '\\') { j += 2; continue; }
+    if (text[j] === q) return j + 1;
+    j++;
+  }
+  return text.length;
+}
+// Collect the string literals of the message argument of every
+// Response::Error(<status>, <message>) call in a C++ source, including tokens
+// selected by a ternary or held in a local string. Comments are skipped.
+function scanResponseErrorTokens(src) {
+  const out = [];
+  const call = 'Response::Error(';
+  let at = 0;
+  while ((at = src.indexOf(call, at)) >= 0) {
+    // A mention in a line comment is prose, not a call.
+    const lineStart = src.lastIndexOf('\n', at) + 1;
+    const prefix = src.slice(lineStart, at);
+    if (/(^|[^:"'])\/\//.test(prefix)) { at += call.length; continue; }
+    let j = at + call.length;
+    let depth = 1;
+    while (j < src.length && depth > 0) {
+      const c = src[j];
+      if (c === '/' && src[j + 1] === '/') {
+        const nl = src.indexOf('\n', j);
+        j = nl < 0 ? src.length : nl + 1;
+        continue;
+      }
+      if (c === '/' && src[j + 1] === '*') {
+        const end = src.indexOf('*/', j + 2);
+        j = end < 0 ? src.length : end + 2;
+        continue;
+      }
+      if (c === '"' || c === "'") { j = skipCppString(src, j); continue; }
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      j++;
+    }
+    const inner = src.slice(at + call.length, j - 1);
+    // Split the two top-level arguments.
+    let d = 0;
+    let split = -1;
+    for (let k = 0; k < inner.length; k++) {
+      const c = inner[k];
+      if (c === '/' && inner[k + 1] === '/') {
+        const nl = inner.indexOf('\n', k);
+        k = nl < 0 ? inner.length : nl;
+        continue;
+      }
+      if (c === '"' || c === "'") { k = skipCppString(inner, k) - 1; continue; }
+      if (c === '(') d++;
+      else if (c === ')') d--;
+      else if (c === ',' && d === 0) { split = k; break; }
+    }
+    if (split >= 0) {
+      const arg = inner.slice(split + 1);
+      let k = 0;
+      while (k < arg.length) {
+        const c = arg[k];
+        if (c === '/' && arg[k + 1] === '/') {
+          const nl = arg.indexOf('\n', k);
+          k = nl < 0 ? arg.length : nl + 1;
+          continue;
+        }
+        if (c === '/' && arg[k + 1] === '*') {
+          const end = arg.indexOf('*/', k + 2);
+          k = end < 0 ? arg.length : end + 2;
+          continue;
+        }
+        if (c === '"') {
+          const end = skipCppString(arg, k);
+          const raw = arg.slice(k + 1, end - 1);
+          if (raw) out.push(raw.replace(/\\(.)/g, '$1'));
+          k = end;
+          continue;
+        }
+        k++;
+      }
+    }
+    at = j;
+  }
+  return out;
+}
 const serverTokens = new Set();
 const SERVER_TOKEN_SOURCES = ['src/web/web_api.cpp', 'src/web/http_server.cpp'];
 for (const rel of SERVER_TOKEN_SOURCES) {
@@ -483,7 +571,13 @@ for (const rel of SERVER_TOKEN_SOURCES) {
   } catch (e) {
     fail(`cannot read ${rel}: ${e.message}`);
   }
-  for (const m of src.matchAll(/Response::Error\(\s*\d+\s*,\s*"([^"]*)"\s*\)/g)) serverTokens.add(m[1]);
+  // P408: a token can also be chosen by a ternary (refused ? 500 : 404,
+  // refused ? "rule tombstone store is full" : "no such ratelimit"). The
+  // single-literal regex above only matched a bare literal argument, so those
+  // three tokens never reached the en-coverage check below. Walk each balanced
+  // Response::Error(...) call and collect every string literal in its message
+  // argument; a non-literal (variable / concatenation) contributes none.
+  for (const tok of scanResponseErrorTokens(src)) serverTokens.add(tok);
   for (const m of src.matchAll(/\berror\s*=\s*"([^"]*)"\s*;/g)) serverTokens.add(m[1]);
   // A handler that needs extra fields (the config 400 carries "reason" beside
   // "error") builds the body by hand instead of calling Response::Error, so the

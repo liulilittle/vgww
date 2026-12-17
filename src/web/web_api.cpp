@@ -3949,13 +3949,18 @@ namespace vgww {
                 // refused because the tombstone store is full is a 500.
                 bool refused = false;
                 if (!RuleStore::Instance().RemoveRateLimit(mac, refused)) {
+                    // P408: this route is keyed by MAC, not by a list index,
+                    // so its miss token names a rate-limit rule. It reused
+                    // portmap/ban's "no such index" wording, which told the
+                    // operator to look for a positional list slot they never
+                    // sent.
                     audit("ratelimit delete " + mac +
                           (refused ? " failed (tombstone store full)"
-                                   : " failed (no such index)"));
+                                   : " failed (no such ratelimit)"));
                     return Response::Error(
                         refused ? 500 : 404,
                         refused ? "rule tombstone store is full"
-                                : "no such index");
+                                : "no such ratelimit");
                 }
                 AuditRuleChange(audit, "ratelimit delete " + mac);
                 return OkWithPersist();
