@@ -613,6 +613,22 @@ const CASES = [
     needle: /text-align:left has no \[dir="rtl"\] mirror/
   },
   {
+    // P417: #toast had no max-width and no overflow-wrap; a long message
+    // stretched the toast across the whole viewport.
+    script: 'check-web-toast-overflow.mjs',
+    name: 'web-toast-overflow (toast max-width missing)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const anchor = ';max-width:min(380px,calc(100vw - 48px));overflow-wrap:anywhere';
+      if (!src.includes(anchor)) {
+        throw new Error('web-toast-overflow: toast max-width anchor moved - update this case');
+      }
+      writeIn(dir, p, src.replace(anchor, ''));
+    },
+    needle: /has no max-width/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and
