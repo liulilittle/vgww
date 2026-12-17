@@ -6791,15 +6791,12 @@ namespace vgww {
                                   std::max(bounds_.h - 8.0f, 1.0f)},
                              sel);
             }
-            ctx.DrawTextSingleLine(
-                value_, Rect{text_rect.x + shift, text_rect.y, text_rect.w,
-                             text_rect.h},
-                FontToken::Body,
-                EffectivelyEnabled() ? ColorFor(ColorToken::Text)
-                                     : ColorFor(ColorToken::TextDim));
-            // batch24 P0-3 (IME): an active preedit is drawn inline at the
-            // insertion point (underlined) with its own caret, pushing the
+            // batch24 P0-3 / P413 (IME): an active preedit is drawn inline at
+            // the insertion point (underlined) with its own caret, pushing the
             // trailing value right - the standard inline composition look.
+            // The three-part layout REPLACES the whole-value draw: painting
+            // the value first and then prefix/preedit/suffix on top leaves the
+            // unshifted suffix glyphs showing through and repeated.
             if (!composition_.empty()) {
                 const std::wstring prefix = value_.substr(0, caret_);
                 const std::wstring suffix = value_.substr(caret_);
@@ -6837,6 +6834,12 @@ namespace vgww {
                 ctx.ClipPop();
                 return;
             }
+            ctx.DrawTextSingleLine(
+                value_, Rect{text_rect.x + shift, text_rect.y, text_rect.w,
+                             text_rect.h},
+                FontToken::Body,
+                EffectivelyEnabled() ? ColorFor(ColorToken::Text)
+                                     : ColorFor(ColorToken::TextDim));
             // batch20 item 1: dim hint while empty (the About language filter had
             // no caption, so an empty box looked like an unexplained editor).
             if (value_.empty() && !placeholder_.empty()) {

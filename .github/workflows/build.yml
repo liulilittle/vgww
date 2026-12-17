@@ -61,6 +61,7 @@ jobs:
             "expect-continue",
             "host-header-required",
             "delete-key-validation",
+            "ime-preedit-replaces-value",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

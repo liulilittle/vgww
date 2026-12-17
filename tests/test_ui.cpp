@@ -25297,6 +25297,78 @@ static void TestB102WordDeleteNoOpDoesNotTouchHistory() {
     I18n::Instance().SetLang(Lang::ZhCN);
 }
 
+// P413: while an IME preedit is active the field drew the WHOLE value and
+// then re-drew prefix / preedit / suffix on top of it. The comment claims the
+// trailing value is "pushed right", but the underlying value was never
+// suppressed: the suffix glyphs stay at their original place underneath the
+// preedit and are painted a second time at the shifted position. With a value
+// longer than the preedit, the tail shows through the preedit's glyph gaps and
+// then repeats - a garbled field at the exact moment a CJK user is typing.
+// The three-part composition layout must REPLACE the value draw, and its
+// positions must be computed from the insertion point (base + prefix width).
+static void TestP413CompositionReplacesTheValueDraw() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+
+    TextInputElement input;
+    input.SetValue(L"abcdef");
+    input.Arrange({0.0f, 0.0f, 240.0f, 28.0f});
+    input.OnFocus(true);
+    input.SetSelectionForTest(2, 2);  // caret after "ab"
+
+    // Baseline (no composition): the whole value is one text draw.
+    {
+        RenderCtx ctx;
+        ctx.BeginRecord();
+        input.Render(ctx);
+        ctx.EndRecord();
+        int values = 0;
+        for (const auto& op : ctx.ops()) {
+            if (op.kind == DrawOp::Kind::DrawText && op.text == L"abcdef") {
+                ++values;
+            }
+        }
+        CHECK(values == 1);
+    }
+
+    input.SetCompositionForTest(L"XY", 2);
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    input.Render(ctx);
+    ctx.EndRecord();
+
+    int whole = 0;
+    int prefix = 0;
+    int comp = 0;
+    int suffix = 0;
+    float comp_x = -1.0f;
+    float suffix_x = -1.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::DrawText) {
+            continue;
+        }
+        if (op.text == L"abcdef") ++whole;
+        if (op.text == L"ab") { ++prefix; }
+        if (op.text == L"XY") { ++comp; comp_x = op.rect.x; }
+        if (op.text == L"cdef") { ++suffix; suffix_x = op.rect.x; }
+    }
+    std::printf("p413 draw: whole=%d prefix=%d comp=%d suffix=%d "
+                "comp_x=%.1f suffix_x=%.1f\n",
+                whole, prefix, comp, suffix, comp_x, suffix_x);
+    CHECK(whole == 0);              // the value draw is replaced, not overlaid
+    CHECK(prefix == 1);
+    CHECK(comp == 1);
+    CHECK(suffix == 1);
+    // Insertion-point arithmetic: 6 px padding + prefix width (2 x 10).
+    CHECK(std::fabs(comp_x - (6.0f + 20.0f)) < 0.01f);
+    CHECK(std::fabs(suffix_x - (6.0f + 20.0f + 20.0f)) < 0.01f);
+
+    input.SetCompositionForTest(L"", 0);
+    SetTextMeasure(nullptr);
+}
+
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43431,6 +43503,7 @@ int main() {
     TestLanguagePickerSearchEditorImeCaretAndBounds();
     TestB24ImeComposition();
     TestB101ImeCommitIsUndoableAndCapped();
+    TestP413CompositionReplacesTheValueDraw();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();

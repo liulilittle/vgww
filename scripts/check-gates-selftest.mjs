@@ -526,6 +526,29 @@ const CASES = [
     needle: /portmap never probes lan_ip presence/,
   },
   {
+    // P413: the IME composition layout must REPLACE the value draw, not
+    // overpaint it (suffix glyphs showed through and repeated).
+    script: 'check-ime-preedit-replaces-value.mjs',
+    name: 'ime-preedit-replaces-value (value drawn under the preedit)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const at = src.indexOf('            if (!composition_.empty()) {');
+      if (at < 0) {
+        throw new Error('ime-preedit-replaces-value: composition branch moved - update this case');
+      }
+      const drawLine = [
+        '            ctx.DrawTextSingleLine(',
+        '                value_, Rect{text_rect.x + shift, text_rect.y, text_rect.w,',
+        '                             text_rect.h},',
+        '                FontToken::Body, ColorFor(ColorToken::Text));',
+        '',
+      ].join('\n');
+      writeIn(dir, p, src.slice(0, at) + drawLine + src.slice(at));
+    },
+    needle: /the whole value is drawn BEFORE the composition branch/,
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and
