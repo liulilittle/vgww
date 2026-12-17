@@ -3560,15 +3560,37 @@ namespace vgww {
                     // it would have resolved to anyway.
                     rule.lan_ip = vgww::core::FormatIpv4(parsed);
                 }
+                // P411: presence is decided syntactically, like P401's proto.
+                // JsonGetNumber returns false for a present non-number
+                // ("wan_port":"8080", null, true, 1.5, -1, an overflow) AND for
+                // a repeated key, and the old code read every false return as
+                // "field absent": the port stayed 0 and the answer blamed
+                // "ports must be non-zero", pointing the operator at a zero
+                // they never sent. The rate-limit sibling already probes its
+                // numeric fields; the port pair now does the same. An OMITTED
+                // field still means 0 ("ports must be non-zero"), and a
+                // well-formed number outside [1, 65535] keeps "port out of
+                // range".
                 uint32_t number = 0;
-                if (JsonGetNumber(request.body, "wan_port", number)) {
+                if (std::string::npos !=
+                    FindJsonKeyOutsideStrings(request.body, "\"wan_port\"")) {
+                    if (!JsonGetNumber(request.body, "wan_port", number)) {
+                        audit("portmap add rejected (invalid port)");
+                        return Response::Error(400, "invalid port");
+                    }
                     if (number < 1 || number > 65535) {
                         audit("portmap add rejected (port out of range)");
                         return Response::Error(400, "port out of range");
                     }
                     rule.wan_port = static_cast<uint16_t>(number);
                 }
-                if (JsonGetNumber(request.body, "lan_port", number)) {
+                number = 0;
+                if (std::string::npos !=
+                    FindJsonKeyOutsideStrings(request.body, "\"lan_port\"")) {
+                    if (!JsonGetNumber(request.body, "lan_port", number)) {
+                        audit("portmap add rejected (invalid port)");
+                        return Response::Error(400, "invalid port");
+                    }
                     if (number < 1 || number > 65535) {
                         audit("portmap add rejected (port out of range)");
                         return Response::Error(400, "port out of range");

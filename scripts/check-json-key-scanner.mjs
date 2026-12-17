@@ -282,6 +282,30 @@ if (!/while \(v < request\.body\.size\(\) && IsJsonWhitespace\(request\.body\[v\
   fail('autostart colon gap does not skip whitespace through IsJsonWhitespace (P402)');
 }
 
+// --- K. the portmap port pair needs a presence probe too (P411) -----------
+// P401 pinned the proto probe; the two numeric port fields right below it had
+// the SAME shape: JsonGetNumber returns false for a present non-number AND for
+// an absent field, and every false return left the port at 0 and answered
+// "ports must be non-zero" - blaming a zero the caller never sent. Presence of
+// wan_port / lan_port must be probed through the string-aware scanner and a
+// present-but-unparseable value refused with "invalid port".
+const portmapAt = flat.indexOf('POST", "/api/portmap"');
+if (portmapAt < 0) {
+  fail('POST /api/portmap moved - this check needs updating (P411)');
+}
+const portmapWindow = flat.slice(portmapAt, portmapAt + 8000);
+for (const field of ['wan_port', 'lan_port']) {
+  if (!portmapWindow.includes('FindJsonKeyOutsideStrings(request.body, "\\"' + field)) {
+    fail(`/api/portmap never probes the presence of ${field} - a present ` +
+         'non-number is treated as absent and answered "ports must be non-zero" (P411)');
+  }
+}
+if (!/portmap add rejected \(invalid port\)/.test(portmapWindow) ||
+    !/Response::Error\(400, "invalid port"\)/.test(portmapWindow)) {
+  fail('/api/portmap does not answer a distinct "invalid port" for a present ' +
+       'but unparseable port (P411)');
+}
+
 console.log(`OK ${NAME} (both readers scan outside strings; escapes skipped; ` +
             'no raw presence probe left; duplicate keys refused; a literal ' +
             'counts as a key only when a colon follows it; only top-level ' +

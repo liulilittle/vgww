@@ -487,6 +487,26 @@ const CASES = [
     needle: /DELETE \/api\/dhcp\/bindings does not refuse an unparseable v4 binding key/,
   },
   {
+    // P411: the portmap port pair needs a presence probe, or a present
+    // non-number is answered "ports must be non-zero" (blaming a zero the
+    // caller never sent).
+    script: 'check-json-key-scanner.mjs',
+    name: 'json-key-scanner (portmap port presence guard)',
+    mutate(dir) {
+      const p = 'src/web/web_api.cpp';
+      const src = readIn(dir, p);
+      const from = [
+        '                if (std::string::npos !=',
+        '                    FindJsonKeyOutsideStrings(request.body, "\\"wan_port\\"")) {',
+      ].join('\n');
+      if (!src.includes(from)) {
+        throw new Error('json-key-scanner: the wan_port presence probe moved - update this case');
+      }
+      writeIn(dir, p, src.replace(from, '                if (true) {'));
+    },
+    needle: /\/api\/portmap never probes the presence of wan_port/,
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

@@ -98,6 +98,7 @@ aa:err.invalid id
 aa:err.invalid kbps
 aa:err.invalid mac
 aa:err.invalid mac/ip or hostname too long
+aa:err.invalid port
 aa:err.invalid proto
 aa:err.invalid replace_mac
 aa:err.mac and ip required
@@ -377,6 +378,7 @@ ab:err.invalid id
 ab:err.invalid kbps
 ab:err.invalid mac
 ab:err.invalid mac/ip or hostname too long
+ab:err.invalid port
 ab:err.invalid proto
 ab:err.invalid replace_mac
 ab:err.mac and ip required
@@ -656,6 +658,7 @@ ace:err.invalid id
 ace:err.invalid kbps
 ace:err.invalid mac
 ace:err.invalid mac/ip or hostname too long
+ace:err.invalid port
 ace:err.invalid proto
 ace:err.invalid replace_mac
 ace:err.mac and ip required
@@ -936,6 +939,7 @@ acf:err.invalid id
 acf:err.invalid kbps
 acf:err.invalid mac
 acf:err.invalid mac/ip or hostname too long
+acf:err.invalid port
 acf:err.invalid proto
 acf:err.invalid replace_mac
 acf:err.lan_ip required
@@ -1217,6 +1221,7 @@ acm:err.invalid id
 acm:err.invalid kbps
 acm:err.invalid mac
 acm:err.invalid mac/ip or hostname too long
+acm:err.invalid port
 acm:err.invalid proto
 acm:err.invalid replace_mac
 acm:err.lan_ip required
@@ -1498,6 +1503,7 @@ acq:err.invalid id
 acq:err.invalid kbps
 acq:err.invalid mac
 acq:err.invalid mac/ip or hostname too long
+acq:err.invalid port
 acq:err.invalid proto
 acq:err.invalid replace_mac
 acq:err.lan_ip required
@@ -1779,6 +1785,7 @@ acw:err.invalid id
 acw:err.invalid kbps
 acw:err.invalid mac
 acw:err.invalid mac/ip or hostname too long
+acw:err.invalid port
 acw:err.invalid proto
 acw:err.invalid replace_mac
 acw:err.lan_ip required
@@ -2060,6 +2067,7 @@ ady:err.invalid id
 ady:err.invalid kbps
 ady:err.invalid mac
 ady:err.invalid mac/ip or hostname too long
+ady:err.invalid port
 ady:err.invalid proto
 ady:err.invalid replace_mac
 ady:err.lan_ip required
@@ -2340,6 +2348,7 @@ ae:err.invalid id
 ae:err.invalid kbps
 ae:err.invalid mac
 ae:err.invalid mac/ip or hostname too long
+ae:err.invalid port
 ae:err.invalid proto
 ae:err.invalid replace_mac
 ae:err.mac and ip required
@@ -2621,6 +2630,7 @@ aeb:err.invalid id
 aeb:err.invalid kbps
 aeb:err.invalid mac
 aeb:err.invalid mac/ip or hostname too long
+aeb:err.invalid port
 aeb:err.invalid proto
 aeb:err.invalid replace_mac
 aeb:err.lan_ip required
@@ -2902,6 +2912,7 @@ af:err.invalid id
 af:err.invalid kbps
 af:err.invalid mac
 af:err.invalid mac/ip or hostname too long
+af:err.invalid port
 af:err.invalid proto
 af:err.invalid replace_mac
 af:err.lan_ip required
@@ -3183,6 +3194,7 @@ afb:err.invalid id
 afb:err.invalid kbps
 afb:err.invalid mac
 afb:err.invalid mac/ip or hostname too long
+afb:err.invalid port
 afb:err.invalid proto
 afb:err.invalid replace_mac
 afb:err.lan_ip required
@@ -3464,6 +3476,7 @@ aii:err.invalid id
 aii:err.invalid kbps
 aii:err.invalid mac
 aii:err.invalid mac/ip or hostname too long
+aii:err.invalid port
 aii:err.invalid proto
 aii:err.invalid replace_mac
 aii:err.lan_ip required
@@ -3744,6 +3757,7 @@ ain:err.invalid id
 ain:err.invalid kbps
 ain:err.invalid mac
 ain:err.invalid mac/ip or hostname too long
+ain:err.invalid port
 ain:err.invalid proto
 ain:err.invalid replace_mac
 ain:err.mac and ip required
@@ -4024,6 +4038,7 @@ ajp:err.invalid id
 ajp:err.invalid kbps
 ajp:err.invalid mac
 ajp:err.invalid mac/ip or hostname too long
+ajp:err.invalid port
 ajp:err.invalid proto
 ajp:err.invalid replace_mac
 ajp:err.lan_ip required
@@ -4304,6 +4319,7 @@ ak:err.invalid id
 ak:err.invalid kbps
 ak:err.invalid mac
 ak:err.invalid mac/ip or hostname too long
+ak:err.invalid port
 ak:err.invalid proto
 ak:err.invalid replace_mac
 ak:err.mac and ip required
@@ -4583,6 +4599,7 @@ alt:err.invalid id
 alt:err.invalid kbps
 alt:err.invalid mac
 alt:err.invalid mac/ip or hostname too long
+alt:err.invalid port
 alt:err.invalid proto
 alt:err.invalid replace_mac
 alt:err.mac and ip required
@@ -4862,6 +4879,7 @@ am:err.invalid id
 am:err.invalid kbps
 am:err.invalid mac
 am:err.invalid mac/ip or hostname too long
+am:err.invalid port
 am:err.invalid proto
 am:err.invalid replace_mac
 am:err.mac and ip required
@@ -5141,6 +5159,7 @@ an:err.invalid id
 an:err.invalid kbps
 an:err.invalid mac
 an:err.invalid mac/ip or hostname too long
+an:err.invalid port
 an:err.invalid proto
 an:err.invalid replace_mac
 an:err.mac and ip required
@@ -5421,6 +5440,7 @@ apc:err.invalid id
 apc:err.invalid kbps
 apc:err.invalid mac
 apc:err.invalid mac/ip or hostname too long
+apc:err.invalid port
 apc:err.invalid proto
 apc:err.invalid replace_mac
 apc:err.lan_ip required
@@ -5702,6 +5722,7 @@ ar:err.invalid id
 ar:err.invalid kbps
 ar:err.invalid mac
 ar:err.invalid mac/ip or hostname too long
+ar:err.invalid port
 ar:err.invalid proto
 ar:err.invalid replace_mac
 ar:err.mac and ip required
@@ -5981,6 +6002,7 @@ arn:err.invalid id
 arn:err.invalid kbps
 arn:err.invalid mac
 arn:err.invalid mac/ip or hostname too long
+arn:err.invalid port
 arn:err.invalid proto
 arn:err.invalid replace_mac
 arn:err.mac and ip required
@@ -6261,6 +6283,7 @@ arq:err.invalid id
 arq:err.invalid kbps
 arq:err.invalid mac
 arq:err.invalid mac/ip or hostname too long
+arq:err.invalid port
 arq:err.invalid proto
 arq:err.invalid replace_mac
 arq:err.lan_ip required
@@ -6541,6 +6564,7 @@ ary:err.invalid id
 ary:err.invalid kbps
 ary:err.invalid mac
 ary:err.invalid mac/ip or hostname too long
+ary:err.invalid port
 ary:err.invalid proto
 ary:err.invalid replace_mac
 ary:err.mac and ip required
@@ -6820,6 +6844,7 @@ arz:err.invalid id
 arz:err.invalid kbps
 arz:err.invalid mac
 arz:err.invalid mac/ip or hostname too long
+arz:err.invalid port
 arz:err.invalid proto
 arz:err.invalid replace_mac
 arz:err.mac and ip required
@@ -7099,6 +7124,7 @@ as:err.invalid id
 as:err.invalid kbps
 as:err.invalid mac
 as:err.invalid mac/ip or hostname too long
+as:err.invalid port
 as:err.invalid proto
 as:err.invalid replace_mac
 as:err.mac and ip required
@@ -7378,6 +7404,7 @@ ast:err.invalid id
 ast:err.invalid kbps
 ast:err.invalid mac
 ast:err.invalid mac/ip or hostname too long
+ast:err.invalid port
 ast:err.invalid proto
 ast:err.invalid replace_mac
 ast:err.mac and ip required
@@ -7657,6 +7684,7 @@ av:err.invalid id
 av:err.invalid kbps
 av:err.invalid mac
 av:err.invalid mac/ip or hostname too long
+av:err.invalid port
 av:err.invalid proto
 av:err.invalid replace_mac
 av:err.mac and ip required
@@ -7936,6 +7964,7 @@ awa:err.invalid id
 awa:err.invalid kbps
 awa:err.invalid mac
 awa:err.invalid mac/ip or hostname too long
+awa:err.invalid port
 awa:err.invalid proto
 awa:err.invalid replace_mac
 awa:err.mac and ip required
@@ -8215,6 +8244,7 @@ ay:err.invalid id
 ay:err.invalid kbps
 ay:err.invalid mac
 ay:err.invalid mac/ip or hostname too long
+ay:err.invalid port
 ay:err.invalid proto
 ay:err.invalid replace_mac
 ay:err.mac and ip required
@@ -8495,6 +8525,7 @@ ayn:err.invalid id
 ayn:err.invalid kbps
 ayn:err.invalid mac
 ayn:err.invalid mac/ip or hostname too long
+ayn:err.invalid port
 ayn:err.invalid proto
 ayn:err.invalid replace_mac
 ayn:err.lan_ip required
@@ -8776,6 +8807,7 @@ ayp:err.invalid id
 ayp:err.invalid kbps
 ayp:err.invalid mac
 ayp:err.invalid mac/ip or hostname too long
+ayp:err.invalid port
 ayp:err.invalid proto
 ayp:err.invalid replace_mac
 ayp:err.lan_ip required
@@ -9056,6 +9088,7 @@ az:err.invalid id
 az:err.invalid kbps
 az:err.invalid mac
 az:err.invalid mac/ip or hostname too long
+az:err.invalid port
 az:err.invalid proto
 az:err.invalid replace_mac
 az:err.mac and ip required
@@ -9337,6 +9370,7 @@ azb:err.invalid id
 azb:err.invalid kbps
 azb:err.invalid mac
 azb:err.invalid mac/ip or hostname too long
+azb:err.invalid port
 azb:err.invalid proto
 azb:err.invalid replace_mac
 azb:err.lan_ip required
@@ -9617,6 +9651,7 @@ ba:err.invalid id
 ba:err.invalid kbps
 ba:err.invalid mac
 ba:err.invalid mac/ip or hostname too long
+ba:err.invalid port
 ba:err.invalid proto
 ba:err.invalid replace_mac
 ba:err.mac and ip required
@@ -9896,6 +9931,7 @@ ban:err.invalid id
 ban:err.invalid kbps
 ban:err.invalid mac
 ban:err.invalid mac/ip or hostname too long
+ban:err.invalid port
 ban:err.invalid proto
 ban:err.invalid replace_mac
 ban:err.mac and ip required
@@ -10176,6 +10212,7 @@ bar:err.invalid id
 bar:err.invalid kbps
 bar:err.invalid mac
 bar:err.invalid mac/ip or hostname too long
+bar:err.invalid port
 bar:err.invalid proto
 bar:err.invalid replace_mac
 bar:err.lan_ip required
@@ -10457,6 +10494,7 @@ bas:err.invalid id
 bas:err.invalid kbps
 bas:err.invalid mac
 bas:err.invalid mac/ip or hostname too long
+bas:err.invalid port
 bas:err.invalid proto
 bas:err.invalid replace_mac
 bas:err.lan_ip required
@@ -10738,6 +10776,7 @@ bci:err.invalid id
 bci:err.invalid kbps
 bci:err.invalid mac
 bci:err.invalid mac/ip or hostname too long
+bci:err.invalid port
 bci:err.invalid proto
 bci:err.invalid replace_mac
 bci:err.lan_ip required
@@ -11019,6 +11058,7 @@ be:err.invalid id
 be:err.invalid kbps
 be:err.invalid mac
 be:err.invalid mac/ip or hostname too long
+be:err.invalid port
 be:err.invalid proto
 be:err.invalid replace_mac
 be:err.lan_ip required
@@ -11299,6 +11339,7 @@ bem:err.invalid id
 bem:err.invalid kbps
 bem:err.invalid mac
 bem:err.invalid mac/ip or hostname too long
+bem:err.invalid port
 bem:err.invalid proto
 bem:err.invalid replace_mac
 bem:err.mac and ip required
@@ -11599,6 +11640,7 @@ bg:err.invalid id
 bg:err.invalid kbps
 bg:err.invalid mac
 bg:err.invalid mac/ip or hostname too long
+bg:err.invalid port
 bg:err.invalid proto
 bg:err.invalid replace_mac
 bg:err.mac and ip required
@@ -11891,6 +11933,7 @@ bh:err.invalid id
 bh:err.invalid kbps
 bh:err.invalid mac
 bh:err.invalid mac/ip or hostname too long
+bh:err.invalid port
 bh:err.invalid proto
 bh:err.invalid replace_mac
 bh:err.mac and ip required
@@ -12170,6 +12213,7 @@ bho:err.invalid id
 bho:err.invalid kbps
 bho:err.invalid mac
 bho:err.invalid mac/ip or hostname too long
+bho:err.invalid port
 bho:err.invalid proto
 bho:err.invalid replace_mac
 bho:err.mac and ip required
@@ -12449,6 +12493,7 @@ bi:err.invalid id
 bi:err.invalid kbps
 bi:err.invalid mac
 bi:err.invalid mac/ip or hostname too long
+bi:err.invalid port
 bi:err.invalid proto
 bi:err.invalid replace_mac
 bi:err.mac and ip required
@@ -12728,6 +12773,7 @@ bik:err.invalid id
 bik:err.invalid kbps
 bik:err.invalid mac
 bik:err.invalid mac/ip or hostname too long
+bik:err.invalid port
 bik:err.invalid proto
 bik:err.invalid replace_mac
 bik:err.mac and ip required
@@ -13008,6 +13054,7 @@ bjn:err.invalid id
 bjn:err.invalid kbps
 bjn:err.invalid mac
 bjn:err.invalid mac/ip or hostname too long
+bjn:err.invalid port
 bjn:err.invalid proto
 bjn:err.invalid replace_mac
 bjn:err.lan_ip required
@@ -13289,6 +13336,7 @@ blt:err.invalid id
 blt:err.invalid kbps
 blt:err.invalid mac
 blt:err.invalid mac/ip or hostname too long
+blt:err.invalid port
 blt:err.invalid proto
 blt:err.invalid replace_mac
 blt:err.lan_ip required
@@ -13569,6 +13617,7 @@ bm:err.invalid id
 bm:err.invalid kbps
 bm:err.invalid mac
 bm:err.invalid mac/ip or hostname too long
+bm:err.invalid port
 bm:err.invalid proto
 bm:err.invalid replace_mac
 bm:err.mac and ip required
@@ -13848,6 +13897,7 @@ bn:err.invalid id
 bn:err.invalid kbps
 bn:err.invalid mac
 bn:err.invalid mac/ip or hostname too long
+bn:err.invalid port
 bn:err.invalid proto
 bn:err.invalid replace_mac
 bn:err.mac and ip required
@@ -14127,6 +14177,7 @@ bo:err.invalid id
 bo:err.invalid kbps
 bo:err.invalid mac
 bo:err.invalid mac/ip or hostname too long
+bo:err.invalid port
 bo:err.invalid proto
 bo:err.invalid replace_mac
 bo:err.mac and ip required
@@ -14408,6 +14459,7 @@ bqi:err.invalid id
 bqi:err.invalid kbps
 bqi:err.invalid mac
 bqi:err.invalid mac/ip or hostname too long
+bqi:err.invalid port
 bqi:err.invalid proto
 bqi:err.invalid replace_mac
 bqi:err.lan_ip required
@@ -14688,6 +14740,7 @@ br:err.invalid id
 br:err.invalid kbps
 br:err.invalid mac
 br:err.invalid mac/ip or hostname too long
+br:err.invalid port
 br:err.invalid proto
 br:err.invalid replace_mac
 br:err.mac and ip required
@@ -14967,6 +15020,7 @@ brx:err.invalid id
 brx:err.invalid kbps
 brx:err.invalid mac
 brx:err.invalid mac/ip or hostname too long
+brx:err.invalid port
 brx:err.invalid proto
 brx:err.invalid replace_mac
 brx:err.mac and ip required
@@ -15246,6 +15300,7 @@ bs:err.invalid id
 bs:err.invalid kbps
 bs:err.invalid mac
 bs:err.invalid mac/ip or hostname too long
+bs:err.invalid port
 bs:err.invalid proto
 bs:err.invalid replace_mac
 bs:err.mac and ip required
@@ -15526,6 +15581,7 @@ bua:err.invalid id
 bua:err.invalid kbps
 bua:err.invalid mac
 bua:err.invalid mac/ip or hostname too long
+bua:err.invalid port
 bua:err.invalid proto
 bua:err.invalid replace_mac
 bua:err.lan_ip required
@@ -15806,6 +15862,7 @@ bug:err.invalid id
 bug:err.invalid kbps
 bug:err.invalid mac
 bug:err.invalid mac/ip or hostname too long
+bug:err.invalid port
 bug:err.invalid proto
 bug:err.invalid replace_mac
 bug:err.mac and ip required
@@ -16086,6 +16143,7 @@ byn:err.invalid id
 byn:err.invalid kbps
 byn:err.invalid mac
 byn:err.invalid mac/ip or hostname too long
+byn:err.invalid port
 byn:err.invalid proto
 byn:err.invalid replace_mac
 byn:err.lan_ip required
@@ -16367,6 +16425,7 @@ bzj:err.invalid id
 bzj:err.invalid kbps
 bzj:err.invalid mac
 bzj:err.invalid mac/ip or hostname too long
+bzj:err.invalid port
 bzj:err.invalid proto
 bzj:err.invalid replace_mac
 bzj:err.lan_ip required
@@ -16647,6 +16706,7 @@ ca:err.invalid id
 ca:err.invalid kbps
 ca:err.invalid mac
 ca:err.invalid mac/ip or hostname too long
+ca:err.invalid port
 ca:err.invalid proto
 ca:err.invalid replace_mac
 ca:err.mac and ip required
@@ -16926,6 +16986,7 @@ cak:err.invalid id
 cak:err.invalid kbps
 cak:err.invalid mac
 cak:err.invalid mac/ip or hostname too long
+cak:err.invalid port
 cak:err.invalid proto
 cak:err.invalid replace_mac
 cak:err.mac and ip required
@@ -17206,6 +17267,7 @@ cal:err.invalid id
 cal:err.invalid kbps
 cal:err.invalid mac
 cal:err.invalid mac/ip or hostname too long
+cal:err.invalid port
 cal:err.invalid proto
 cal:err.invalid replace_mac
 cal:err.lan_ip required
@@ -17487,6 +17549,7 @@ cbk:err.invalid id
 cbk:err.invalid kbps
 cbk:err.invalid mac
 cbk:err.invalid mac/ip or hostname too long
+cbk:err.invalid port
 cbk:err.invalid proto
 cbk:err.invalid replace_mac
 cbk:err.lan_ip required
@@ -17768,6 +17831,7 @@ ccp:err.invalid id
 ccp:err.invalid kbps
 ccp:err.invalid mac
 ccp:err.invalid mac/ip or hostname too long
+ccp:err.invalid port
 ccp:err.invalid proto
 ccp:err.invalid replace_mac
 ccp:err.lan_ip required
@@ -18048,6 +18112,7 @@ cdo:err.invalid id
 cdo:err.invalid kbps
 cdo:err.invalid mac
 cdo:err.invalid mac/ip or hostname too long
+cdo:err.invalid port
 cdo:err.invalid proto
 cdo:err.invalid replace_mac
 cdo:err.mac and ip required
@@ -18327,6 +18392,7 @@ ce:err.invalid id
 ce:err.invalid kbps
 ce:err.invalid mac
 ce:err.invalid mac/ip or hostname too long
+ce:err.invalid port
 ce:err.invalid proto
 ce:err.invalid replace_mac
 ce:err.mac and ip required
@@ -18606,6 +18672,7 @@ ceb:err.invalid id
 ceb:err.invalid kbps
 ceb:err.invalid mac
 ceb:err.invalid mac/ip or hostname too long
+ceb:err.invalid port
 ceb:err.invalid proto
 ceb:err.invalid replace_mac
 ceb:err.mac and ip required
@@ -18886,6 +18953,7 @@ cgg:err.invalid id
 cgg:err.invalid kbps
 cgg:err.invalid mac
 cgg:err.invalid mac/ip or hostname too long
+cgg:err.invalid port
 cgg:err.invalid proto
 cgg:err.invalid replace_mac
 cgg:err.lan_ip required
@@ -19167,6 +19235,7 @@ ch:err.invalid id
 ch:err.invalid kbps
 ch:err.invalid mac
 ch:err.invalid mac/ip or hostname too long
+ch:err.invalid port
 ch:err.invalid proto
 ch:err.invalid replace_mac
 ch:err.lan_ip required
@@ -19448,6 +19517,7 @@ chb:err.invalid id
 chb:err.invalid kbps
 chb:err.invalid mac
 chb:err.invalid mac/ip or hostname too long
+chb:err.invalid port
 chb:err.invalid proto
 chb:err.invalid replace_mac
 chb:err.lan_ip required
@@ -19728,6 +19798,7 @@ cho:err.invalid id
 cho:err.invalid kbps
 cho:err.invalid mac
 cho:err.invalid mac/ip or hostname too long
+cho:err.invalid port
 cho:err.invalid proto
 cho:err.invalid replace_mac
 cho:err.mac and ip required
@@ -20007,6 +20078,7 @@ chr:err.invalid id
 chr:err.invalid kbps
 chr:err.invalid mac
 chr:err.invalid mac/ip or hostname too long
+chr:err.invalid port
 chr:err.invalid proto
 chr:err.invalid replace_mac
 chr:err.mac and ip required
@@ -20287,6 +20359,7 @@ chu:err.invalid id
 chu:err.invalid kbps
 chu:err.invalid mac
 chu:err.invalid mac/ip or hostname too long
+chu:err.invalid port
 chu:err.invalid proto
 chu:err.invalid replace_mac
 chu:err.lan_ip required
@@ -20567,6 +20640,7 @@ chy:err.invalid id
 chy:err.invalid kbps
 chy:err.invalid mac
 chy:err.invalid mac/ip or hostname too long
+chy:err.invalid port
 chy:err.invalid proto
 chy:err.invalid replace_mac
 chy:err.mac and ip required
@@ -20847,6 +20921,7 @@ cim:err.invalid id
 cim:err.invalid kbps
 cim:err.invalid mac
 cim:err.invalid mac/ip or hostname too long
+cim:err.invalid port
 cim:err.invalid proto
 cim:err.invalid replace_mac
 cim:err.lan_ip required
@@ -21128,6 +21203,7 @@ cjm:err.invalid id
 cjm:err.invalid kbps
 cjm:err.invalid mac
 cjm:err.invalid mac/ip or hostname too long
+cjm:err.invalid port
 cjm:err.invalid proto
 cjm:err.invalid replace_mac
 cjm:err.lan_ip required
@@ -21410,6 +21486,7 @@ ckb:err.invalid id
 ckb:err.invalid kbps
 ckb:err.invalid mac
 ckb:err.invalid mac/ip or hostname too long
+ckb:err.invalid port
 ckb:err.invalid proto
 ckb:err.invalid replace_mac
 ckb:err.lan_ip required
@@ -21690,6 +21767,7 @@ co:err.invalid id
 co:err.invalid kbps
 co:err.invalid mac
 co:err.invalid mac/ip or hostname too long
+co:err.invalid port
 co:err.invalid proto
 co:err.invalid replace_mac
 co:err.mac and ip required
@@ -21969,6 +22047,7 @@ cr:err.invalid id
 cr:err.invalid kbps
 cr:err.invalid mac
 cr:err.invalid mac/ip or hostname too long
+cr:err.invalid port
 cr:err.invalid proto
 cr:err.invalid replace_mac
 cr:err.mac and ip required
@@ -22249,6 +22328,7 @@ crh:err.invalid id
 crh:err.invalid kbps
 crh:err.invalid mac
 crh:err.invalid mac/ip or hostname too long
+crh:err.invalid port
 crh:err.invalid proto
 crh:err.invalid replace_mac
 crh:err.lan_ip required
@@ -22529,6 +22609,7 @@ crs:err.invalid id
 crs:err.invalid kbps
 crs:err.invalid mac
 crs:err.invalid mac/ip or hostname too long
+crs:err.invalid port
 crs:err.invalid proto
 crs:err.invalid replace_mac
 crs:err.mac and ip required
@@ -22808,6 +22889,7 @@ cs:err.invalid id
 cs:err.invalid kbps
 cs:err.invalid mac
 cs:err.invalid mac/ip or hostname too long
+cs:err.invalid port
 cs:err.invalid proto
 cs:err.invalid replace_mac
 cs:err.mac and ip required
@@ -23087,6 +23169,7 @@ csb:err.invalid id
 csb:err.invalid kbps
 csb:err.invalid mac
 csb:err.invalid mac/ip or hostname too long
+csb:err.invalid port
 csb:err.invalid proto
 csb:err.invalid replace_mac
 csb:err.mac and ip required
@@ -23366,6 +23449,7 @@ cu:err.invalid id
 cu:err.invalid kbps
 cu:err.invalid mac
 cu:err.invalid mac/ip or hostname too long
+cu:err.invalid port
 cu:err.invalid proto
 cu:err.invalid replace_mac
 cu:err.mac and ip required
@@ -23645,6 +23729,7 @@ cv:err.invalid id
 cv:err.invalid kbps
 cv:err.invalid mac
 cv:err.invalid mac/ip or hostname too long
+cv:err.invalid port
 cv:err.invalid proto
 cv:err.invalid replace_mac
 cv:err.mac and ip required
@@ -23924,6 +24009,7 @@ cy:err.invalid id
 cy:err.invalid kbps
 cy:err.invalid mac
 cy:err.invalid mac/ip or hostname too long
+cy:err.invalid port
 cy:err.invalid proto
 cy:err.invalid replace_mac
 cy:err.mac and ip required
@@ -24204,6 +24290,7 @@ cyo:err.invalid id
 cyo:err.invalid kbps
 cyo:err.invalid mac
 cyo:err.invalid mac/ip or hostname too long
+cyo:err.invalid port
 cyo:err.invalid proto
 cyo:err.invalid replace_mac
 cyo:err.lan_ip required
@@ -24484,6 +24571,7 @@ da:err.invalid id
 da:err.invalid kbps
 da:err.invalid mac
 da:err.invalid mac/ip or hostname too long
+da:err.invalid port
 da:err.invalid proto
 da:err.invalid replace_mac
 da:err.mac and ip required
@@ -24763,6 +24851,7 @@ dag:err.invalid id
 dag:err.invalid kbps
 dag:err.invalid mac
 dag:err.invalid mac/ip or hostname too long
+dag:err.invalid port
 dag:err.invalid proto
 dag:err.invalid replace_mac
 dag:err.mac and ip required
@@ -25043,6 +25132,7 @@ dar:err.invalid id
 dar:err.invalid kbps
 dar:err.invalid mac
 dar:err.invalid mac/ip or hostname too long
+dar:err.invalid port
 dar:err.invalid proto
 dar:err.invalid replace_mac
 dar:err.lan_ip required
@@ -25324,6 +25414,7 @@ dav:err.invalid id
 dav:err.invalid kbps
 dav:err.invalid mac
 dav:err.invalid mac/ip or hostname too long
+dav:err.invalid port
 dav:err.invalid proto
 dav:err.invalid replace_mac
 dav:err.lan_ip required
@@ -25604,6 +25695,7 @@ de:err.invalid id
 de:err.invalid kbps
 de:err.invalid mac
 de:err.invalid mac/ip or hostname too long
+de:err.invalid port
 de:err.invalid proto
 de:err.invalid replace_mac
 de:err.mac and ip required
@@ -25883,6 +25975,7 @@ din:err.invalid id
 din:err.invalid kbps
 din:err.invalid mac
 din:err.invalid mac/ip or hostname too long
+din:err.invalid port
 din:err.invalid proto
 din:err.invalid replace_mac
 din:err.mac and ip required
@@ -26163,6 +26256,7 @@ doi:err.invalid id
 doi:err.invalid kbps
 doi:err.invalid mac
 doi:err.invalid mac/ip or hostname too long
+doi:err.invalid port
 doi:err.invalid proto
 doi:err.invalid replace_mac
 doi:err.lan_ip required
@@ -26443,6 +26537,7 @@ dsb:err.invalid id
 dsb:err.invalid kbps
 dsb:err.invalid mac
 dsb:err.invalid mac/ip or hostname too long
+dsb:err.invalid port
 dsb:err.invalid proto
 dsb:err.invalid replace_mac
 dsb:err.mac and ip required
@@ -26723,6 +26818,7 @@ dty:err.invalid id
 dty:err.invalid kbps
 dty:err.invalid mac
 dty:err.invalid mac/ip or hostname too long
+dty:err.invalid port
 dty:err.invalid proto
 dty:err.invalid replace_mac
 dty:err.lan_ip required
@@ -27004,6 +27100,7 @@ dv:err.invalid id
 dv:err.invalid kbps
 dv:err.invalid mac
 dv:err.invalid mac/ip or hostname too long
+dv:err.invalid port
 dv:err.invalid proto
 dv:err.invalid replace_mac
 dv:err.mac and ip required
@@ -27283,6 +27380,7 @@ dyu:err.invalid id
 dyu:err.invalid kbps
 dyu:err.invalid mac
 dyu:err.invalid mac/ip or hostname too long
+dyu:err.invalid port
 dyu:err.invalid proto
 dyu:err.invalid replace_mac
 dyu:err.mac and ip required
@@ -27562,6 +27660,7 @@ dz:err.invalid id
 dz:err.invalid kbps
 dz:err.invalid mac
 dz:err.invalid mac/ip or hostname too long
+dz:err.invalid port
 dz:err.invalid proto
 dz:err.invalid replace_mac
 dz:err.mac and ip required
@@ -27841,6 +27940,7 @@ ee:err.invalid id
 ee:err.invalid kbps
 ee:err.invalid mac
 ee:err.invalid mac/ip or hostname too long
+ee:err.invalid port
 ee:err.invalid proto
 ee:err.invalid replace_mac
 ee:err.mac and ip required
@@ -28120,6 +28220,7 @@ el:err.invalid id
 el:err.invalid kbps
 el:err.invalid mac
 el:err.invalid mac/ip or hostname too long
+el:err.invalid port
 el:err.invalid proto
 el:err.invalid replace_mac
 el:err.mac and ip required
@@ -28399,6 +28500,7 @@ eo:err.invalid id
 eo:err.invalid kbps
 eo:err.invalid mac
 eo:err.invalid mac/ip or hostname too long
+eo:err.invalid port
 eo:err.invalid proto
 eo:err.invalid replace_mac
 eo:err.mac and ip required
@@ -28678,6 +28780,7 @@ es:err.invalid id
 es:err.invalid kbps
 es:err.invalid mac
 es:err.invalid mac/ip or hostname too long
+es:err.invalid port
 es:err.invalid proto
 es:err.invalid replace_mac
 es:err.mac and ip required
@@ -28957,6 +29060,7 @@ et:err.invalid id
 et:err.invalid kbps
 et:err.invalid mac
 et:err.invalid mac/ip or hostname too long
+et:err.invalid port
 et:err.invalid proto
 et:err.invalid replace_mac
 et:err.mac and ip required
@@ -29236,6 +29340,7 @@ eu:err.invalid id
 eu:err.invalid kbps
 eu:err.invalid mac
 eu:err.invalid mac/ip or hostname too long
+eu:err.invalid port
 eu:err.invalid proto
 eu:err.invalid replace_mac
 eu:err.mac and ip required
@@ -29516,6 +29621,7 @@ ewo:err.invalid id
 ewo:err.invalid kbps
 ewo:err.invalid mac
 ewo:err.invalid mac/ip or hostname too long
+ewo:err.invalid port
 ewo:err.invalid proto
 ewo:err.invalid replace_mac
 ewo:err.lan_ip required
@@ -29796,6 +29902,7 @@ ext:err.invalid id
 ext:err.invalid kbps
 ext:err.invalid mac
 ext:err.invalid mac/ip or hostname too long
+ext:err.invalid port
 ext:err.invalid proto
 ext:err.invalid replace_mac
 ext:err.mac and ip required
@@ -30076,6 +30183,7 @@ fa:err.invalid id
 fa:err.invalid kbps
 fa:err.invalid mac
 fa:err.invalid mac/ip or hostname too long
+fa:err.invalid port
 fa:err.invalid proto
 fa:err.invalid replace_mac
 fa:err.mac and ip required
@@ -30355,6 +30463,7 @@ ff:err.invalid id
 ff:err.invalid kbps
 ff:err.invalid mac
 ff:err.invalid mac/ip or hostname too long
+ff:err.invalid port
 ff:err.invalid proto
 ff:err.invalid replace_mac
 ff:err.mac and ip required
@@ -30634,6 +30743,7 @@ fi:err.invalid id
 fi:err.invalid kbps
 fi:err.invalid mac
 fi:err.invalid mac/ip or hostname too long
+fi:err.invalid port
 fi:err.invalid proto
 fi:err.invalid replace_mac
 fi:err.mac and ip required
@@ -30913,6 +31023,7 @@ fj:err.invalid id
 fj:err.invalid kbps
 fj:err.invalid mac
 fj:err.invalid mac/ip or hostname too long
+fj:err.invalid port
 fj:err.invalid proto
 fj:err.invalid replace_mac
 fj:err.mac and ip required
@@ -31193,6 +31304,7 @@ fkv:err.invalid id
 fkv:err.invalid kbps
 fkv:err.invalid mac
 fkv:err.invalid mac/ip or hostname too long
+fkv:err.invalid port
 fkv:err.invalid proto
 fkv:err.invalid replace_mac
 fkv:err.lan_ip required
@@ -31473,6 +31585,7 @@ fo:err.invalid id
 fo:err.invalid kbps
 fo:err.invalid mac
 fo:err.invalid mac/ip or hostname too long
+fo:err.invalid port
 fo:err.invalid proto
 fo:err.invalid replace_mac
 fo:err.mac and ip required
@@ -31753,6 +31866,7 @@ fon:err.invalid id
 fon:err.invalid kbps
 fon:err.invalid mac
 fon:err.invalid mac/ip or hostname too long
+fon:err.invalid port
 fon:err.invalid proto
 fon:err.invalid replace_mac
 fon:err.lan_ip required
@@ -32033,6 +32147,7 @@ fr:err.invalid id
 fr:err.invalid kbps
 fr:err.invalid mac
 fr:err.invalid mac/ip or hostname too long
+fr:err.invalid port
 fr:err.invalid proto
 fr:err.invalid replace_mac
 fr:err.mac and ip required
@@ -32313,6 +32428,7 @@ frr:err.invalid id
 frr:err.invalid kbps
 frr:err.invalid mac
 frr:err.invalid mac/ip or hostname too long
+frr:err.invalid port
 frr:err.invalid proto
 frr:err.invalid replace_mac
 frr:err.lan_ip required
@@ -32593,6 +32709,7 @@ fur:err.invalid id
 fur:err.invalid kbps
 fur:err.invalid mac
 fur:err.invalid mac/ip or hostname too long
+fur:err.invalid port
 fur:err.invalid proto
 fur:err.invalid replace_mac
 fur:err.mac and ip required
@@ -32873,6 +32990,7 @@ fvr:err.invalid id
 fvr:err.invalid kbps
 fvr:err.invalid mac
 fvr:err.invalid mac/ip or hostname too long
+fvr:err.invalid port
 fvr:err.invalid proto
 fvr:err.invalid replace_mac
 fvr:err.lan_ip required
@@ -33153,6 +33271,7 @@ fy:err.invalid id
 fy:err.invalid kbps
 fy:err.invalid mac
 fy:err.invalid mac/ip or hostname too long
+fy:err.invalid port
 fy:err.invalid proto
 fy:err.invalid replace_mac
 fy:err.mac and ip required
@@ -33432,6 +33551,7 @@ ga:err.invalid id
 ga:err.invalid kbps
 ga:err.invalid mac
 ga:err.invalid mac/ip or hostname too long
+ga:err.invalid port
 ga:err.invalid proto
 ga:err.invalid replace_mac
 ga:err.mac and ip required
@@ -33712,6 +33832,7 @@ gaa:err.invalid id
 gaa:err.invalid kbps
 gaa:err.invalid mac
 gaa:err.invalid mac/ip or hostname too long
+gaa:err.invalid port
 gaa:err.invalid proto
 gaa:err.invalid replace_mac
 gaa:err.lan_ip required
@@ -33993,6 +34114,7 @@ gag:err.invalid id
 gag:err.invalid kbps
 gag:err.invalid mac
 gag:err.invalid mac/ip or hostname too long
+gag:err.invalid port
 gag:err.invalid proto
 gag:err.invalid replace_mac
 gag:err.lan_ip required
@@ -34273,6 +34395,7 @@ gan:err.invalid id
 gan:err.invalid kbps
 gan:err.invalid mac
 gan:err.invalid mac/ip or hostname too long
+gan:err.invalid port
 gan:err.invalid proto
 gan:err.invalid replace_mac
 gan:err.mac and ip required
@@ -34553,6 +34676,7 @@ gbm:err.invalid id
 gbm:err.invalid kbps
 gbm:err.invalid mac
 gbm:err.invalid mac/ip or hostname too long
+gbm:err.invalid port
 gbm:err.invalid proto
 gbm:err.invalid replace_mac
 gbm:err.lan_ip required
@@ -34834,6 +34958,7 @@ gcf:err.invalid id
 gcf:err.invalid kbps
 gcf:err.invalid mac
 gcf:err.invalid mac/ip or hostname too long
+gcf:err.invalid port
 gcf:err.invalid proto
 gcf:err.invalid replace_mac
 gcf:err.lan_ip required
@@ -35114,6 +35239,7 @@ gd:err.invalid id
 gd:err.invalid kbps
 gd:err.invalid mac
 gd:err.invalid mac/ip or hostname too long
+gd:err.invalid port
 gd:err.invalid proto
 gd:err.invalid replace_mac
 gd:err.mac and ip required
@@ -35394,6 +35520,7 @@ gez:err.invalid id
 gez:err.invalid kbps
 gez:err.invalid mac
 gez:err.invalid mac/ip or hostname too long
+gez:err.invalid port
 gez:err.invalid proto
 gez:err.invalid replace_mac
 gez:err.lan_ip required
@@ -35674,6 +35801,7 @@ gil:err.invalid id
 gil:err.invalid kbps
 gil:err.invalid mac
 gil:err.invalid mac/ip or hostname too long
+gil:err.invalid port
 gil:err.invalid proto
 gil:err.invalid replace_mac
 gil:err.mac and ip required
@@ -35953,6 +36081,7 @@ gl:err.invalid id
 gl:err.invalid kbps
 gl:err.invalid mac
 gl:err.invalid mac/ip or hostname too long
+gl:err.invalid port
 gl:err.invalid proto
 gl:err.invalid replace_mac
 gl:err.mac and ip required
@@ -36234,6 +36363,7 @@ glk:err.invalid id
 glk:err.invalid kbps
 glk:err.invalid mac
 glk:err.invalid mac/ip or hostname too long
+glk:err.invalid port
 glk:err.invalid proto
 glk:err.invalid replace_mac
 glk:err.lan_ip required
@@ -36514,6 +36644,7 @@ gn:err.invalid id
 gn:err.invalid kbps
 gn:err.invalid mac
 gn:err.invalid mac/ip or hostname too long
+gn:err.invalid port
 gn:err.invalid proto
 gn:err.invalid replace_mac
 gn:err.mac and ip required
@@ -36794,6 +36925,7 @@ gon:err.invalid id
 gon:err.invalid kbps
 gon:err.invalid mac
 gon:err.invalid mac/ip or hostname too long
+gon:err.invalid port
 gon:err.invalid proto
 gon:err.invalid replace_mac
 gon:err.lan_ip required
@@ -37074,6 +37206,7 @@ gor:err.invalid id
 gor:err.invalid kbps
 gor:err.invalid mac
 gor:err.invalid mac/ip or hostname too long
+gor:err.invalid port
 gor:err.invalid proto
 gor:err.invalid replace_mac
 gor:err.mac and ip required
@@ -37353,6 +37486,7 @@ grc:err.invalid id
 grc:err.invalid kbps
 grc:err.invalid mac
 grc:err.invalid mac/ip or hostname too long
+grc:err.invalid port
 grc:err.invalid proto
 grc:err.invalid replace_mac
 grc:err.mac and ip required
@@ -37633,6 +37767,7 @@ grt:err.invalid id
 grt:err.invalid kbps
 grt:err.invalid mac
 grt:err.invalid mac/ip or hostname too long
+grt:err.invalid port
 grt:err.invalid proto
 grt:err.invalid replace_mac
 grt:err.lan_ip required
@@ -37914,6 +38049,7 @@ gsw:err.invalid id
 gsw:err.invalid kbps
 gsw:err.invalid mac
 gsw:err.invalid mac/ip or hostname too long
+gsw:err.invalid port
 gsw:err.invalid proto
 gsw:err.invalid replace_mac
 gsw:err.lan_ip required
@@ -38194,6 +38330,7 @@ gu:err.invalid id
 gu:err.invalid kbps
 gu:err.invalid mac
 gu:err.invalid mac/ip or hostname too long
+gu:err.invalid port
 gu:err.invalid proto
 gu:err.invalid replace_mac
 gu:err.mac and ip required
@@ -38474,6 +38611,7 @@ guc:err.invalid id
 guc:err.invalid kbps
 guc:err.invalid mac
 guc:err.invalid mac/ip or hostname too long
+guc:err.invalid port
 guc:err.invalid proto
 guc:err.invalid replace_mac
 guc:err.lan_ip required
@@ -38755,6 +38893,7 @@ guq:err.invalid id
 guq:err.invalid kbps
 guq:err.invalid mac
 guq:err.invalid mac/ip or hostname too long
+guq:err.invalid port
 guq:err.invalid proto
 guq:err.invalid replace_mac
 guq:err.lan_ip required
@@ -39035,6 +39174,7 @@ gur:err.invalid id
 gur:err.invalid kbps
 gur:err.invalid mac
 gur:err.invalid mac/ip or hostname too long
+gur:err.invalid port
 gur:err.invalid proto
 gur:err.invalid replace_mac
 gur:err.mac and ip required
@@ -39315,6 +39455,7 @@ guw:err.invalid id
 guw:err.invalid kbps
 guw:err.invalid mac
 guw:err.invalid mac/ip or hostname too long
+guw:err.invalid port
 guw:err.invalid proto
 guw:err.invalid replace_mac
 guw:err.lan_ip required
@@ -39595,6 +39736,7 @@ gv:err.invalid id
 gv:err.invalid kbps
 gv:err.invalid mac
 gv:err.invalid mac/ip or hostname too long
+gv:err.invalid port
 gv:err.invalid proto
 gv:err.invalid replace_mac
 gv:err.mac and ip required
@@ -39874,6 +40016,7 @@ ha:err.invalid id
 ha:err.invalid kbps
 ha:err.invalid mac
 ha:err.invalid mac/ip or hostname too long
+ha:err.invalid port
 ha:err.invalid proto
 ha:err.invalid replace_mac
 ha:err.mac and ip required
@@ -40153,6 +40296,7 @@ hak:err.invalid id
 hak:err.invalid kbps
 hak:err.invalid mac
 hak:err.invalid mac/ip or hostname too long
+hak:err.invalid port
 hak:err.invalid proto
 hak:err.invalid replace_mac
 hak:err.mac and ip required
@@ -40431,6 +40575,7 @@ haw:err.invalid id
 haw:err.invalid kbps
 haw:err.invalid mac
 haw:err.invalid mac/ip or hostname too long
+haw:err.invalid port
 haw:err.invalid proto
 haw:err.invalid replace_mac
 haw:err.mac and ip required
@@ -40711,6 +40856,7 @@ he:err.invalid id
 he:err.invalid kbps
 he:err.invalid mac
 he:err.invalid mac/ip or hostname too long
+he:err.invalid port
 he:err.invalid proto
 he:err.invalid replace_mac
 he:err.mac and ip required
@@ -40990,6 +41136,7 @@ hi:err.invalid id
 hi:err.invalid kbps
 hi:err.invalid mac
 hi:err.invalid mac/ip or hostname too long
+hi:err.invalid port
 hi:err.invalid proto
 hi:err.invalid replace_mac
 hi:err.mac and ip required
@@ -41269,6 +41416,7 @@ hif:err.invalid id
 hif:err.invalid kbps
 hif:err.invalid mac
 hif:err.invalid mac/ip or hostname too long
+hif:err.invalid port
 hif:err.invalid proto
 hif:err.invalid replace_mac
 hif:err.mac and ip required
@@ -41548,6 +41696,7 @@ hil:err.invalid id
 hil:err.invalid kbps
 hil:err.invalid mac
 hil:err.invalid mac/ip or hostname too long
+hil:err.invalid port
 hil:err.invalid proto
 hil:err.invalid replace_mac
 hil:err.mac and ip required
@@ -41827,6 +41976,7 @@ hmn:err.invalid id
 hmn:err.invalid kbps
 hmn:err.invalid mac
 hmn:err.invalid mac/ip or hostname too long
+hmn:err.invalid port
 hmn:err.invalid proto
 hmn:err.invalid replace_mac
 hmn:err.mac and ip required
@@ -42106,6 +42256,7 @@ hne:err.invalid id
 hne:err.invalid kbps
 hne:err.invalid mac
 hne:err.invalid mac/ip or hostname too long
+hne:err.invalid port
 hne:err.invalid proto
 hne:err.invalid replace_mac
 hne:err.mac and ip required
@@ -42386,6 +42537,7 @@ hni:err.invalid id
 hni:err.invalid kbps
 hni:err.invalid mac
 hni:err.invalid mac/ip or hostname too long
+hni:err.invalid port
 hni:err.invalid proto
 hni:err.invalid replace_mac
 hni:err.lan_ip required
@@ -42667,6 +42819,7 @@ hnj:err.invalid id
 hnj:err.invalid kbps
 hnj:err.invalid mac
 hnj:err.invalid mac/ip or hostname too long
+hnj:err.invalid port
 hnj:err.invalid proto
 hnj:err.invalid replace_mac
 hnj:err.lan_ip required
@@ -42948,6 +43101,7 @@ hnn:err.invalid id
 hnn:err.invalid kbps
 hnn:err.invalid mac
 hnn:err.invalid mac/ip or hostname too long
+hnn:err.invalid port
 hnn:err.invalid proto
 hnn:err.invalid replace_mac
 hnn:err.lan_ip required
@@ -43229,6 +43383,7 @@ hns:err.invalid id
 hns:err.invalid kbps
 hns:err.invalid mac
 hns:err.invalid mac/ip or hostname too long
+hns:err.invalid port
 hns:err.invalid proto
 hns:err.invalid replace_mac
 hns:err.lan_ip required
@@ -43509,6 +43664,7 @@ ho:err.invalid id
 ho:err.invalid kbps
 ho:err.invalid mac
 ho:err.invalid mac/ip or hostname too long
+ho:err.invalid port
 ho:err.invalid proto
 ho:err.invalid replace_mac
 ho:err.mac and ip required
@@ -43788,6 +43944,7 @@ hr:err.invalid id
 hr:err.invalid kbps
 hr:err.invalid mac
 hr:err.invalid mac/ip or hostname too long
+hr:err.invalid port
 hr:err.invalid proto
 hr:err.invalid replace_mac
 hr:err.mac and ip required
@@ -44067,6 +44224,7 @@ hsb:err.invalid id
 hsb:err.invalid kbps
 hsb:err.invalid mac
 hsb:err.invalid mac/ip or hostname too long
+hsb:err.invalid port
 hsb:err.invalid proto
 hsb:err.invalid replace_mac
 hsb:err.mac and ip required
@@ -44346,6 +44504,7 @@ hsn:err.invalid id
 hsn:err.invalid kbps
 hsn:err.invalid mac
 hsn:err.invalid mac/ip or hostname too long
+hsn:err.invalid port
 hsn:err.invalid proto
 hsn:err.invalid replace_mac
 hsn:err.mac and ip required
@@ -44625,6 +44784,7 @@ ht:err.invalid id
 ht:err.invalid kbps
 ht:err.invalid mac
 ht:err.invalid mac/ip or hostname too long
+ht:err.invalid port
 ht:err.invalid proto
 ht:err.invalid replace_mac
 ht:err.mac and ip required
@@ -44904,6 +45064,7 @@ hu:err.invalid id
 hu:err.invalid kbps
 hu:err.invalid mac
 hu:err.invalid mac/ip or hostname too long
+hu:err.invalid port
 hu:err.invalid proto
 hu:err.invalid replace_mac
 hu:err.mac and ip required
@@ -45183,6 +45344,7 @@ hy:err.invalid id
 hy:err.invalid kbps
 hy:err.invalid mac
 hy:err.invalid mac/ip or hostname too long
+hy:err.invalid port
 hy:err.invalid proto
 hy:err.invalid replace_mac
 hy:err.mac and ip required
@@ -45462,6 +45624,7 @@ hz:err.invalid id
 hz:err.invalid kbps
 hz:err.invalid mac
 hz:err.invalid mac/ip or hostname too long
+hz:err.invalid port
 hz:err.invalid proto
 hz:err.invalid replace_mac
 hz:err.mac and ip required
@@ -45742,6 +45905,7 @@ ia:err.invalid id
 ia:err.invalid kbps
 ia:err.invalid mac
 ia:err.invalid mac/ip or hostname too long
+ia:err.invalid port
 ia:err.invalid proto
 ia:err.invalid replace_mac
 ia:err.lan_ip required
@@ -46022,6 +46186,7 @@ id:err.invalid id
 id:err.invalid kbps
 id:err.invalid mac
 id:err.invalid mac/ip or hostname too long
+id:err.invalid port
 id:err.invalid proto
 id:err.invalid replace_mac
 id:err.mac and ip required
@@ -46301,6 +46466,7 @@ ie:err.invalid id
 ie:err.invalid kbps
 ie:err.invalid mac
 ie:err.invalid mac/ip or hostname too long
+ie:err.invalid port
 ie:err.invalid proto
 ie:err.invalid replace_mac
 ie:err.mac and ip required
@@ -46580,6 +46746,7 @@ ig:err.invalid id
 ig:err.invalid kbps
 ig:err.invalid mac
 ig:err.invalid mac/ip or hostname too long
+ig:err.invalid port
 ig:err.invalid proto
 ig:err.invalid replace_mac
 ig:err.mac and ip required
@@ -46859,6 +47026,7 @@ ii:err.invalid id
 ii:err.invalid kbps
 ii:err.invalid mac
 ii:err.invalid mac/ip or hostname too long
+ii:err.invalid port
 ii:err.invalid proto
 ii:err.invalid replace_mac
 ii:err.mac and ip required
@@ -47138,6 +47306,7 @@ ik:err.invalid id
 ik:err.invalid kbps
 ik:err.invalid mac
 ik:err.invalid mac/ip or hostname too long
+ik:err.invalid port
 ik:err.invalid proto
 ik:err.invalid replace_mac
 ik:err.mac and ip required
@@ -47417,6 +47586,7 @@ ilo:err.invalid id
 ilo:err.invalid kbps
 ilo:err.invalid mac
 ilo:err.invalid mac/ip or hostname too long
+ilo:err.invalid port
 ilo:err.invalid proto
 ilo:err.invalid replace_mac
 ilo:err.mac and ip required
@@ -47696,6 +47866,7 @@ inh:err.invalid id
 inh:err.invalid kbps
 inh:err.invalid mac
 inh:err.invalid mac/ip or hostname too long
+inh:err.invalid port
 inh:err.invalid proto
 inh:err.invalid replace_mac
 inh:err.mac and ip required
@@ -47976,6 +48147,7 @@ io:err.invalid id
 io:err.invalid kbps
 io:err.invalid mac
 io:err.invalid mac/ip or hostname too long
+io:err.invalid port
 io:err.invalid proto
 io:err.invalid replace_mac
 io:err.lan_ip required
@@ -48256,6 +48428,7 @@ is:err.invalid id
 is:err.invalid kbps
 is:err.invalid mac
 is:err.invalid mac/ip or hostname too long
+is:err.invalid port
 is:err.invalid proto
 is:err.invalid replace_mac
 is:err.mac and ip required
@@ -48535,6 +48708,7 @@ it:err.invalid id
 it:err.invalid kbps
 it:err.invalid mac
 it:err.invalid mac/ip or hostname too long
+it:err.invalid port
 it:err.invalid proto
 it:err.invalid replace_mac
 it:err.mac and ip required
@@ -48814,6 +48988,7 @@ iu:err.invalid id
 iu:err.invalid kbps
 iu:err.invalid mac
 iu:err.invalid mac/ip or hostname too long
+iu:err.invalid port
 iu:err.invalid proto
 iu:err.invalid replace_mac
 iu:err.mac and ip required
@@ -49094,6 +49269,7 @@ ixl:err.invalid id
 ixl:err.invalid kbps
 ixl:err.invalid mac
 ixl:err.invalid mac/ip or hostname too long
+ixl:err.invalid port
 ixl:err.invalid proto
 ixl:err.invalid replace_mac
 ixl:err.lan_ip required
@@ -49374,6 +49550,7 @@ ja:err.invalid id
 ja:err.invalid kbps
 ja:err.invalid mac
 ja:err.invalid mac/ip or hostname too long
+ja:err.invalid port
 ja:err.invalid proto
 ja:err.invalid replace_mac
 ja:err.mac and ip required
@@ -49653,6 +49830,7 @@ jam:err.invalid id
 jam:err.invalid kbps
 jam:err.invalid mac
 jam:err.invalid mac/ip or hostname too long
+jam:err.invalid port
 jam:err.invalid proto
 jam:err.invalid replace_mac
 jam:err.mac and ip required
@@ -49933,6 +50111,7 @@ jbo:err.invalid id
 jbo:err.invalid kbps
 jbo:err.invalid mac
 jbo:err.invalid mac/ip or hostname too long
+jbo:err.invalid port
 jbo:err.invalid proto
 jbo:err.invalid replace_mac
 jbo:err.lan_ip required
@@ -50213,6 +50392,7 @@ jv:err.invalid id
 jv:err.invalid kbps
 jv:err.invalid mac
 jv:err.invalid mac/ip or hostname too long
+jv:err.invalid port
 jv:err.invalid proto
 jv:err.invalid replace_mac
 jv:err.mac and ip required
@@ -50493,6 +50673,7 @@ jvn:err.invalid id
 jvn:err.invalid kbps
 jvn:err.invalid mac
 jvn:err.invalid mac/ip or hostname too long
+jvn:err.invalid port
 jvn:err.invalid proto
 jvn:err.invalid replace_mac
 jvn:err.lan_ip required
@@ -50773,6 +50954,7 @@ ka:err.invalid id
 ka:err.invalid kbps
 ka:err.invalid mac
 ka:err.invalid mac/ip or hostname too long
+ka:err.invalid port
 ka:err.invalid proto
 ka:err.invalid replace_mac
 ka:err.mac and ip required
@@ -51052,6 +51234,7 @@ kaa:err.invalid id
 kaa:err.invalid kbps
 kaa:err.invalid mac
 kaa:err.invalid mac/ip or hostname too long
+kaa:err.invalid port
 kaa:err.invalid proto
 kaa:err.invalid replace_mac
 kaa:err.mac and ip required
@@ -51332,6 +51515,7 @@ kab:err.invalid id
 kab:err.invalid kbps
 kab:err.invalid mac
 kab:err.invalid mac/ip or hostname too long
+kab:err.invalid port
 kab:err.invalid proto
 kab:err.invalid replace_mac
 kab:err.lan_ip required
@@ -51613,6 +51797,7 @@ kac:err.invalid id
 kac:err.invalid kbps
 kac:err.invalid mac
 kac:err.invalid mac/ip or hostname too long
+kac:err.invalid port
 kac:err.invalid proto
 kac:err.invalid replace_mac
 kac:err.lan_ip required
@@ -51915,6 +52100,7 @@ kam:err.invalid id
 kam:err.invalid kbps
 kam:err.invalid mac
 kam:err.invalid mac/ip or hostname too long
+kam:err.invalid port
 kam:err.invalid proto
 kam:err.invalid replace_mac
 kam:err.lan_ip required
@@ -52209,6 +52395,7 @@ kbd:err.invalid id
 kbd:err.invalid kbps
 kbd:err.invalid mac
 kbd:err.invalid mac/ip or hostname too long
+kbd:err.invalid port
 kbd:err.invalid proto
 kbd:err.invalid replace_mac
 kbd:err.lan_ip required
@@ -52489,6 +52676,7 @@ kbp:err.invalid id
 kbp:err.invalid kbps
 kbp:err.invalid mac
 kbp:err.invalid mac/ip or hostname too long
+kbp:err.invalid port
 kbp:err.invalid proto
 kbp:err.invalid replace_mac
 kbp:err.mac and ip required
@@ -52769,6 +52957,7 @@ kca:err.invalid id
 kca:err.invalid kbps
 kca:err.invalid mac
 kca:err.invalid mac/ip or hostname too long
+kca:err.invalid port
 kca:err.invalid proto
 kca:err.invalid replace_mac
 kca:err.lan_ip required
@@ -53050,6 +53239,7 @@ kcg:err.invalid id
 kcg:err.invalid kbps
 kcg:err.invalid mac
 kcg:err.invalid mac/ip or hostname too long
+kcg:err.invalid port
 kcg:err.invalid proto
 kcg:err.invalid replace_mac
 kcg:err.lan_ip required
@@ -53331,6 +53521,7 @@ kde:err.invalid id
 kde:err.invalid kbps
 kde:err.invalid mac
 kde:err.invalid mac/ip or hostname too long
+kde:err.invalid port
 kde:err.invalid proto
 kde:err.invalid replace_mac
 kde:err.lan_ip required
@@ -53611,6 +53802,7 @@ kea:err.invalid id
 kea:err.invalid kbps
 kea:err.invalid mac
 kea:err.invalid mac/ip or hostname too long
+kea:err.invalid port
 kea:err.invalid proto
 kea:err.invalid replace_mac
 kea:err.mac and ip required
@@ -53890,6 +54082,7 @@ kek:err.invalid id
 kek:err.invalid kbps
 kek:err.invalid mac
 kek:err.invalid mac/ip or hostname too long
+kek:err.invalid port
 kek:err.invalid proto
 kek:err.invalid replace_mac
 kek:err.mac and ip required
@@ -54169,6 +54362,7 @@ kg:err.invalid id
 kg:err.invalid kbps
 kg:err.invalid mac
 kg:err.invalid mac/ip or hostname too long
+kg:err.invalid port
 kg:err.invalid proto
 kg:err.invalid replace_mac
 kg:err.mac and ip required
@@ -54449,6 +54643,7 @@ kha:err.invalid id
 kha:err.invalid kbps
 kha:err.invalid mac
 kha:err.invalid mac/ip or hostname too long
+kha:err.invalid port
 kha:err.invalid proto
 kha:err.invalid replace_mac
 kha:err.lan_ip required
@@ -54730,6 +54925,7 @@ khb:err.invalid id
 khb:err.invalid kbps
 khb:err.invalid mac
 khb:err.invalid mac/ip or hostname too long
+khb:err.invalid port
 khb:err.invalid proto
 khb:err.invalid replace_mac
 khb:err.lan_ip required
@@ -55010,6 +55206,7 @@ ki:err.invalid id
 ki:err.invalid kbps
 ki:err.invalid mac
 ki:err.invalid mac/ip or hostname too long
+ki:err.invalid port
 ki:err.invalid proto
 ki:err.invalid replace_mac
 ki:err.mac and ip required
@@ -55289,6 +55486,7 @@ kik:err.invalid id
 kik:err.invalid kbps
 kik:err.invalid mac
 kik:err.invalid mac/ip or hostname too long
+kik:err.invalid port
 kik:err.invalid proto
 kik:err.invalid replace_mac
 kik:err.mac and ip required
@@ -55568,6 +55766,7 @@ kj:err.invalid id
 kj:err.invalid kbps
 kj:err.invalid mac
 kj:err.invalid mac/ip or hostname too long
+kj:err.invalid port
 kj:err.invalid proto
 kj:err.invalid replace_mac
 kj:err.mac and ip required
@@ -55847,6 +56046,7 @@ kk:err.invalid id
 kk:err.invalid kbps
 kk:err.invalid mac
 kk:err.invalid mac/ip or hostname too long
+kk:err.invalid port
 kk:err.invalid proto
 kk:err.invalid replace_mac
 kk:err.mac and ip required
@@ -56126,6 +56326,7 @@ kl:err.invalid id
 kl:err.invalid kbps
 kl:err.invalid mac
 kl:err.invalid mac/ip or hostname too long
+kl:err.invalid port
 kl:err.invalid proto
 kl:err.invalid replace_mac
 kl:err.mac and ip required
@@ -56405,6 +56606,7 @@ km:err.invalid id
 km:err.invalid kbps
 km:err.invalid mac
 km:err.invalid mac/ip or hostname too long
+km:err.invalid port
 km:err.invalid proto
 km:err.invalid replace_mac
 km:err.mac and ip required
@@ -56685,6 +56887,7 @@ kmb:err.invalid id
 kmb:err.invalid kbps
 kmb:err.invalid mac
 kmb:err.invalid mac/ip or hostname too long
+kmb:err.invalid port
 kmb:err.invalid proto
 kmb:err.invalid replace_mac
 kmb:err.lan_ip required
@@ -56966,6 +57169,7 @@ kmr:err.invalid id
 kmr:err.invalid kbps
 kmr:err.invalid mac
 kmr:err.invalid mac/ip or hostname too long
+kmr:err.invalid port
 kmr:err.invalid proto
 kmr:err.invalid replace_mac
 kmr:err.lan_ip required
@@ -57246,6 +57450,7 @@ kn:err.invalid id
 kn:err.invalid kbps
 kn:err.invalid mac
 kn:err.invalid mac/ip or hostname too long
+kn:err.invalid port
 kn:err.invalid proto
 kn:err.invalid replace_mac
 kn:err.mac and ip required
@@ -57525,6 +57730,7 @@ ko:err.invalid id
 ko:err.invalid kbps
 ko:err.invalid mac
 ko:err.invalid mac/ip or hostname too long
+ko:err.invalid port
 ko:err.invalid proto
 ko:err.invalid replace_mac
 ko:err.mac and ip required
@@ -57804,6 +58010,7 @@ kok:err.invalid id
 kok:err.invalid kbps
 kok:err.invalid mac
 kok:err.invalid mac/ip or hostname too long
+kok:err.invalid port
 kok:err.invalid proto
 kok:err.invalid replace_mac
 kok:err.mac and ip required
@@ -58084,6 +58291,7 @@ kos:err.invalid id
 kos:err.invalid kbps
 kos:err.invalid mac
 kos:err.invalid mac/ip or hostname too long
+kos:err.invalid port
 kos:err.invalid proto
 kos:err.invalid replace_mac
 kos:err.lan_ip required
@@ -58365,6 +58573,7 @@ kpe:err.invalid id
 kpe:err.invalid kbps
 kpe:err.invalid mac
 kpe:err.invalid mac/ip or hostname too long
+kpe:err.invalid port
 kpe:err.invalid proto
 kpe:err.invalid replace_mac
 kpe:err.lan_ip required
@@ -58646,6 +58855,7 @@ kr:err.invalid id
 kr:err.invalid kbps
 kr:err.invalid mac
 kr:err.invalid mac/ip or hostname too long
+kr:err.invalid port
 kr:err.invalid proto
 kr:err.invalid replace_mac
 kr:err.lan_ip required
@@ -58926,6 +59136,7 @@ krc:err.invalid id
 krc:err.invalid kbps
 krc:err.invalid mac
 krc:err.invalid mac/ip or hostname too long
+krc:err.invalid port
 krc:err.invalid proto
 krc:err.invalid replace_mac
 krc:err.mac and ip required
@@ -59206,6 +59417,7 @@ kri:err.invalid id
 kri:err.invalid kbps
 kri:err.invalid mac
 kri:err.invalid mac/ip or hostname too long
+kri:err.invalid port
 kri:err.invalid proto
 kri:err.invalid replace_mac
 kri:err.lan_ip required
@@ -59487,6 +59699,7 @@ krl:err.invalid id
 krl:err.invalid kbps
 krl:err.invalid mac
 krl:err.invalid mac/ip or hostname too long
+krl:err.invalid port
 krl:err.invalid proto
 krl:err.invalid replace_mac
 krl:err.mac and ip required
@@ -59766,6 +59979,7 @@ ks:err.invalid id
 ks:err.invalid kbps
 ks:err.invalid mac
 ks:err.invalid mac/ip or hostname too long
+ks:err.invalid port
 ks:err.invalid proto
 ks:err.invalid replace_mac
 ks:err.mac and ip required
@@ -60046,6 +60260,7 @@ ksb:err.invalid id
 ksb:err.invalid kbps
 ksb:err.invalid mac
 ksb:err.invalid mac/ip or hostname too long
+ksb:err.invalid port
 ksb:err.invalid proto
 ksb:err.invalid replace_mac
 ksb:err.lan_ip required
@@ -60327,6 +60542,7 @@ ksh:err.invalid id
 ksh:err.invalid kbps
 ksh:err.invalid mac
 ksh:err.invalid mac/ip or hostname too long
+ksh:err.invalid port
 ksh:err.invalid proto
 ksh:err.invalid replace_mac
 ksh:err.lan_ip required
@@ -60608,6 +60824,7 @@ ksw:err.invalid id
 ksw:err.invalid kbps
 ksw:err.invalid mac
 ksw:err.invalid mac/ip or hostname too long
+ksw:err.invalid port
 ksw:err.invalid proto
 ksw:err.invalid replace_mac
 ksw:err.lan_ip required
@@ -60888,6 +61105,7 @@ ku:err.invalid id
 ku:err.invalid kbps
 ku:err.invalid mac
 ku:err.invalid mac/ip or hostname too long
+ku:err.invalid port
 ku:err.invalid proto
 ku:err.invalid replace_mac
 ku:err.mac and ip required
@@ -61168,6 +61386,7 @@ kui:err.invalid id
 kui:err.invalid kbps
 kui:err.invalid mac
 kui:err.invalid mac/ip or hostname too long
+kui:err.invalid port
 kui:err.invalid proto
 kui:err.invalid replace_mac
 kui:err.lan_ip required
@@ -61449,6 +61668,7 @@ kum:err.invalid id
 kum:err.invalid kbps
 kum:err.invalid mac
 kum:err.invalid mac/ip or hostname too long
+kum:err.invalid port
 kum:err.invalid proto
 kum:err.invalid replace_mac
 kum:err.lan_ip required
@@ -61729,6 +61949,7 @@ kv:err.invalid id
 kv:err.invalid kbps
 kv:err.invalid mac
 kv:err.invalid mac/ip or hostname too long
+kv:err.invalid port
 kv:err.invalid proto
 kv:err.invalid replace_mac
 kv:err.mac and ip required
@@ -62008,6 +62229,7 @@ kw:err.invalid id
 kw:err.invalid kbps
 kw:err.invalid mac
 kw:err.invalid mac/ip or hostname too long
+kw:err.invalid port
 kw:err.invalid proto
 kw:err.invalid replace_mac
 kw:err.mac and ip required
@@ -62288,6 +62510,7 @@ kwn:err.invalid id
 kwn:err.invalid kbps
 kwn:err.invalid mac
 kwn:err.invalid mac/ip or hostname too long
+kwn:err.invalid port
 kwn:err.invalid proto
 kwn:err.invalid replace_mac
 kwn:err.lan_ip required
@@ -62568,6 +62791,7 @@ ky:err.invalid id
 ky:err.invalid kbps
 ky:err.invalid mac
 ky:err.invalid mac/ip or hostname too long
+ky:err.invalid port
 ky:err.invalid proto
 ky:err.invalid replace_mac
 ky:err.mac and ip required
@@ -62847,6 +63071,7 @@ la:err.invalid id
 la:err.invalid kbps
 la:err.invalid mac
 la:err.invalid mac/ip or hostname too long
+la:err.invalid port
 la:err.invalid proto
 la:err.invalid replace_mac
 la:err.mac and ip required
@@ -63126,6 +63351,7 @@ lad:err.invalid id
 lad:err.invalid kbps
 lad:err.invalid mac
 lad:err.invalid mac/ip or hostname too long
+lad:err.invalid port
 lad:err.invalid proto
 lad:err.invalid replace_mac
 lad:err.mac and ip required
@@ -63406,6 +63632,7 @@ lam:err.invalid id
 lam:err.invalid kbps
 lam:err.invalid mac
 lam:err.invalid mac/ip or hostname too long
+lam:err.invalid port
 lam:err.invalid proto
 lam:err.invalid replace_mac
 lam:err.lan_ip required
@@ -63686,6 +63913,7 @@ lb:err.invalid id
 lb:err.invalid kbps
 lb:err.invalid mac
 lb:err.invalid mac/ip or hostname too long
+lb:err.invalid port
 lb:err.invalid proto
 lb:err.invalid replace_mac
 lb:err.mac and ip required
@@ -63966,6 +64194,7 @@ lbe:err.invalid id
 lbe:err.invalid kbps
 lbe:err.invalid mac
 lbe:err.invalid mac/ip or hostname too long
+lbe:err.invalid port
 lbe:err.invalid proto
 lbe:err.invalid replace_mac
 lbe:err.lan_ip required
@@ -64246,6 +64475,7 @@ lez:err.invalid id
 lez:err.invalid kbps
 lez:err.invalid mac
 lez:err.invalid mac/ip or hostname too long
+lez:err.invalid port
 lez:err.invalid proto
 lez:err.invalid replace_mac
 lez:err.mac and ip required
@@ -64526,6 +64756,7 @@ lfn:err.invalid id
 lfn:err.invalid kbps
 lfn:err.invalid mac
 lfn:err.invalid mac/ip or hostname too long
+lfn:err.invalid port
 lfn:err.invalid proto
 lfn:err.invalid replace_mac
 lfn:err.lan_ip required
@@ -64806,6 +65037,7 @@ lg:err.invalid id
 lg:err.invalid kbps
 lg:err.invalid mac
 lg:err.invalid mac/ip or hostname too long
+lg:err.invalid port
 lg:err.invalid proto
 lg:err.invalid replace_mac
 lg:err.mac and ip required
@@ -65085,6 +65317,7 @@ li:err.invalid id
 li:err.invalid kbps
 li:err.invalid mac
 li:err.invalid mac/ip or hostname too long
+li:err.invalid port
 li:err.invalid proto
 li:err.invalid replace_mac
 li:err.mac and ip required
@@ -65365,6 +65598,7 @@ lif:err.invalid id
 lif:err.invalid kbps
 lif:err.invalid mac
 lif:err.invalid mac/ip or hostname too long
+lif:err.invalid port
 lif:err.invalid proto
 lif:err.invalid replace_mac
 lif:err.lan_ip required
@@ -65645,6 +65879,7 @@ lij:err.invalid id
 lij:err.invalid kbps
 lij:err.invalid mac
 lij:err.invalid mac/ip or hostname too long
+lij:err.invalid port
 lij:err.invalid proto
 lij:err.invalid replace_mac
 lij:err.mac and ip required
@@ -65924,6 +66159,7 @@ lkt:err.invalid id
 lkt:err.invalid kbps
 lkt:err.invalid mac
 lkt:err.invalid mac/ip or hostname too long
+lkt:err.invalid port
 lkt:err.invalid proto
 lkt:err.invalid replace_mac
 lkt:err.mac and ip required
@@ -66204,6 +66440,7 @@ lld:err.invalid id
 lld:err.invalid kbps
 lld:err.invalid mac
 lld:err.invalid mac/ip or hostname too long
+lld:err.invalid port
 lld:err.invalid proto
 lld:err.invalid replace_mac
 lld:err.lan_ip required
@@ -66484,6 +66721,7 @@ lmo:err.invalid id
 lmo:err.invalid kbps
 lmo:err.invalid mac
 lmo:err.invalid mac/ip or hostname too long
+lmo:err.invalid port
 lmo:err.invalid proto
 lmo:err.invalid replace_mac
 lmo:err.mac and ip required
@@ -66763,6 +67001,7 @@ ln:err.invalid id
 ln:err.invalid kbps
 ln:err.invalid mac
 ln:err.invalid mac/ip or hostname too long
+ln:err.invalid port
 ln:err.invalid proto
 ln:err.invalid replace_mac
 ln:err.mac and ip required
@@ -67042,6 +67281,7 @@ lo:err.invalid id
 lo:err.invalid kbps
 lo:err.invalid mac
 lo:err.invalid mac/ip or hostname too long
+lo:err.invalid port
 lo:err.invalid proto
 lo:err.invalid replace_mac
 lo:err.mac and ip required
@@ -67322,6 +67562,7 @@ lom:err.invalid id
 lom:err.invalid kbps
 lom:err.invalid mac
 lom:err.invalid mac/ip or hostname too long
+lom:err.invalid port
 lom:err.invalid proto
 lom:err.invalid replace_mac
 lom:err.lan_ip required
@@ -67603,6 +67844,7 @@ loz:err.invalid id
 loz:err.invalid kbps
 loz:err.invalid mac
 loz:err.invalid mac/ip or hostname too long
+loz:err.invalid port
 loz:err.invalid proto
 loz:err.invalid replace_mac
 loz:err.lan_ip required
@@ -67883,6 +68125,7 @@ lt:err.invalid id
 lt:err.invalid kbps
 lt:err.invalid mac
 lt:err.invalid mac/ip or hostname too long
+lt:err.invalid port
 lt:err.invalid proto
 lt:err.invalid replace_mac
 lt:err.mac and ip required
@@ -68162,6 +68405,7 @@ lu:err.invalid id
 lu:err.invalid kbps
 lu:err.invalid mac
 lu:err.invalid mac/ip or hostname too long
+lu:err.invalid port
 lu:err.invalid proto
 lu:err.invalid replace_mac
 lu:err.mac and ip required
@@ -68442,6 +68686,7 @@ lua:err.invalid id
 lua:err.invalid kbps
 lua:err.invalid mac
 lua:err.invalid mac/ip or hostname too long
+lua:err.invalid port
 lua:err.invalid proto
 lua:err.invalid replace_mac
 lua:err.lan_ip required
@@ -68722,6 +68967,7 @@ lub:err.invalid id
 lub:err.invalid kbps
 lub:err.invalid mac
 lub:err.invalid mac/ip or hostname too long
+lub:err.invalid port
 lub:err.invalid proto
 lub:err.invalid replace_mac
 lub:err.mac and ip required
@@ -69001,6 +69247,7 @@ luo:err.invalid id
 luo:err.invalid kbps
 luo:err.invalid mac
 luo:err.invalid mac/ip or hostname too long
+luo:err.invalid port
 luo:err.invalid proto
 luo:err.invalid replace_mac
 luo:err.mac and ip required
@@ -69281,6 +69528,7 @@ lus:err.invalid id
 lus:err.invalid kbps
 lus:err.invalid mac
 lus:err.invalid mac/ip or hostname too long
+lus:err.invalid port
 lus:err.invalid proto
 lus:err.invalid replace_mac
 lus:err.lan_ip required
@@ -69561,6 +69809,7 @@ lv:err.invalid id
 lv:err.invalid kbps
 lv:err.invalid mac
 lv:err.invalid mac/ip or hostname too long
+lv:err.invalid port
 lv:err.invalid proto
 lv:err.invalid replace_mac
 lv:err.mac and ip required
@@ -69841,6 +70090,7 @@ lzz:err.invalid id
 lzz:err.invalid kbps
 lzz:err.invalid mac
 lzz:err.invalid mac/ip or hostname too long
+lzz:err.invalid port
 lzz:err.invalid proto
 lzz:err.invalid replace_mac
 lzz:err.lan_ip required
@@ -70121,6 +70371,7 @@ mad:err.invalid id
 mad:err.invalid kbps
 mad:err.invalid mac
 mad:err.invalid mac/ip or hostname too long
+mad:err.invalid port
 mad:err.invalid proto
 mad:err.invalid replace_mac
 mad:err.mac and ip required
@@ -70400,6 +70651,7 @@ mag:err.invalid id
 mag:err.invalid kbps
 mag:err.invalid mac
 mag:err.invalid mac/ip or hostname too long
+mag:err.invalid port
 mag:err.invalid proto
 mag:err.invalid replace_mac
 mag:err.mac and ip required
@@ -70679,6 +70931,7 @@ mai:err.invalid id
 mai:err.invalid kbps
 mai:err.invalid mac
 mai:err.invalid mac/ip or hostname too long
+mai:err.invalid port
 mai:err.invalid proto
 mai:err.invalid replace_mac
 mai:err.mac and ip required
@@ -70958,6 +71211,7 @@ mam:err.invalid id
 mam:err.invalid kbps
 mam:err.invalid mac
 mam:err.invalid mac/ip or hostname too long
+mam:err.invalid port
 mam:err.invalid proto
 mam:err.invalid replace_mac
 mam:err.mac and ip required
@@ -71238,6 +71492,7 @@ mas:err.invalid id
 mas:err.invalid kbps
 mas:err.invalid mac
 mas:err.invalid mac/ip or hostname too long
+mas:err.invalid port
 mas:err.invalid proto
 mas:err.invalid replace_mac
 mas:err.lan_ip required
@@ -71518,6 +71773,7 @@ mdf:err.invalid id
 mdf:err.invalid kbps
 mdf:err.invalid mac
 mdf:err.invalid mac/ip or hostname too long
+mdf:err.invalid port
 mdf:err.invalid proto
 mdf:err.invalid replace_mac
 mdf:err.mac and ip required
@@ -71798,6 +72054,7 @@ men:err.invalid id
 men:err.invalid kbps
 men:err.invalid mac
 men:err.invalid mac/ip or hostname too long
+men:err.invalid port
 men:err.invalid proto
 men:err.invalid replace_mac
 men:err.lan_ip required
@@ -72079,6 +72336,7 @@ mer:err.invalid id
 mer:err.invalid kbps
 mer:err.invalid mac
 mer:err.invalid mac/ip or hostname too long
+mer:err.invalid port
 mer:err.invalid proto
 mer:err.invalid replace_mac
 mer:err.lan_ip required
@@ -72360,6 +72618,7 @@ mfa:err.invalid id
 mfa:err.invalid kbps
 mfa:err.invalid mac
 mfa:err.invalid mac/ip or hostname too long
+mfa:err.invalid port
 mfa:err.invalid proto
 mfa:err.invalid replace_mac
 mfa:err.lan_ip required
@@ -72640,6 +72899,7 @@ mfe:err.invalid id
 mfe:err.invalid kbps
 mfe:err.invalid mac
 mfe:err.invalid mac/ip or hostname too long
+mfe:err.invalid port
 mfe:err.invalid proto
 mfe:err.invalid replace_mac
 mfe:err.mac and ip required
@@ -72919,6 +73179,7 @@ mg:err.invalid id
 mg:err.invalid kbps
 mg:err.invalid mac
 mg:err.invalid mac/ip or hostname too long
+mg:err.invalid port
 mg:err.invalid proto
 mg:err.invalid replace_mac
 mg:err.mac and ip required
@@ -73198,6 +73459,7 @@ mh:err.invalid id
 mh:err.invalid kbps
 mh:err.invalid mac
 mh:err.invalid mac/ip or hostname too long
+mh:err.invalid port
 mh:err.invalid proto
 mh:err.invalid replace_mac
 mh:err.mac and ip required
@@ -73477,6 +73739,7 @@ mhr:err.invalid id
 mhr:err.invalid kbps
 mhr:err.invalid mac
 mhr:err.invalid mac/ip or hostname too long
+mhr:err.invalid port
 mhr:err.invalid proto
 mhr:err.invalid replace_mac
 mhr:err.mac and ip required
@@ -73756,6 +74019,7 @@ mi:err.invalid id
 mi:err.invalid kbps
 mi:err.invalid mac
 mi:err.invalid mac/ip or hostname too long
+mi:err.invalid port
 mi:err.invalid proto
 mi:err.invalid replace_mac
 mi:err.mac and ip required
@@ -74036,6 +74300,7 @@ mic:err.invalid id
 mic:err.invalid kbps
 mic:err.invalid mac
 mic:err.invalid mac/ip or hostname too long
+mic:err.invalid port
 mic:err.invalid proto
 mic:err.invalid replace_mac
 mic:err.lan_ip required
@@ -74316,6 +74581,7 @@ min:err.invalid id
 min:err.invalid kbps
 min:err.invalid mac
 min:err.invalid mac/ip or hostname too long
+min:err.invalid port
 min:err.invalid proto
 min:err.invalid replace_mac
 min:err.mac and ip required
@@ -74596,6 +74862,7 @@ mix:err.invalid id
 mix:err.invalid kbps
 mix:err.invalid mac
 mix:err.invalid mac/ip or hostname too long
+mix:err.invalid port
 mix:err.invalid proto
 mix:err.invalid replace_mac
 mix:err.lan_ip required
@@ -74876,6 +75143,7 @@ mk:err.invalid id
 mk:err.invalid kbps
 mk:err.invalid mac
 mk:err.invalid mac/ip or hostname too long
+mk:err.invalid port
 mk:err.invalid proto
 mk:err.invalid replace_mac
 mk:err.mac and ip required
@@ -75155,6 +75423,7 @@ ml:err.invalid id
 ml:err.invalid kbps
 ml:err.invalid mac
 ml:err.invalid mac/ip or hostname too long
+ml:err.invalid port
 ml:err.invalid proto
 ml:err.invalid replace_mac
 ml:err.mac and ip required
@@ -75434,6 +75703,7 @@ mn:err.invalid id
 mn:err.invalid kbps
 mn:err.invalid mac
 mn:err.invalid mac/ip or hostname too long
+mn:err.invalid port
 mn:err.invalid proto
 mn:err.invalid replace_mac
 mn:err.mac and ip required
@@ -75713,6 +75983,7 @@ mni:err.invalid id
 mni:err.invalid kbps
 mni:err.invalid mac
 mni:err.invalid mac/ip or hostname too long
+mni:err.invalid port
 mni:err.invalid proto
 mni:err.invalid replace_mac
 mni:err.mac and ip required
@@ -75993,6 +76264,7 @@ mnk:err.invalid id
 mnk:err.invalid kbps
 mnk:err.invalid mac
 mnk:err.invalid mac/ip or hostname too long
+mnk:err.invalid port
 mnk:err.invalid proto
 mnk:err.invalid replace_mac
 mnk:err.lan_ip required
@@ -76274,6 +76546,7 @@ mnp:err.invalid id
 mnp:err.invalid kbps
 mnp:err.invalid mac
 mnp:err.invalid mac/ip or hostname too long
+mnp:err.invalid port
 mnp:err.invalid proto
 mnp:err.invalid replace_mac
 mnp:err.lan_ip required
@@ -76555,6 +76828,7 @@ mns:err.invalid id
 mns:err.invalid kbps
 mns:err.invalid mac
 mns:err.invalid mac/ip or hostname too long
+mns:err.invalid port
 mns:err.invalid proto
 mns:err.invalid replace_mac
 mns:err.lan_ip required
@@ -76835,6 +77109,7 @@ mos:err.invalid id
 mos:err.invalid kbps
 mos:err.invalid mac
 mos:err.invalid mac/ip or hostname too long
+mos:err.invalid port
 mos:err.invalid proto
 mos:err.invalid replace_mac
 mos:err.mac and ip required
@@ -77114,6 +77389,7 @@ mr:err.invalid id
 mr:err.invalid kbps
 mr:err.invalid mac
 mr:err.invalid mac/ip or hostname too long
+mr:err.invalid port
 mr:err.invalid proto
 mr:err.invalid replace_mac
 mr:err.mac and ip required
@@ -77394,6 +77670,7 @@ mrw:err.invalid id
 mrw:err.invalid kbps
 mrw:err.invalid mac
 mrw:err.invalid mac/ip or hostname too long
+mrw:err.invalid port
 mrw:err.invalid proto
 mrw:err.invalid replace_mac
 mrw:err.lan_ip required
@@ -77674,6 +77951,7 @@ ms:err.invalid id
 ms:err.invalid kbps
 ms:err.invalid mac
 ms:err.invalid mac/ip or hostname too long
+ms:err.invalid port
 ms:err.invalid proto
 ms:err.invalid replace_mac
 ms:err.mac and ip required
@@ -77953,6 +78231,7 @@ mt:err.invalid id
 mt:err.invalid kbps
 mt:err.invalid mac
 mt:err.invalid mac/ip or hostname too long
+mt:err.invalid port
 mt:err.invalid proto
 mt:err.invalid replace_mac
 mt:err.mac and ip required
@@ -78233,6 +78512,7 @@ mua:err.invalid id
 mua:err.invalid kbps
 mua:err.invalid mac
 mua:err.invalid mac/ip or hostname too long
+mua:err.invalid port
 mua:err.invalid proto
 mua:err.invalid replace_mac
 mua:err.lan_ip required
@@ -78514,6 +78794,7 @@ mus:err.invalid id
 mus:err.invalid kbps
 mus:err.invalid mac
 mus:err.invalid mac/ip or hostname too long
+mus:err.invalid port
 mus:err.invalid proto
 mus:err.invalid replace_mac
 mus:err.lan_ip required
@@ -78794,6 +79075,7 @@ mwl:err.invalid id
 mwl:err.invalid kbps
 mwl:err.invalid mac
 mwl:err.invalid mac/ip or hostname too long
+mwl:err.invalid port
 mwl:err.invalid proto
 mwl:err.invalid replace_mac
 mwl:err.mac and ip required
@@ -79074,6 +79356,7 @@ mww:err.invalid id
 mww:err.invalid kbps
 mww:err.invalid mac
 mww:err.invalid mac/ip or hostname too long
+mww:err.invalid port
 mww:err.invalid proto
 mww:err.invalid replace_mac
 mww:err.lan_ip required
@@ -79354,6 +79637,7 @@ my:err.invalid id
 my:err.invalid kbps
 my:err.invalid mac
 my:err.invalid mac/ip or hostname too long
+my:err.invalid port
 my:err.invalid proto
 my:err.invalid replace_mac
 my:err.mac and ip required
@@ -79633,6 +79917,7 @@ myv:err.invalid id
 myv:err.invalid kbps
 myv:err.invalid mac
 myv:err.invalid mac/ip or hostname too long
+myv:err.invalid port
 myv:err.invalid proto
 myv:err.invalid replace_mac
 myv:err.mac and ip required
@@ -79914,6 +80199,7 @@ mzn:err.invalid id
 mzn:err.invalid kbps
 mzn:err.invalid mac
 mzn:err.invalid mac/ip or hostname too long
+mzn:err.invalid port
 mzn:err.invalid proto
 mzn:err.invalid replace_mac
 mzn:err.lan_ip required
@@ -80194,6 +80480,7 @@ na:err.invalid id
 na:err.invalid kbps
 na:err.invalid mac
 na:err.invalid mac/ip or hostname too long
+na:err.invalid port
 na:err.invalid proto
 na:err.invalid replace_mac
 na:err.mac and ip required
@@ -80473,6 +80760,7 @@ nah:err.invalid id
 nah:err.invalid kbps
 nah:err.invalid mac
 nah:err.invalid mac/ip or hostname too long
+nah:err.invalid port
 nah:err.invalid proto
 nah:err.invalid replace_mac
 nah:err.mac and ip required
@@ -80752,6 +81040,7 @@ nan:err.invalid id
 nan:err.invalid kbps
 nan:err.invalid mac
 nan:err.invalid mac/ip or hostname too long
+nan:err.invalid port
 nan:err.invalid proto
 nan:err.invalid replace_mac
 nan:err.mac and ip required
@@ -81030,6 +81319,7 @@ nap:err.invalid id
 nap:err.invalid kbps
 nap:err.invalid mac
 nap:err.invalid mac/ip or hostname too long
+nap:err.invalid port
 nap:err.invalid proto
 nap:err.invalid replace_mac
 nap:err.mac and ip required
@@ -81309,6 +81599,7 @@ nb:err.invalid id
 nb:err.invalid kbps
 nb:err.invalid mac
 nb:err.invalid mac/ip or hostname too long
+nb:err.invalid port
 nb:err.invalid proto
 nb:err.invalid replace_mac
 nb:err.mac and ip required
@@ -81588,6 +81879,7 @@ nd:err.invalid id
 nd:err.invalid kbps
 nd:err.invalid mac
 nd:err.invalid mac/ip or hostname too long
+nd:err.invalid port
 nd:err.invalid proto
 nd:err.invalid replace_mac
 nd:err.mac and ip required
@@ -81867,6 +82159,7 @@ nds:err.invalid id
 nds:err.invalid kbps
 nds:err.invalid mac
 nds:err.invalid mac/ip or hostname too long
+nds:err.invalid port
 nds:err.invalid proto
 nds:err.invalid replace_mac
 nds:err.mac and ip required
@@ -82146,6 +82439,7 @@ ne:err.invalid id
 ne:err.invalid kbps
 ne:err.invalid mac
 ne:err.invalid mac/ip or hostname too long
+ne:err.invalid port
 ne:err.invalid proto
 ne:err.invalid replace_mac
 ne:err.mac and ip required
@@ -82425,6 +82719,7 @@ new:err.invalid id
 new:err.invalid kbps
 new:err.invalid mac
 new:err.invalid mac/ip or hostname too long
+new:err.invalid port
 new:err.invalid proto
 new:err.invalid replace_mac
 new:err.mac and ip required
@@ -82704,6 +82999,7 @@ ng:err.invalid id
 ng:err.invalid kbps
 ng:err.invalid mac
 ng:err.invalid mac/ip or hostname too long
+ng:err.invalid port
 ng:err.invalid proto
 ng:err.invalid replace_mac
 ng:err.mac and ip required
@@ -82983,6 +83279,7 @@ niu:err.invalid id
 niu:err.invalid kbps
 niu:err.invalid mac
 niu:err.invalid mac/ip or hostname too long
+niu:err.invalid port
 niu:err.invalid proto
 niu:err.invalid replace_mac
 niu:err.mac and ip required
@@ -83262,6 +83559,7 @@ nl:err.invalid id
 nl:err.invalid kbps
 nl:err.invalid mac
 nl:err.invalid mac/ip or hostname too long
+nl:err.invalid port
 nl:err.invalid proto
 nl:err.invalid replace_mac
 nl:err.mac and ip required
@@ -83543,6 +83841,7 @@ nn:err.invalid id
 nn:err.invalid kbps
 nn:err.invalid mac
 nn:err.invalid mac/ip or hostname too long
+nn:err.invalid port
 nn:err.invalid proto
 nn:err.invalid replace_mac
 nn:err.mac and ip required
@@ -83823,6 +84122,7 @@ no:err.invalid id
 no:err.invalid kbps
 no:err.invalid mac
 no:err.invalid mac/ip or hostname too long
+no:err.invalid port
 no:err.invalid proto
 no:err.invalid replace_mac
 no:err.mac and ip required
@@ -84103,6 +84403,7 @@ nog:err.invalid id
 nog:err.invalid kbps
 nog:err.invalid mac
 nog:err.invalid mac/ip or hostname too long
+nog:err.invalid port
 nog:err.invalid proto
 nog:err.invalid replace_mac
 nog:err.lan_ip required
@@ -84383,6 +84684,7 @@ nr:err.invalid id
 nr:err.invalid kbps
 nr:err.invalid mac
 nr:err.invalid mac/ip or hostname too long
+nr:err.invalid port
 nr:err.invalid proto
 nr:err.invalid replace_mac
 nr:err.mac and ip required
@@ -84662,6 +84964,7 @@ nrm:err.invalid id
 nrm:err.invalid kbps
 nrm:err.invalid mac
 nrm:err.invalid mac/ip or hostname too long
+nrm:err.invalid port
 nrm:err.invalid proto
 nrm:err.invalid replace_mac
 nrm:err.mac and ip required
@@ -84941,6 +85244,7 @@ nso:err.invalid id
 nso:err.invalid kbps
 nso:err.invalid mac
 nso:err.invalid mac/ip or hostname too long
+nso:err.invalid port
 nso:err.invalid proto
 nso:err.invalid replace_mac
 nso:err.mac and ip required
@@ -85221,6 +85525,7 @@ nus:err.invalid id
 nus:err.invalid kbps
 nus:err.invalid mac
 nus:err.invalid mac/ip or hostname too long
+nus:err.invalid port
 nus:err.invalid proto
 nus:err.invalid replace_mac
 nus:err.lan_ip required
@@ -85501,6 +85806,7 @@ nv:err.invalid id
 nv:err.invalid kbps
 nv:err.invalid mac
 nv:err.invalid mac/ip or hostname too long
+nv:err.invalid port
 nv:err.invalid proto
 nv:err.invalid replace_mac
 nv:err.mac and ip required
@@ -85780,6 +86086,7 @@ ny:err.invalid id
 ny:err.invalid kbps
 ny:err.invalid mac
 ny:err.invalid mac/ip or hostname too long
+ny:err.invalid port
 ny:err.invalid proto
 ny:err.invalid replace_mac
 ny:err.mac and ip required
@@ -86080,6 +86387,7 @@ nyn:err.invalid id
 nyn:err.invalid kbps
 nyn:err.invalid mac
 nyn:err.invalid mac/ip or hostname too long
+nyn:err.invalid port
 nyn:err.invalid proto
 nyn:err.invalid replace_mac
 nyn:err.mac and ip required
@@ -86372,6 +86680,7 @@ oc:err.invalid id
 oc:err.invalid kbps
 oc:err.invalid mac
 oc:err.invalid mac/ip or hostname too long
+oc:err.invalid port
 oc:err.invalid proto
 oc:err.invalid replace_mac
 oc:err.mac and ip required
@@ -86651,6 +86960,7 @@ oj:err.invalid id
 oj:err.invalid kbps
 oj:err.invalid mac
 oj:err.invalid mac/ip or hostname too long
+oj:err.invalid port
 oj:err.invalid proto
 oj:err.invalid replace_mac
 oj:err.mac and ip required
@@ -86931,6 +87241,7 @@ olo:err.invalid id
 olo:err.invalid kbps
 olo:err.invalid mac
 olo:err.invalid mac/ip or hostname too long
+olo:err.invalid port
 olo:err.invalid proto
 olo:err.invalid replace_mac
 olo:err.lan_ip required
@@ -87211,6 +87522,7 @@ om:err.invalid id
 om:err.invalid kbps
 om:err.invalid mac
 om:err.invalid mac/ip or hostname too long
+om:err.invalid port
 om:err.invalid proto
 om:err.invalid replace_mac
 om:err.mac and ip required
@@ -87490,6 +87802,7 @@ or:err.invalid id
 or:err.invalid kbps
 or:err.invalid mac
 or:err.invalid mac/ip or hostname too long
+or:err.invalid port
 or:err.invalid proto
 or:err.invalid replace_mac
 or:err.mac and ip required
@@ -87769,6 +88082,7 @@ os:err.invalid id
 os:err.invalid kbps
 os:err.invalid mac
 os:err.invalid mac/ip or hostname too long
+os:err.invalid port
 os:err.invalid proto
 os:err.invalid replace_mac
 os:err.mac and ip required
@@ -88049,6 +88363,7 @@ oto:err.invalid id
 oto:err.invalid kbps
 oto:err.invalid mac
 oto:err.invalid mac/ip or hostname too long
+oto:err.invalid port
 oto:err.invalid proto
 oto:err.invalid replace_mac
 oto:err.lan_ip required
@@ -88329,6 +88644,7 @@ pa:err.invalid id
 pa:err.invalid kbps
 pa:err.invalid mac
 pa:err.invalid mac/ip or hostname too long
+pa:err.invalid port
 pa:err.invalid proto
 pa:err.invalid replace_mac
 pa:err.mac and ip required
@@ -88608,6 +88924,7 @@ pag:err.invalid id
 pag:err.invalid kbps
 pag:err.invalid mac
 pag:err.invalid mac/ip or hostname too long
+pag:err.invalid port
 pag:err.invalid proto
 pag:err.invalid replace_mac
 pag:err.mac and ip required
@@ -88887,6 +89204,7 @@ pam:err.invalid id
 pam:err.invalid kbps
 pam:err.invalid mac
 pam:err.invalid mac/ip or hostname too long
+pam:err.invalid port
 pam:err.invalid proto
 pam:err.invalid replace_mac
 pam:err.mac and ip required
@@ -89166,6 +89484,7 @@ pap:err.invalid id
 pap:err.invalid kbps
 pap:err.invalid mac
 pap:err.invalid mac/ip or hostname too long
+pap:err.invalid port
 pap:err.invalid proto
 pap:err.invalid replace_mac
 pap:err.mac and ip required
@@ -89445,6 +89764,7 @@ pau:err.invalid id
 pau:err.invalid kbps
 pau:err.invalid mac
 pau:err.invalid mac/ip or hostname too long
+pau:err.invalid port
 pau:err.invalid proto
 pau:err.invalid replace_mac
 pau:err.mac and ip required
@@ -89725,6 +90045,7 @@ pcc:err.invalid id
 pcc:err.invalid kbps
 pcc:err.invalid mac
 pcc:err.invalid mac/ip or hostname too long
+pcc:err.invalid port
 pcc:err.invalid proto
 pcc:err.invalid replace_mac
 pcc:err.lan_ip required
@@ -90005,6 +90326,7 @@ pcd:err.invalid id
 pcd:err.invalid kbps
 pcd:err.invalid mac
 pcd:err.invalid mac/ip or hostname too long
+pcd:err.invalid port
 pcd:err.invalid proto
 pcd:err.invalid replace_mac
 pcd:err.mac and ip required
@@ -90285,6 +90607,7 @@ pcm:err.invalid id
 pcm:err.invalid kbps
 pcm:err.invalid mac
 pcm:err.invalid mac/ip or hostname too long
+pcm:err.invalid port
 pcm:err.invalid proto
 pcm:err.invalid replace_mac
 pcm:err.lan_ip required
@@ -90566,6 +90889,7 @@ pdc:err.invalid id
 pdc:err.invalid kbps
 pdc:err.invalid mac
 pdc:err.invalid mac/ip or hostname too long
+pdc:err.invalid port
 pdc:err.invalid proto
 pdc:err.invalid replace_mac
 pdc:err.lan_ip required
@@ -90847,6 +91171,7 @@ pfl:err.invalid id
 pfl:err.invalid kbps
 pfl:err.invalid mac
 pfl:err.invalid mac/ip or hostname too long
+pfl:err.invalid port
 pfl:err.invalid proto
 pfl:err.invalid replace_mac
 pfl:err.lan_ip required
@@ -91128,6 +91453,7 @@ pga:err.invalid id
 pga:err.invalid kbps
 pga:err.invalid mac
 pga:err.invalid mac/ip or hostname too long
+pga:err.invalid port
 pga:err.invalid proto
 pga:err.invalid replace_mac
 pga:err.lan_ip required
@@ -91408,6 +91734,7 @@ pi:err.invalid id
 pi:err.invalid kbps
 pi:err.invalid mac
 pi:err.invalid mac/ip or hostname too long
+pi:err.invalid port
 pi:err.invalid proto
 pi:err.invalid replace_mac
 pi:err.mac and ip required
@@ -91687,6 +92014,7 @@ pl:err.invalid id
 pl:err.invalid kbps
 pl:err.invalid mac
 pl:err.invalid mac/ip or hostname too long
+pl:err.invalid port
 pl:err.invalid proto
 pl:err.invalid replace_mac
 pl:err.mac and ip required
@@ -91966,6 +92294,7 @@ pms:err.invalid id
 pms:err.invalid kbps
 pms:err.invalid mac
 pms:err.invalid mac/ip or hostname too long
+pms:err.invalid port
 pms:err.invalid proto
 pms:err.invalid replace_mac
 pms:err.mac and ip required
@@ -92247,6 +92576,7 @@ pnb:err.invalid id
 pnb:err.invalid kbps
 pnb:err.invalid mac
 pnb:err.invalid mac/ip or hostname too long
+pnb:err.invalid port
 pnb:err.invalid proto
 pnb:err.invalid replace_mac
 pnb:err.lan_ip required
@@ -92528,6 +92858,7 @@ pon:err.invalid id
 pon:err.invalid kbps
 pon:err.invalid mac
 pon:err.invalid mac/ip or hostname too long
+pon:err.invalid port
 pon:err.invalid proto
 pon:err.invalid replace_mac
 pon:err.lan_ip required
@@ -92809,6 +93140,7 @@ ps:err.invalid id
 ps:err.invalid kbps
 ps:err.invalid mac
 ps:err.invalid mac/ip or hostname too long
+ps:err.invalid port
 ps:err.invalid proto
 ps:err.invalid replace_mac
 ps:err.mac and ip required
@@ -93088,6 +93420,7 @@ pt:err.invalid id
 pt:err.invalid kbps
 pt:err.invalid mac
 pt:err.invalid mac/ip or hostname too long
+pt:err.invalid port
 pt:err.invalid proto
 pt:err.invalid replace_mac
 pt:err.mac and ip required
@@ -93367,6 +93700,7 @@ qu:err.invalid id
 qu:err.invalid kbps
 qu:err.invalid mac
 qu:err.invalid mac/ip or hostname too long
+qu:err.invalid port
 qu:err.invalid proto
 qu:err.invalid replace_mac
 qu:err.mac and ip required
@@ -93646,6 +93980,7 @@ quc:err.invalid id
 quc:err.invalid kbps
 quc:err.invalid mac
 quc:err.invalid mac/ip or hostname too long
+quc:err.invalid port
 quc:err.invalid proto
 quc:err.invalid replace_mac
 quc:err.mac and ip required
@@ -93926,6 +94261,7 @@ qug:err.invalid id
 qug:err.invalid kbps
 qug:err.invalid mac
 qug:err.invalid mac/ip or hostname too long
+qug:err.invalid port
 qug:err.invalid proto
 qug:err.invalid replace_mac
 qug:err.lan_ip required
@@ -94207,6 +94543,7 @@ quh:err.invalid id
 quh:err.invalid kbps
 quh:err.invalid mac
 quh:err.invalid mac/ip or hostname too long
+quh:err.invalid port
 quh:err.invalid proto
 quh:err.invalid replace_mac
 quh:err.lan_ip required
@@ -94488,6 +94825,7 @@ qus:err.invalid id
 qus:err.invalid kbps
 qus:err.invalid mac
 qus:err.invalid mac/ip or hostname too long
+qus:err.invalid port
 qus:err.invalid proto
 qus:err.invalid replace_mac
 qus:err.lan_ip required
@@ -94769,6 +95107,7 @@ rar:err.invalid id
 rar:err.invalid kbps
 rar:err.invalid mac
 rar:err.invalid mac/ip or hostname too long
+rar:err.invalid port
 rar:err.invalid proto
 rar:err.invalid replace_mac
 rar:err.lan_ip required
@@ -95050,6 +95389,7 @@ rif:err.invalid id
 rif:err.invalid kbps
 rif:err.invalid mac
 rif:err.invalid mac/ip or hostname too long
+rif:err.invalid port
 rif:err.invalid proto
 rif:err.invalid replace_mac
 rif:err.lan_ip required
@@ -95330,6 +95670,7 @@ rm:err.invalid id
 rm:err.invalid kbps
 rm:err.invalid mac
 rm:err.invalid mac/ip or hostname too long
+rm:err.invalid port
 rm:err.invalid proto
 rm:err.invalid replace_mac
 rm:err.mac and ip required
@@ -95609,6 +95950,7 @@ rmy:err.invalid id
 rmy:err.invalid kbps
 rmy:err.invalid mac
 rmy:err.invalid mac/ip or hostname too long
+rmy:err.invalid port
 rmy:err.invalid proto
 rmy:err.invalid replace_mac
 rmy:err.mac and ip required
@@ -95888,6 +96230,7 @@ rn:err.invalid id
 rn:err.invalid kbps
 rn:err.invalid mac
 rn:err.invalid mac/ip or hostname too long
+rn:err.invalid port
 rn:err.invalid proto
 rn:err.invalid replace_mac
 rn:err.mac and ip required
@@ -96167,6 +96510,7 @@ ro:err.invalid id
 ro:err.invalid kbps
 ro:err.invalid mac
 ro:err.invalid mac/ip or hostname too long
+ro:err.invalid port
 ro:err.invalid proto
 ro:err.invalid replace_mac
 ro:err.mac and ip required
@@ -96446,6 +96790,7 @@ ru:err.invalid id
 ru:err.invalid kbps
 ru:err.invalid mac
 ru:err.invalid mac/ip or hostname too long
+ru:err.invalid port
 ru:err.invalid proto
 ru:err.invalid replace_mac
 ru:err.mac and ip required
@@ -96726,6 +97071,7 @@ rue:err.invalid id
 rue:err.invalid kbps
 rue:err.invalid mac
 rue:err.invalid mac/ip or hostname too long
+rue:err.invalid port
 rue:err.invalid proto
 rue:err.invalid replace_mac
 rue:err.lan_ip required
@@ -97006,6 +97352,7 @@ rw:err.invalid id
 rw:err.invalid kbps
 rw:err.invalid mac
 rw:err.invalid mac/ip or hostname too long
+rw:err.invalid port
 rw:err.invalid proto
 rw:err.invalid replace_mac
 rw:err.mac and ip required
@@ -97286,6 +97633,7 @@ rwk:err.invalid id
 rwk:err.invalid kbps
 rwk:err.invalid mac
 rwk:err.invalid mac/ip or hostname too long
+rwk:err.invalid port
 rwk:err.invalid proto
 rwk:err.invalid replace_mac
 rwk:err.lan_ip required
@@ -97566,6 +97914,7 @@ sa:err.invalid id
 sa:err.invalid kbps
 sa:err.invalid mac
 sa:err.invalid mac/ip or hostname too long
+sa:err.invalid port
 sa:err.invalid proto
 sa:err.invalid replace_mac
 sa:err.mac and ip required
@@ -97845,6 +98194,7 @@ sah:err.invalid id
 sah:err.invalid kbps
 sah:err.invalid mac
 sah:err.invalid mac/ip or hostname too long
+sah:err.invalid port
 sah:err.invalid proto
 sah:err.invalid replace_mac
 sah:err.mac and ip required
@@ -98124,6 +98474,7 @@ sas:err.invalid id
 sas:err.invalid kbps
 sas:err.invalid mac
 sas:err.invalid mac/ip or hostname too long
+sas:err.invalid port
 sas:err.invalid proto
 sas:err.invalid replace_mac
 sas:err.mac and ip required
@@ -98403,6 +98754,7 @@ sat:err.invalid id
 sat:err.invalid kbps
 sat:err.invalid mac
 sat:err.invalid mac/ip or hostname too long
+sat:err.invalid port
 sat:err.invalid proto
 sat:err.invalid replace_mac
 sat:err.mac and ip required
@@ -98682,6 +99034,7 @@ sc:err.invalid id
 sc:err.invalid kbps
 sc:err.invalid mac
 sc:err.invalid mac/ip or hostname too long
+sc:err.invalid port
 sc:err.invalid proto
 sc:err.invalid replace_mac
 sc:err.mac and ip required
@@ -98961,6 +99314,7 @@ scn:err.invalid id
 scn:err.invalid kbps
 scn:err.invalid mac
 scn:err.invalid mac/ip or hostname too long
+scn:err.invalid port
 scn:err.invalid proto
 scn:err.invalid replace_mac
 scn:err.mac and ip required
@@ -99240,6 +99594,7 @@ sco:err.invalid id
 sco:err.invalid kbps
 sco:err.invalid mac
 sco:err.invalid mac/ip or hostname too long
+sco:err.invalid port
 sco:err.invalid proto
 sco:err.invalid replace_mac
 sco:err.mac and ip required
@@ -99520,6 +99875,7 @@ sd:err.invalid id
 sd:err.invalid kbps
 sd:err.invalid mac
 sd:err.invalid mac/ip or hostname too long
+sd:err.invalid port
 sd:err.invalid proto
 sd:err.invalid replace_mac
 sd:err.mac and ip required
@@ -99799,6 +100155,7 @@ sda:err.invalid id
 sda:err.invalid kbps
 sda:err.invalid mac
 sda:err.invalid mac/ip or hostname too long
+sda:err.invalid port
 sda:err.invalid proto
 sda:err.invalid replace_mac
 sda:err.mac and ip required
@@ -100079,6 +100436,7 @@ sdc:err.invalid id
 sdc:err.invalid kbps
 sdc:err.invalid mac
 sdc:err.invalid mac/ip or hostname too long
+sdc:err.invalid port
 sdc:err.invalid proto
 sdc:err.invalid replace_mac
 sdc:err.lan_ip required
@@ -100360,6 +100718,7 @@ sdn:err.invalid id
 sdn:err.invalid kbps
 sdn:err.invalid mac
 sdn:err.invalid mac/ip or hostname too long
+sdn:err.invalid port
 sdn:err.invalid proto
 sdn:err.invalid replace_mac
 sdn:err.lan_ip required
@@ -100640,6 +100999,7 @@ se:err.invalid id
 se:err.invalid kbps
 se:err.invalid mac
 se:err.invalid mac/ip or hostname too long
+se:err.invalid port
 se:err.invalid proto
 se:err.invalid replace_mac
 se:err.mac and ip required
@@ -100920,6 +101280,7 @@ ses:err.invalid id
 ses:err.invalid kbps
 ses:err.invalid mac
 ses:err.invalid mac/ip or hostname too long
+ses:err.invalid port
 ses:err.invalid proto
 ses:err.invalid replace_mac
 ses:err.lan_ip required
@@ -101200,6 +101561,7 @@ sg:err.invalid id
 sg:err.invalid kbps
 sg:err.invalid mac
 sg:err.invalid mac/ip or hostname too long
+sg:err.invalid port
 sg:err.invalid proto
 sg:err.invalid replace_mac
 sg:err.mac and ip required
@@ -101480,6 +101842,7 @@ shi:err.invalid id
 shi:err.invalid kbps
 shi:err.invalid mac
 shi:err.invalid mac/ip or hostname too long
+shi:err.invalid port
 shi:err.invalid proto
 shi:err.invalid replace_mac
 shi:err.lan_ip required
@@ -101761,6 +102124,7 @@ shn:err.invalid id
 shn:err.invalid kbps
 shn:err.invalid mac
 shn:err.invalid mac/ip or hostname too long
+shn:err.invalid port
 shn:err.invalid proto
 shn:err.invalid replace_mac
 shn:err.lan_ip required
@@ -102042,6 +102406,7 @@ shp:err.invalid id
 shp:err.invalid kbps
 shp:err.invalid mac
 shp:err.invalid mac/ip or hostname too long
+shp:err.invalid port
 shp:err.invalid proto
 shp:err.invalid replace_mac
 shp:err.lan_ip required
@@ -102322,6 +102687,7 @@ si:err.invalid id
 si:err.invalid kbps
 si:err.invalid mac
 si:err.invalid mac/ip or hostname too long
+si:err.invalid port
 si:err.invalid proto
 si:err.invalid replace_mac
 si:err.mac and ip required
@@ -102602,6 +102968,7 @@ sjd:err.invalid id
 sjd:err.invalid kbps
 sjd:err.invalid mac
 sjd:err.invalid mac/ip or hostname too long
+sjd:err.invalid port
 sjd:err.invalid proto
 sjd:err.invalid replace_mac
 sjd:err.lan_ip required
@@ -102882,6 +103249,7 @@ sk:err.invalid id
 sk:err.invalid kbps
 sk:err.invalid mac
 sk:err.invalid mac/ip or hostname too long
+sk:err.invalid port
 sk:err.invalid proto
 sk:err.invalid replace_mac
 sk:err.mac and ip required
@@ -103163,6 +103531,7 @@ skr:err.invalid id
 skr:err.invalid kbps
 skr:err.invalid mac
 skr:err.invalid mac/ip or hostname too long
+skr:err.invalid port
 skr:err.invalid proto
 skr:err.invalid replace_mac
 skr:err.lan_ip required
@@ -103443,6 +103812,7 @@ sl:err.invalid id
 sl:err.invalid kbps
 sl:err.invalid mac
 sl:err.invalid mac/ip or hostname too long
+sl:err.invalid port
 sl:err.invalid proto
 sl:err.invalid replace_mac
 sl:err.mac and ip required
@@ -103722,6 +104092,7 @@ sm:err.invalid id
 sm:err.invalid kbps
 sm:err.invalid mac
 sm:err.invalid mac/ip or hostname too long
+sm:err.invalid port
 sm:err.invalid proto
 sm:err.invalid replace_mac
 sm:err.mac and ip required
@@ -104001,6 +104372,7 @@ sn:err.invalid id
 sn:err.invalid kbps
 sn:err.invalid mac
 sn:err.invalid mac/ip or hostname too long
+sn:err.invalid port
 sn:err.invalid proto
 sn:err.invalid replace_mac
 sn:err.mac and ip required
@@ -104281,6 +104653,7 @@ snk:err.invalid id
 snk:err.invalid kbps
 snk:err.invalid mac
 snk:err.invalid mac/ip or hostname too long
+snk:err.invalid port
 snk:err.invalid proto
 snk:err.invalid replace_mac
 snk:err.lan_ip required
@@ -104561,6 +104934,7 @@ so:err.invalid id
 so:err.invalid kbps
 so:err.invalid mac
 so:err.invalid mac/ip or hostname too long
+so:err.invalid port
 so:err.invalid proto
 so:err.invalid replace_mac
 so:err.mac and ip required
@@ -104840,6 +105214,7 @@ sq:err.invalid id
 sq:err.invalid kbps
 sq:err.invalid mac
 sq:err.invalid mac/ip or hostname too long
+sq:err.invalid port
 sq:err.invalid proto
 sq:err.invalid replace_mac
 sq:err.mac and ip required
@@ -105119,6 +105494,7 @@ sr:err.invalid id
 sr:err.invalid kbps
 sr:err.invalid mac
 sr:err.invalid mac/ip or hostname too long
+sr:err.invalid port
 sr:err.invalid proto
 sr:err.invalid replace_mac
 sr:err.mac and ip required
@@ -105398,6 +105774,7 @@ srn:err.invalid id
 srn:err.invalid kbps
 srn:err.invalid mac
 srn:err.invalid mac/ip or hostname too long
+srn:err.invalid port
 srn:err.invalid proto
 srn:err.invalid replace_mac
 srn:err.mac and ip required
@@ -105677,6 +106054,7 @@ ss:err.invalid id
 ss:err.invalid kbps
 ss:err.invalid mac
 ss:err.invalid mac/ip or hostname too long
+ss:err.invalid port
 ss:err.invalid proto
 ss:err.invalid replace_mac
 ss:err.mac and ip required
@@ -105957,6 +106335,7 @@ ssh:err.invalid id
 ssh:err.invalid kbps
 ssh:err.invalid mac
 ssh:err.invalid mac/ip or hostname too long
+ssh:err.invalid port
 ssh:err.invalid proto
 ssh:err.invalid replace_mac
 ssh:err.lan_ip required
@@ -106237,6 +106616,7 @@ st:err.invalid id
 st:err.invalid kbps
 st:err.invalid mac
 st:err.invalid mac/ip or hostname too long
+st:err.invalid port
 st:err.invalid proto
 st:err.invalid replace_mac
 st:err.mac and ip required
@@ -106517,6 +106897,7 @@ stq:err.invalid id
 stq:err.invalid kbps
 stq:err.invalid mac
 stq:err.invalid mac/ip or hostname too long
+stq:err.invalid port
 stq:err.invalid proto
 stq:err.invalid replace_mac
 stq:err.lan_ip required
@@ -106797,6 +107178,7 @@ su:err.invalid id
 su:err.invalid kbps
 su:err.invalid mac
 su:err.invalid mac/ip or hostname too long
+su:err.invalid port
 su:err.invalid proto
 su:err.invalid replace_mac
 su:err.mac and ip required
@@ -107077,6 +107459,7 @@ suk:err.invalid id
 suk:err.invalid kbps
 suk:err.invalid mac
 suk:err.invalid mac/ip or hostname too long
+suk:err.invalid port
 suk:err.invalid proto
 suk:err.invalid replace_mac
 suk:err.lan_ip required
@@ -107358,6 +107741,7 @@ sus:err.invalid id
 sus:err.invalid kbps
 sus:err.invalid mac
 sus:err.invalid mac/ip or hostname too long
+sus:err.invalid port
 sus:err.invalid proto
 sus:err.invalid replace_mac
 sus:err.lan_ip required
@@ -107638,6 +108022,7 @@ sv:err.invalid id
 sv:err.invalid kbps
 sv:err.invalid mac
 sv:err.invalid mac/ip or hostname too long
+sv:err.invalid port
 sv:err.invalid proto
 sv:err.invalid replace_mac
 sv:err.mac and ip required
@@ -107917,6 +108302,7 @@ sw:err.invalid id
 sw:err.invalid kbps
 sw:err.invalid mac
 sw:err.invalid mac/ip or hostname too long
+sw:err.invalid port
 sw:err.invalid proto
 sw:err.invalid replace_mac
 sw:err.mac and ip required
@@ -108197,6 +108583,7 @@ syl:err.invalid id
 syl:err.invalid kbps
 syl:err.invalid mac
 syl:err.invalid mac/ip or hostname too long
+syl:err.invalid port
 syl:err.invalid proto
 syl:err.invalid replace_mac
 syl:err.lan_ip required
@@ -108477,6 +108864,7 @@ szl:err.invalid id
 szl:err.invalid kbps
 szl:err.invalid mac
 szl:err.invalid mac/ip or hostname too long
+szl:err.invalid port
 szl:err.invalid proto
 szl:err.invalid replace_mac
 szl:err.mac and ip required
@@ -108756,6 +109144,7 @@ ta:err.invalid id
 ta:err.invalid kbps
 ta:err.invalid mac
 ta:err.invalid mac/ip or hostname too long
+ta:err.invalid port
 ta:err.invalid proto
 ta:err.invalid replace_mac
 ta:err.mac and ip required
@@ -109036,6 +109425,7 @@ tab:err.invalid id
 tab:err.invalid kbps
 tab:err.invalid mac
 tab:err.invalid mac/ip or hostname too long
+tab:err.invalid port
 tab:err.invalid proto
 tab:err.invalid replace_mac
 tab:err.lan_ip required
@@ -109317,6 +109707,7 @@ tcy:err.invalid id
 tcy:err.invalid kbps
 tcy:err.invalid mac
 tcy:err.invalid mac/ip or hostname too long
+tcy:err.invalid port
 tcy:err.invalid proto
 tcy:err.invalid replace_mac
 tcy:err.lan_ip required
@@ -109598,6 +109989,7 @@ tdd:err.invalid id
 tdd:err.invalid kbps
 tdd:err.invalid mac
 tdd:err.invalid mac/ip or hostname too long
+tdd:err.invalid port
 tdd:err.invalid proto
 tdd:err.invalid replace_mac
 tdd:err.lan_ip required
@@ -109878,6 +110270,7 @@ te:err.invalid id
 te:err.invalid kbps
 te:err.invalid mac
 te:err.invalid mac/ip or hostname too long
+te:err.invalid port
 te:err.invalid proto
 te:err.invalid replace_mac
 te:err.mac and ip required
@@ -110158,6 +110551,7 @@ tem:err.invalid id
 tem:err.invalid kbps
 tem:err.invalid mac
 tem:err.invalid mac/ip or hostname too long
+tem:err.invalid port
 tem:err.invalid proto
 tem:err.invalid replace_mac
 tem:err.lan_ip required
@@ -110439,6 +110833,7 @@ teo:err.invalid id
 teo:err.invalid kbps
 teo:err.invalid mac
 teo:err.invalid mac/ip or hostname too long
+teo:err.invalid port
 teo:err.invalid proto
 teo:err.invalid replace_mac
 teo:err.lan_ip required
@@ -110719,6 +111114,7 @@ tet:err.invalid id
 tet:err.invalid kbps
 tet:err.invalid mac
 tet:err.invalid mac/ip or hostname too long
+tet:err.invalid port
 tet:err.invalid proto
 tet:err.invalid replace_mac
 tet:err.mac and ip required
@@ -110998,6 +111394,7 @@ tg:err.invalid id
 tg:err.invalid kbps
 tg:err.invalid mac
 tg:err.invalid mac/ip or hostname too long
+tg:err.invalid port
 tg:err.invalid proto
 tg:err.invalid replace_mac
 tg:err.mac and ip required
@@ -111277,6 +111674,7 @@ th:err.invalid id
 th:err.invalid kbps
 th:err.invalid mac
 th:err.invalid mac/ip or hostname too long
+th:err.invalid port
 th:err.invalid proto
 th:err.invalid replace_mac
 th:err.mac and ip required
@@ -111556,6 +111954,7 @@ ti:err.invalid id
 ti:err.invalid kbps
 ti:err.invalid mac
 ti:err.invalid mac/ip or hostname too long
+ti:err.invalid port
 ti:err.invalid proto
 ti:err.invalid replace_mac
 ti:err.mac and ip required
@@ -111836,6 +112235,7 @@ tig:err.invalid id
 tig:err.invalid kbps
 tig:err.invalid mac
 tig:err.invalid mac/ip or hostname too long
+tig:err.invalid port
 tig:err.invalid proto
 tig:err.invalid replace_mac
 tig:err.lan_ip required
@@ -112116,6 +112516,7 @@ tiv:err.invalid id
 tiv:err.invalid kbps
 tiv:err.invalid mac
 tiv:err.invalid mac/ip or hostname too long
+tiv:err.invalid port
 tiv:err.invalid proto
 tiv:err.invalid replace_mac
 tiv:err.mac and ip required
@@ -112395,6 +112796,7 @@ tk:err.invalid id
 tk:err.invalid kbps
 tk:err.invalid mac
 tk:err.invalid mac/ip or hostname too long
+tk:err.invalid port
 tk:err.invalid proto
 tk:err.invalid replace_mac
 tk:err.mac and ip required
@@ -112674,6 +113076,7 @@ tl:err.invalid id
 tl:err.invalid kbps
 tl:err.invalid mac
 tl:err.invalid mac/ip or hostname too long
+tl:err.invalid port
 tl:err.invalid proto
 tl:err.invalid replace_mac
 tl:err.mac and ip required
@@ -112954,6 +113357,7 @@ tlh:err.invalid id
 tlh:err.invalid kbps
 tlh:err.invalid mac
 tlh:err.invalid mac/ip or hostname too long
+tlh:err.invalid port
 tlh:err.invalid proto
 tlh:err.invalid replace_mac
 tlh:err.lan_ip required
@@ -113235,6 +113639,7 @@ tly:err.invalid id
 tly:err.invalid kbps
 tly:err.invalid mac
 tly:err.invalid mac/ip or hostname too long
+tly:err.invalid port
 tly:err.invalid proto
 tly:err.invalid replace_mac
 tly:err.lan_ip required
@@ -113516,6 +113921,7 @@ tmh:err.invalid id
 tmh:err.invalid kbps
 tmh:err.invalid mac
 tmh:err.invalid mac/ip or hostname too long
+tmh:err.invalid port
 tmh:err.invalid proto
 tmh:err.invalid replace_mac
 tmh:err.lan_ip required
@@ -113797,6 +114203,7 @@ tmz:err.invalid id
 tmz:err.invalid kbps
 tmz:err.invalid mac
 tmz:err.invalid mac/ip or hostname too long
+tmz:err.invalid port
 tmz:err.invalid proto
 tmz:err.invalid replace_mac
 tmz:err.lan_ip required
@@ -114077,6 +114484,7 @@ tn:err.invalid id
 tn:err.invalid kbps
 tn:err.invalid mac
 tn:err.invalid mac/ip or hostname too long
+tn:err.invalid port
 tn:err.invalid proto
 tn:err.invalid replace_mac
 tn:err.mac and ip required
@@ -114356,6 +114764,7 @@ to:err.invalid id
 to:err.invalid kbps
 to:err.invalid mac
 to:err.invalid mac/ip or hostname too long
+to:err.invalid port
 to:err.invalid proto
 to:err.invalid replace_mac
 to:err.mac and ip required
@@ -114636,6 +115045,7 @@ toj:err.invalid id
 toj:err.invalid kbps
 toj:err.invalid mac
 toj:err.invalid mac/ip or hostname too long
+toj:err.invalid port
 toj:err.invalid proto
 toj:err.invalid replace_mac
 toj:err.lan_ip required
@@ -114917,6 +115327,7 @@ tok:err.invalid id
 tok:err.invalid kbps
 tok:err.invalid mac
 tok:err.invalid mac/ip or hostname too long
+tok:err.invalid port
 tok:err.invalid proto
 tok:err.invalid replace_mac
 tok:err.lan_ip required
@@ -115197,6 +115608,7 @@ tpi:err.invalid id
 tpi:err.invalid kbps
 tpi:err.invalid mac
 tpi:err.invalid mac/ip or hostname too long
+tpi:err.invalid port
 tpi:err.invalid proto
 tpi:err.invalid replace_mac
 tpi:err.mac and ip required
@@ -115476,6 +115888,7 @@ tr:err.invalid id
 tr:err.invalid kbps
 tr:err.invalid mac
 tr:err.invalid mac/ip or hostname too long
+tr:err.invalid port
 tr:err.invalid proto
 tr:err.invalid replace_mac
 tr:err.mac and ip required
@@ -115755,6 +116168,7 @@ ts:err.invalid id
 ts:err.invalid kbps
 ts:err.invalid mac
 ts:err.invalid mac/ip or hostname too long
+ts:err.invalid port
 ts:err.invalid proto
 ts:err.invalid replace_mac
 ts:err.mac and ip required
@@ -116034,6 +116448,7 @@ tsg:err.invalid id
 tsg:err.invalid kbps
 tsg:err.invalid mac
 tsg:err.invalid mac/ip or hostname too long
+tsg:err.invalid port
 tsg:err.invalid proto
 tsg:err.invalid replace_mac
 tsg:err.mac and ip required
@@ -116313,6 +116728,7 @@ tt:err.invalid id
 tt:err.invalid kbps
 tt:err.invalid mac
 tt:err.invalid mac/ip or hostname too long
+tt:err.invalid port
 tt:err.invalid proto
 tt:err.invalid replace_mac
 tt:err.mac and ip required
@@ -116593,6 +117009,7 @@ tum:err.invalid id
 tum:err.invalid kbps
 tum:err.invalid mac
 tum:err.invalid mac/ip or hostname too long
+tum:err.invalid port
 tum:err.invalid proto
 tum:err.invalid replace_mac
 tum:err.lan_ip required
@@ -116873,6 +117290,7 @@ tw:err.invalid id
 tw:err.invalid kbps
 tw:err.invalid mac
 tw:err.invalid mac/ip or hostname too long
+tw:err.invalid port
 tw:err.invalid proto
 tw:err.invalid replace_mac
 tw:err.mac and ip required
@@ -117152,6 +117570,7 @@ ty:err.invalid id
 ty:err.invalid kbps
 ty:err.invalid mac
 ty:err.invalid mac/ip or hostname too long
+ty:err.invalid port
 ty:err.invalid proto
 ty:err.invalid replace_mac
 ty:err.mac and ip required
@@ -117431,6 +117850,7 @@ tyv:err.invalid id
 tyv:err.invalid kbps
 tyv:err.invalid mac
 tyv:err.invalid mac/ip or hostname too long
+tyv:err.invalid port
 tyv:err.invalid proto
 tyv:err.invalid replace_mac
 tyv:err.mac and ip required
@@ -117711,6 +118131,7 @@ tzc:err.invalid id
 tzc:err.invalid kbps
 tzc:err.invalid mac
 tzc:err.invalid mac/ip or hostname too long
+tzc:err.invalid port
 tzc:err.invalid proto
 tzc:err.invalid replace_mac
 tzc:err.lan_ip required
@@ -117991,6 +118412,7 @@ tzh:err.invalid id
 tzh:err.invalid kbps
 tzh:err.invalid mac
 tzh:err.invalid mac/ip or hostname too long
+tzh:err.invalid port
 tzh:err.invalid proto
 tzh:err.invalid replace_mac
 tzh:err.mac and ip required
@@ -118271,6 +118693,7 @@ tzm:err.invalid id
 tzm:err.invalid kbps
 tzm:err.invalid mac
 tzm:err.invalid mac/ip or hostname too long
+tzm:err.invalid port
 tzm:err.invalid proto
 tzm:err.invalid replace_mac
 tzm:err.lan_ip required
@@ -118552,6 +118975,7 @@ tzo:err.invalid id
 tzo:err.invalid kbps
 tzo:err.invalid mac
 tzo:err.invalid mac/ip or hostname too long
+tzo:err.invalid port
 tzo:err.invalid proto
 tzo:err.invalid replace_mac
 tzo:err.lan_ip required
@@ -118832,6 +119256,7 @@ udm:err.invalid id
 udm:err.invalid kbps
 udm:err.invalid mac
 udm:err.invalid mac/ip or hostname too long
+udm:err.invalid port
 udm:err.invalid proto
 udm:err.invalid replace_mac
 udm:err.mac and ip required
@@ -119112,6 +119537,7 @@ ug:err.invalid id
 ug:err.invalid kbps
 ug:err.invalid mac
 ug:err.invalid mac/ip or hostname too long
+ug:err.invalid port
 ug:err.invalid proto
 ug:err.invalid replace_mac
 ug:err.mac and ip required
@@ -119391,6 +119817,7 @@ uk:err.invalid id
 uk:err.invalid kbps
 uk:err.invalid mac
 uk:err.invalid mac/ip or hostname too long
+uk:err.invalid port
 uk:err.invalid proto
 uk:err.invalid replace_mac
 uk:err.mac and ip required
@@ -119671,6 +120098,7 @@ umb:err.invalid id
 umb:err.invalid kbps
 umb:err.invalid mac
 umb:err.invalid mac/ip or hostname too long
+umb:err.invalid port
 umb:err.invalid proto
 umb:err.invalid replace_mac
 umb:err.lan_ip required
@@ -119952,6 +120380,7 @@ ur:err.invalid id
 ur:err.invalid kbps
 ur:err.invalid mac
 ur:err.invalid mac/ip or hostname too long
+ur:err.invalid port
 ur:err.invalid proto
 ur:err.invalid replace_mac
 ur:err.mac and ip required
@@ -120231,6 +120660,7 @@ uz:err.invalid id
 uz:err.invalid kbps
 uz:err.invalid mac
 uz:err.invalid mac/ip or hostname too long
+uz:err.invalid port
 uz:err.invalid proto
 uz:err.invalid replace_mac
 uz:err.mac and ip required
@@ -120511,6 +120941,7 @@ vai:err.invalid id
 vai:err.invalid kbps
 vai:err.invalid mac
 vai:err.invalid mac/ip or hostname too long
+vai:err.invalid port
 vai:err.invalid proto
 vai:err.invalid replace_mac
 vai:err.lan_ip required
@@ -120791,6 +121222,7 @@ ve:err.invalid id
 ve:err.invalid kbps
 ve:err.invalid mac
 ve:err.invalid mac/ip or hostname too long
+ve:err.invalid port
 ve:err.invalid proto
 ve:err.invalid replace_mac
 ve:err.mac and ip required
@@ -121070,6 +121502,7 @@ vec:err.invalid id
 vec:err.invalid kbps
 vec:err.invalid mac
 vec:err.invalid mac/ip or hostname too long
+vec:err.invalid port
 vec:err.invalid proto
 vec:err.invalid replace_mac
 vec:err.mac and ip required
@@ -121349,6 +121782,7 @@ vi:err.invalid id
 vi:err.invalid kbps
 vi:err.invalid mac
 vi:err.invalid mac/ip or hostname too long
+vi:err.invalid port
 vi:err.invalid proto
 vi:err.invalid replace_mac
 vi:err.mac and ip required
@@ -121628,6 +122062,7 @@ vls:err.invalid id
 vls:err.invalid kbps
 vls:err.invalid mac
 vls:err.invalid mac/ip or hostname too long
+vls:err.invalid port
 vls:err.invalid proto
 vls:err.invalid replace_mac
 vls:err.mac and ip required
@@ -121908,6 +122343,7 @@ vmf:err.invalid id
 vmf:err.invalid kbps
 vmf:err.invalid mac
 vmf:err.invalid mac/ip or hostname too long
+vmf:err.invalid port
 vmf:err.invalid proto
 vmf:err.invalid replace_mac
 vmf:err.lan_ip required
@@ -122189,6 +122625,7 @@ vmw:err.invalid id
 vmw:err.invalid kbps
 vmw:err.invalid mac
 vmw:err.invalid mac/ip or hostname too long
+vmw:err.invalid port
 vmw:err.invalid proto
 vmw:err.invalid replace_mac
 vmw:err.lan_ip required
@@ -122470,6 +122907,7 @@ vo:err.invalid id
 vo:err.invalid kbps
 vo:err.invalid mac
 vo:err.invalid mac/ip or hostname too long
+vo:err.invalid port
 vo:err.invalid proto
 vo:err.invalid replace_mac
 vo:err.lan_ip required
@@ -122751,6 +123189,7 @@ vro:err.invalid id
 vro:err.invalid kbps
 vro:err.invalid mac
 vro:err.invalid mac/ip or hostname too long
+vro:err.invalid port
 vro:err.invalid proto
 vro:err.invalid replace_mac
 vro:err.lan_ip required
@@ -123032,6 +123471,7 @@ vun:err.invalid id
 vun:err.invalid kbps
 vun:err.invalid mac
 vun:err.invalid mac/ip or hostname too long
+vun:err.invalid port
 vun:err.invalid proto
 vun:err.invalid replace_mac
 vun:err.lan_ip required
@@ -123312,6 +123752,7 @@ wa:err.invalid id
 wa:err.invalid kbps
 wa:err.invalid mac
 wa:err.invalid mac/ip or hostname too long
+wa:err.invalid port
 wa:err.invalid proto
 wa:err.invalid replace_mac
 wa:err.mac and ip required
@@ -123591,6 +124032,7 @@ war:err.invalid id
 war:err.invalid kbps
 war:err.invalid mac
 war:err.invalid mac/ip or hostname too long
+war:err.invalid port
 war:err.invalid proto
 war:err.invalid replace_mac
 war:err.mac and ip required
@@ -123870,6 +124312,7 @@ wo:err.invalid id
 wo:err.invalid kbps
 wo:err.invalid mac
 wo:err.invalid mac/ip or hostname too long
+wo:err.invalid port
 wo:err.invalid proto
 wo:err.invalid replace_mac
 wo:err.mac and ip required
@@ -124149,6 +124592,7 @@ wuu:err.invalid id
 wuu:err.invalid kbps
 wuu:err.invalid mac
 wuu:err.invalid mac/ip or hostname too long
+wuu:err.invalid port
 wuu:err.invalid proto
 wuu:err.invalid replace_mac
 wuu:err.mac and ip required
@@ -124428,6 +124872,7 @@ xal:err.invalid id
 xal:err.invalid kbps
 xal:err.invalid mac
 xal:err.invalid mac/ip or hostname too long
+xal:err.invalid port
 xal:err.invalid proto
 xal:err.invalid replace_mac
 xal:err.mac and ip required
@@ -124707,6 +125152,7 @@ xh:err.invalid id
 xh:err.invalid kbps
 xh:err.invalid mac
 xh:err.invalid mac/ip or hostname too long
+xh:err.invalid port
 xh:err.invalid proto
 xh:err.invalid replace_mac
 xh:err.mac and ip required
@@ -124987,6 +125433,7 @@ xmf:err.invalid id
 xmf:err.invalid kbps
 xmf:err.invalid mac
 xmf:err.invalid mac/ip or hostname too long
+xmf:err.invalid port
 xmf:err.invalid proto
 xmf:err.invalid replace_mac
 xmf:err.lan_ip required
@@ -125268,6 +125715,7 @@ xnr:err.invalid id
 xnr:err.invalid kbps
 xnr:err.invalid mac
 xnr:err.invalid mac/ip or hostname too long
+xnr:err.invalid port
 xnr:err.invalid proto
 xnr:err.invalid replace_mac
 xnr:err.lan_ip required
@@ -125549,6 +125997,7 @@ xog:err.invalid id
 xog:err.invalid kbps
 xog:err.invalid mac
 xog:err.invalid mac/ip or hostname too long
+xog:err.invalid port
 xog:err.invalid proto
 xog:err.invalid replace_mac
 xog:err.lan_ip required
@@ -125830,6 +126279,7 @@ yi:err.invalid id
 yi:err.invalid kbps
 yi:err.invalid mac
 yi:err.invalid mac/ip or hostname too long
+yi:err.invalid port
 yi:err.invalid proto
 yi:err.invalid replace_mac
 yi:err.mac and ip required
@@ -126109,6 +126559,7 @@ yo:err.invalid id
 yo:err.invalid kbps
 yo:err.invalid mac
 yo:err.invalid mac/ip or hostname too long
+yo:err.invalid port
 yo:err.invalid proto
 yo:err.invalid replace_mac
 yo:err.mac and ip required
@@ -126388,6 +126839,7 @@ yua:err.invalid id
 yua:err.invalid kbps
 yua:err.invalid mac
 yua:err.invalid mac/ip or hostname too long
+yua:err.invalid port
 yua:err.invalid proto
 yua:err.invalid replace_mac
 yua:err.mac and ip required
@@ -126667,6 +127119,7 @@ yue:err.invalid id
 yue:err.invalid kbps
 yue:err.invalid mac
 yue:err.invalid mac/ip or hostname too long
+yue:err.invalid port
 yue:err.invalid proto
 yue:err.invalid replace_mac
 yue:err.mac and ip required
@@ -126946,6 +127399,7 @@ za:err.invalid id
 za:err.invalid kbps
 za:err.invalid mac
 za:err.invalid mac/ip or hostname too long
+za:err.invalid port
 za:err.invalid proto
 za:err.invalid replace_mac
 za:err.mac and ip required
@@ -127225,6 +127679,7 @@ zap:err.invalid id
 zap:err.invalid kbps
 zap:err.invalid mac
 zap:err.invalid mac/ip or hostname too long
+zap:err.invalid port
 zap:err.invalid proto
 zap:err.invalid replace_mac
 zap:err.mac and ip required
@@ -127505,6 +127960,7 @@ znd:err.invalid id
 znd:err.invalid kbps
 znd:err.invalid mac
 znd:err.invalid mac/ip or hostname too long
+znd:err.invalid port
 znd:err.invalid proto
 znd:err.invalid replace_mac
 znd:err.lan_ip required
@@ -127785,6 +128241,7 @@ zu:err.invalid id
 zu:err.invalid kbps
 zu:err.invalid mac
 zu:err.invalid mac/ip or hostname too long
+zu:err.invalid port
 zu:err.invalid proto
 zu:err.invalid replace_mac
 zu:err.mac and ip required
@@ -128065,6 +128522,7 @@ zza:err.invalid id
 zza:err.invalid kbps
 zza:err.invalid mac
 zza:err.invalid mac/ip or hostname too long
+zza:err.invalid port
 zza:err.invalid proto
 zza:err.invalid replace_mac
 zza:err.lan_ip required

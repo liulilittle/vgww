@@ -6965,6 +6965,101 @@ static void TestP400JsonNumberRejectsLeadingZero() {
 // Omitting the field still means the default tcp (the bundled UI always sends
 // it, third-party callers may rely on the default), but a present-but-broken
 // proto must be a 400 and leave the store untouched.
+// P411: the portmap route read wan_port/lan_port with JsonGetNumber and treated
+// every false return as "field absent" (value 0). JsonGetNumber also returns
+// false for a PRESENT non-number ("wan_port":"8080", null, true, 1.5, a negative
+// or an overflowing integer), so a present-but-broken port was answered with
+// "ports must be non-zero" - blaming a zero the caller never sent - while the
+// sibling rate-limit route already probes presence of its numeric fields and
+// refuses a broken one.
+static void TestP411PortmapPortPresentButInvalidIsRefused() {
+    using namespace vgww::web;
+    vgww::core::Config cfg;
+    const std::string path =
+        (std::filesystem::temp_directory_path() / "vgww_p411_cfg.json").string();
+    std::remove((path + ".rules.json").c_str());
+    std::string audit;
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(
+        api, dp, cfg, path, /*auth_token=*/"s3cr3t",
+        /*console=*/{}, /*repair=*/[] { return true; },
+        /*autostart_setter=*/{}, /*audit_log=*/[&audit](const std::string& l) {
+            audit += l + "\n";
+        });
+    const uint16_t kPort = UniquePort();
+    std::string se;
+    CHECK(api.Start("127.0.0.1", kPort, se));
+    RuleStore::Instance().Clear();
+
+    // Baseline: a well-formed rule still lands.
+    {
+        std::string body;
+        CHECK(200 == HttpPost(kPort, "/api/portmap", "s3cr3t",
+                              "{\"proto\":\"tcp\",\"wan_port\":65101,"
+                              "\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+                              body));
+        RuleStore::Instance().Clear();
+    }
+
+    // Present but unparseable port: must name the field, not blame a zero.
+    const char* bad[] = {
+        "{\"proto\":\"tcp\",\"wan_port\":\"8080\",\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"wan_port\":null,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"wan_port\":true,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"wan_port\":80.5,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"wan_port\":-1,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"wan_port\":99999999999,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+        "{\"proto\":\"tcp\",\"wan_port\":65102,\"lan_ip\":\"10.0.0.1\",\"lan_port\":\"80\"}",
+        "{\"proto\":\"tcp\",\"wan_port\":65103,\"lan_ip\":\"10.0.0.1\",\"lan_port\":null}",
+        "{\"proto\":\"tcp\",\"wan_port\":65104,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80.5}",
+    };
+    for (const char* payload : bad) {
+        audit.clear();
+        std::string body;
+        const int st = HttpPost(kPort, "/api/portmap", "s3cr3t", payload, body);
+        std::printf("p411 portmap(%s): status=%d body=[%s]\n", payload, st, body.c_str());
+        CHECK(400 == st);
+        CHECK(body.find("invalid port") != std::string::npos);
+        CHECK(body.find("ports must be non-zero") == std::string::npos);
+        CHECK(audit.find("portmap add rejected (invalid port)") != std::string::npos);
+        std::string list_body;
+        CHECK(HttpGet("/api/portmap", kPort, list_body) == 200);
+        CHECK(list_body == "[]");
+    }
+
+    // Controls: an OMITTED port is still the "ports must be non-zero" refusal,
+    // an explicit 0 too, and an out-of-range number is still "port out of range".
+    {
+        audit.clear();
+        std::string body;
+        CHECK(400 == HttpPost(kPort, "/api/portmap", "s3cr3t",
+                              "{\"proto\":\"tcp\",\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+                              body));
+        CHECK(body.find("ports must be non-zero") != std::string::npos);
+        CHECK(audit.find("ports must be non-zero") != std::string::npos);
+
+        audit.clear();
+        CHECK(400 == HttpPost(kPort, "/api/portmap", "s3cr3t",
+                              "{\"proto\":\"tcp\",\"wan_port\":0,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+                              body));
+        // An explicit 0 IS a well-formed number, just outside [1, 65535] -
+        // the out-of-range sentence is the accurate one here.
+        CHECK(body.find("port out of range") != std::string::npos);
+
+        audit.clear();
+        CHECK(400 == HttpPost(kPort, "/api/portmap", "s3cr3t",
+                              "{\"proto\":\"tcp\",\"wan_port\":70000,\"lan_ip\":\"10.0.0.1\",\"lan_port\":80}",
+                              body));
+        CHECK(body.find("port out of range") != std::string::npos);
+    }
+
+    api.Stop();
+    RuleStore::Instance().Clear();
+    std::remove(path.c_str());
+    std::remove((path + ".rules.json").c_str());
+}
+
 static void TestP401PortmapProtoPresentButInvalidIsRefused() {
     using namespace vgww::web;
     vgww::core::Config cfg;
@@ -14339,6 +14434,7 @@ int main(int argc, char** argv) {
     TestP408RateLimitMissNamesItsKey();
     TestP409InvalidHostHeaderIsRejected();
     TestP410MalformedDeleteKeyIsNotAMiss();
+    TestP411PortmapPortPresentButInvalidIsRefused();
     TestP400JsonNumberRejectsLeadingZero();
     TestP401PortmapProtoPresentButInvalidIsRefused();
     TestP401DhcpBindingInvalidHostnameIsRefused();
