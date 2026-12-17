@@ -7086,9 +7086,16 @@ namespace vgww {
             const bool warm = kind_ == BadgeKind::Success ||
                               kind_ == BadgeKind::Warning ||
                               kind_ == BadgeKind::Danger;
-            ctx.DrawText(text_, pill, FontToken::Small,
-                         warm ? WarmFillText() : ColorFor(ColorToken::Text),
-                         Align::Center);
+            // P418: same single-line contract as Text::RenderCore - a label
+            // wider than the pill is ellipsized instead of wrapping out of
+            // the fixed-height badge.
+            const std::wstring shown = EllipsizeToWidth(
+                text_, FontToken::Small, pill.w,
+                MeasureText(L"x", FontToken::Small, 1.0f).w <= 1.5f);
+            ctx.DrawTextSingleLine(
+                shown, pill, FontToken::Small,
+                warm ? WarmFillText() : ColorFor(ColorToken::Text),
+                Align::Center);
         }
 
         void ProgressBarElement::RenderCore(RenderCtx& ctx) {

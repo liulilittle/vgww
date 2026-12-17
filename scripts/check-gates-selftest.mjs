@@ -629,6 +629,34 @@ const CASES = [
     needle: /has no max-width/
   },
   {
+    // P418: BadgeElement painted its label with the wrapping DrawText
+    // into the fixed-height pill; a long label wraps out of it.
+    script: 'check-badge-label-ellipsized.mjs',
+    name: 'badge-label-ellipsized (raw label wraps out of the pill)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const fn = src.indexOf('void BadgeElement::RenderCore(RenderCtx& ctx) {');
+      const bind = 'const std::wstring shown = EllipsizeToWidth(';
+      const at = fn < 0 ? -1 : src.indexOf(bind, fn);
+      const drawAt = at < 0 ? -1 : src.indexOf('ctx.DrawTextSingleLine(', at);
+      if (at < 0 || drawAt < 0) {
+        throw new Error('badge-label-ellipsized: ellipsize block moved - update this case');
+      }
+      const end = src.indexOf('Align::Center);', drawAt);
+      if (end < 0) {
+        throw new Error('badge-label-ellipsized: draw tail moved - update this case');
+      }
+      const raw = [
+        'ctx.DrawText(text_, pill, FontToken::Small,',
+        '                         warm ? WarmFillText() : ColorFor(ColorToken::Text),',
+        '                         ',
+      ].join('\n');
+      writeIn(dir, p, src.slice(0, at) + raw + src.slice(end));
+    },
+    needle: /not run through EllipsizeToWidth/
+  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

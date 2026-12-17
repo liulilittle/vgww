@@ -25387,11 +25387,15 @@ static void TestP414ToastLabelIsEllipsized() {
     std::wstring drawn;
     float drawn_w = 0.0f;
     float drawn_x = -1.0f;
+    float drawn_y = -1.0f;
+    float drawn_h = 0.0f;
     for (const auto& op : ctx.ops()) {
         if (op.kind == DrawOp::Kind::DrawText) {
             drawn = op.text;
             drawn_w = op.rect.w;
             drawn_x = op.rect.x;
+            drawn_y = op.rect.y;
+            drawn_h = op.rect.h;
         }
     }
     std::printf("p414 label len=%zu w=%.1f drawn_w=%.1f\n", drawn.size(),
@@ -25455,6 +25459,61 @@ static void TestP415ContextMenuLabelIsEllipsized() {
     CHECK(std::fabs(long_x - (card.x + 12.0f)) < 0.01f);
     CHECK(MeasureText(long_drawn, FontToken::Body, 1.0e9f).w <= long_w + 0.5f);
     CHECK(short_drawn == L"One");
+    SetTextMeasure(nullptr);
+}
+
+static void TestP418BadgeLabelIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 10.0f, 20.0f};
+    });
+    const std::wstring long_label(30, L'a');
+    BadgeElement badge(long_label, BadgeKind::Danger);
+    badge.Arrange({0.0f, 0.0f, 80.0f, 48.0f});
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    badge.Render(ctx);
+    ctx.EndRecord();
+    std::wstring drawn;
+    float drawn_w = 0.0f;
+    float drawn_x = -1.0f;
+    float drawn_y = -1.0f;
+    float drawn_h = 0.0f;
+    Rect pill{-1.0f, -1.0f, 0.0f, 0.0f};
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::FillRoundedRect) pill = op.rect;
+        if (op.kind == DrawOp::Kind::DrawText) {
+            drawn = op.text;
+            drawn_w = op.rect.w;
+            drawn_x = op.rect.x;
+            drawn_y = op.rect.y;
+            drawn_h = op.rect.h;
+        }
+    }
+    std::printf("p418 label len=%zu w=%.1f drawn_w=%.1f x=%.1f pill=(%.1f,%.1f,%.1f,%.1f)\n",
+                drawn.size(),
+                MeasureText(drawn, FontToken::Small, 1.0e9f).w, drawn_w, drawn_x,
+                pill.x, pill.y, pill.w, pill.h);
+    CHECK(!drawn.empty());
+    CHECK(drawn != long_label);
+    CHECK(!drawn.empty() && drawn.back() == L'\u2026');
+    CHECK(std::fabs(drawn_w - pill.w) < 0.01f);
+    CHECK(std::fabs(drawn_x - pill.x) < 0.01f);
+    CHECK(std::fabs(drawn_y - pill.y) < 0.01f);
+    CHECK(std::fabs(drawn_h - pill.h) < 0.01f);
+    CHECK(MeasureText(drawn, FontToken::Small, 1.0e9f).w <= drawn_w + 0.5f);
+
+    BadgeElement short_badge(L"OK", BadgeKind::Success);
+    short_badge.Arrange({0.0f, 0.0f, 120.0f, 24.0f});
+    ctx.BeginRecord();
+    short_badge.Render(ctx);
+    ctx.EndRecord();
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText) short_drawn = op.text;
+    }
+    CHECK(short_drawn == L"OK");
     SetTextMeasure(nullptr);
 }
 
@@ -43595,6 +43654,7 @@ int main() {
     TestP413CompositionReplacesTheValueDraw();
     TestP414ToastLabelIsEllipsized();
     TestP415ContextMenuLabelIsEllipsized();
+    TestP418BadgeLabelIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();

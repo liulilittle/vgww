@@ -636,6 +636,7 @@ add_test(NAME toast_label_ellipsized COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CUR
 add_test(NAME context_menu_label_ellipsized COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-context-menu-label-ellipsized.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME web_rtl_mirrored_edges COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-rtl-mirrored-edges.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME web_toast_overflow COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-toast-overflow.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME badge_label_ellipsized COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-badge-label-ellipsized.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 # P376: RFC 9110 5.5 - a header value may carry VCHAR/SP/HTAB/obs-text only;
 # a NUL, BEL or DEL in the middle used to travel into the header map.
     add_test(NAME header_value_controls COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-header-value-controls.mjs ${CMAKE_CURRENT_SOURCE_DIR})

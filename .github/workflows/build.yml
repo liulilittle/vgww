@@ -66,6 +66,7 @@ jobs:
             "context-menu-label-ellipsized",
             "web-rtl-mirrored-edges",
             "web-toast-overflow",
+            "badge-label-ellipsized",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",
