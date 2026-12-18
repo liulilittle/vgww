@@ -56,11 +56,11 @@ if (!/index == gateway_iid_ \|\|/.test(cpp)) {
 // P434: the two dynamic paths above are not the only way a client can get
 // the gateway ULA. A runtime static binding and a restored lease are separate
 // paths; v4 refuses its gateway on both, so pin the v6 equivalents too.
-if (!/if \(IidIndex\(ip\) == gateway_iid_\) \{/.test(cpp)) {
-  fail('a runtime static binding can claim the gateway ULA');
+if (!/bind_iid == gateway_iid_ \|\| 0 == bind_iid \|\|\s*\n\s*~0ULL == bind_iid/.test(cpp)) {
+  fail('a runtime static binding can claim the gateway, network or broadcast ULA');
 }
-if (!/!InPrefix\(ip\) \|\|\s*\n\s*IidIndex\(ip\) == gateway_iid_\)/.test(cpp)) {
-  fail('a restored lease can claim the gateway ULA');
+if (!/load_iid == gateway_iid_ \|\| 0 == load_iid \|\|\s*\n\s*~0ULL == load_iid/.test(cpp)) {
+  fail('a restored lease can claim the gateway, network or broadcast ULA');
 }
 const cfg = readFileSync(join(resolve(root), 'src/core/config.cpp'), 'utf8');
 if (!/b\.ip == gw_ula/.test(cfg)) {

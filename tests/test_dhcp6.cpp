@@ -1169,6 +1169,43 @@ namespace {
         CHECK(1 == dropped);
         CHECK(server.Leases(std::chrono::steady_clock::now()).empty());
     }
+    // P436: dynamic allocation refuses IID all-zero (network) and all-ones
+    // (subnet broadcast), but a runtime static binding and a restored lease
+    // must refuse them too - v4 refuses both on all three paths.
+    void TestP436ReservedIidOnBindingAndRestore() {
+        std::array<uint8_t, 16> net = kPrefix;  // IID all zero
+        std::array<uint8_t, 16> ones = kPrefix;
+        for (size_t i = 8; i < 16; ++i) ones[i] = 0xFF;
+        {
+            Dhcp6Server server(MakeConfig());
+            CHECK(!server.UpsertBinding(kClientDuid, net, ""));
+            CHECK(!server.UpsertBinding(kClientDuid, ones, ""));
+            // Negative control: a normal address still binds.
+            std::array<uint8_t, 16> ok = kPrefix;
+            ok[15] = 0x42;
+            CHECK(server.UpsertBinding(kClientDuid, ok, ""));
+        }
+        {
+            Dhcp6Server server(MakeConfig());
+            const std::string path = ScratchFile("test_dhcp6_reserved_iid.json");
+            {
+                std::ofstream out(path);
+                out << "{\"version\":1,\"leases\":["
+                       "{\"duid\":\"00:03:00:01:AA:BB:CC:DD:EE:01\",\"iaid\":1,"
+                       "\"ip\":\"fd00:1122:3344:5566:0000:0000:0000:0000\","
+                       "\"expires_in_s\":3600,\"hostname\":\"net\"},"
+                       "{\"duid\":\"00:03:00:01:AA:BB:CC:DD:EE:02\",\"iaid\":2,"
+                       "\"ip\":\"fd00:1122:3344:5566:ffff:ffff:ffff:ffff\","
+                       "\"expires_in_s\":3600,\"hostname\":\"ones\"}]}";
+            }
+            size_t dropped = 0;
+            CHECK(server.LoadLeases(path, std::chrono::steady_clock::now(),
+                                    &dropped) ==
+                  Dhcp6Server::LoadOutcome::kRestored);
+            CHECK(2 == dropped);
+            CHECK(server.Leases(std::chrono::steady_clock::now()).empty());
+        }
+    }
     void TestPoolSkipsNetworkIid() {
         // The /64 network address (IID all-zero) and the all-ones IID must
         // not be allocated from a pool covering them.
@@ -4266,6 +4303,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestP433PoolSkipsGatewayUla();
     TestP434UpsertBindingRejectsGatewayUla();
     TestP434LoadLeasesRejectsGatewayUla();
+    TestP436ReservedIidOnBindingAndRestore();
     TestB134Leases6LoadRejectsDuplicateAddress();
     TestB120Leases6FileCorruptIsFlagged();
     TestB122ParseRejects6AreCounted();

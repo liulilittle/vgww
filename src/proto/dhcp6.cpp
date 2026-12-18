@@ -1492,8 +1492,10 @@ namespace vgww {
                 // outside the ULA prefix, or an address reserved by a config
                 // static binding is dropped (contract: expired entries are
                 // skipped).
+                const uint64_t load_iid = IidIndex(ip);
                 if (0 == expires_in_s || IsZeroAddr(ip) || !InPrefix(ip) ||
-                    IidIndex(ip) == gateway_iid_) {
+                    load_iid == gateway_iid_ || 0 == load_iid ||
+                    ~0ULL == load_iid) {
                     ++dropped;
                     continue;
                 }
@@ -1674,7 +1676,13 @@ namespace vgww {
             // P434: a runtime static binding must not claim the gateway's
             // own ULA (the v4 server refuses its gateway here). InPrefix
             // already pins the prefix, so equal IIDs mean equal addresses.
-            if (IidIndex(ip) == gateway_iid_) {
+            // P436: the network (IID all-zero) and subnet-broadcast
+            // (IID all-ones) addresses are never assignable. The dynamic
+            // request and pool-walk branches refuse them; a static binding
+            // must too (v4 refuses both here).
+            const uint64_t bind_iid = IidIndex(ip);
+            if (bind_iid == gateway_iid_ || 0 == bind_iid ||
+                ~0ULL == bind_iid) {
                 return false;
             }
             // batch111 (C7 same-shape sweep of the v4 fix): 253 bytes is the

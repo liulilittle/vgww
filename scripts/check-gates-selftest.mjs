@@ -277,13 +277,17 @@ const CASES = [
     mutate(dir) {
       const p = 'src/proto/dhcp6.cpp';
       const src = readIn(dir, p);
-      const line = '            if (IidIndex(ip) == gateway_iid_) {';
+      const line = [
+        '            const uint64_t bind_iid = IidIndex(ip);',
+        '            if (bind_iid == gateway_iid_ || 0 == bind_iid ||',
+        '                ~0ULL == bind_iid) {',
+      ].join('\n');
       if (!src.includes(line)) {
         throw new Error('dhcp6-gateway-exclusion: binding guard moved - update this case');
       }
       writeIn(dir, p, src.replace(line, '            if (false) {'));
     },
-    needle: /runtime static binding can claim the gateway ULA/
+    needle: /runtime static binding can claim the gateway, network or broadcast ULA/
   },
   {
     // P434: a restored lease must not claim the gateway ULA.
@@ -292,13 +296,16 @@ const CASES = [
     mutate(dir) {
       const p = 'src/proto/dhcp6.cpp';
       const src = readIn(dir, p);
-      const line = '                    IidIndex(ip) == gateway_iid_) {';
+      const line = [
+        '                    load_iid == gateway_iid_ || 0 == load_iid ||',
+        '                    ~0ULL == load_iid) {',
+      ].join('\n');
       if (!src.includes(line)) {
         throw new Error('dhcp6-gateway-exclusion: lease guard moved - update this case');
       }
-      writeIn(dir, p, src.replace(line, '                    false) {'));
+      writeIn(dir, p, src.replace(line, '                    load_iid == gateway_iid_) {'));
     },
-    needle: /restored lease can claim the gateway ULA/
+    needle: /restored lease can claim the gateway, network or broadcast ULA/
   },
   {
     // P434: config validation must refuse a v6 binding on the gateway ULA.
