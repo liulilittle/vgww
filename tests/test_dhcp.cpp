@@ -683,6 +683,39 @@ void TestStaticBindingReservesPoolAddress() {
     // The loader was the one entry that let both in. The result is not a
     // hypothetical: Leases() lists two clients on one IP, the UI shows both as
     // active, and the next DumpLeases writes the duplicate back out.
+    // P437: the loader must refuse the subnet network and broadcast
+    // addresses just like ParseDhcp, ValidateConfig and ReplaceBinding do.
+    // A hand-edited lease file naming one is otherwise served to a client
+    // that can never communicate on it.
+    void TestP437LeaseLoadRejectsNetworkAndBroadcast() {
+        vgww::core::Config config;
+        bool ok = false;
+        config.gateway.ipv4 = vgww::core::ParseIpv4("192.168.0.40", ok);
+        CHECK(ok);
+        config.gateway.mask = vgww::core::ParseIpv4("255.255.255.0", ok);
+        CHECK(ok);
+        config.dhcp.pool_start = vgww::core::ParseIpv4("192.168.0.100", ok);
+        CHECK(ok);
+        config.dhcp.pool_end = vgww::core::ParseIpv4("192.168.0.110", ok);
+        CHECK(ok);
+        config.dhcp.lease_seconds = 3600;
+        const std::string path = ScratchFile("test_dhcp_reserved_lease.json");
+        {
+            std::ofstream out(path);
+            out << "{\"version\":1,\"leases\":["
+                   "{\"mac\":\"AA:BB:CC:DD:EE:01\",\"ip\":\"192.168.0.0\","
+                   "\"hostname\":\"net\",\"expires_in_s\":3600},"
+                   "{\"mac\":\"AA:BB:CC:DD:EE:02\",\"ip\":\"192.168.0.255\","
+                   "\"hostname\":\"bcast\",\"expires_in_s\":3600}]}";
+        }
+        DhcpServer server(config);
+        size_t dropped = 0;
+        CHECK(server.LoadLeases(path, std::chrono::steady_clock::now(),
+                                &dropped) ==
+              DhcpServer::LoadOutcome::kRestored);
+        CHECK(2 == dropped);
+        CHECK(server.Leases(std::chrono::steady_clock::now()).empty());
+    }
     void TestB134LeaseLoadRejectsDuplicateAddress() {
         vgww::core::Config config;
         bool ok = false;
@@ -3831,6 +3864,7 @@ int main() {
     TestLeaseHostnameLearnt();
     TestLeaseRemainingTimeRoundTrip();
     TestB134LeaseLoadRejectsDuplicateAddress();
+    TestP437LeaseLoadRejectsNetworkAndBroadcast();
     TestB119DroppedLeaseCountExposed();
     TestB121ParseRejectsAreCounted();
     TestB120LeaseFileCorruptIsFlagged();

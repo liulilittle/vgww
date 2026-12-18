@@ -271,6 +271,30 @@ const CASES = [
     needle: /gateway EUI-64 mapping drifted/
   },
   {
+    // P437: the DHCPv4 loader must refuse network/broadcast leases.
+    script: 'check-dhcp4-reserved-lease.mjs',
+    name: 'dhcp4-reserved-lease (loader weakened)',
+    mutate(dir) {
+      const p = 'src/proto/dhcp.cpp';
+      const src = readIn(dir, p);
+      const block = [
+        '                    if (host_bits > 1u) {',
+        '                        const uint32_t host = ToHost(net_ip);',
+        '                        const uint32_t net = host & ToHost(mask);',
+        '                        if (host == net || host == (net | host_bits)) {',
+        '                            ++dropped;',
+        '                            continue;',
+        '                        }',
+        '                    }',
+      ].join('\n');
+      if (!src.includes(block)) {
+        throw new Error('dhcp4-reserved-lease: loader guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(block, '                    if (false) {\n                    }'));
+    },
+    needle: /loader network\/broadcast guard is missing or weakened/
+  },
+  {
     // P434: a runtime static binding must not claim the gateway ULA.
     script: 'check-dhcp6-gateway-exclusion.mjs',
     name: 'dhcp6-gateway-exclusion (runtime binding claims gateway)',

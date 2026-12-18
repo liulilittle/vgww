@@ -650,6 +650,8 @@ add_test(NAME segmented_rtl_arrows COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRE
 add_test(NAME segmented_rtl_seams COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-segmented-rtl-seams.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME rdnss_field_validation COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-rdnss-field-validation.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME dhcp_pool_semantics COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dhcp-pool-semantics.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+# P437: DHCPv4 lease restore must refuse the subnet network/broadcast address.
+add_test(NAME dhcp4_reserved_lease COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dhcp4-reserved-lease.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 # P433: the DHCPv6 gateway ULA (prefix + EUI-64 of its MAC) must never be leased.
 add_test(NAME dhcp6_gateway_exclusion COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dhcp6-gateway-exclusion.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 # P376: RFC 9110 5.5 - a header value may carry VCHAR/SP/HTAB/obs-text only;

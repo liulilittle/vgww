@@ -1562,6 +1562,22 @@ namespace vgww {
                     ++dropped;
                     continue;  // outside the current LAN
                 }
+                // P437: ParseDhcp, ValidateConfig and ReplaceBinding all
+                // refuse the subnet's network and broadcast addresses; the
+                // loader was the only entry that let a persisted lease claim
+                // one. /31 and /32 have no network/broadcast concept.
+                if (0 != config_.gateway.mask) {
+                    const uint32_t mask = config_.gateway.mask;
+                    const uint32_t host_bits = ~ToHost(mask);
+                    if (host_bits > 1u) {
+                        const uint32_t host = ToHost(net_ip);
+                        const uint32_t net = host & ToHost(mask);
+                        if (host == net || host == (net | host_bits)) {
+                            ++dropped;
+                            continue;
+                        }
+                    }
+                }
                 bool reserved = false;
                 for (const auto& b : config_.dhcp.static_bindings) {
                     if (b.ip == net_ip) {
