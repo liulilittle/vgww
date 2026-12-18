@@ -647,6 +647,7 @@ add_test(NAME gateway_zero_address COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRE
 add_test(NAME dhcp_pool_zero_address COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dhcp-pool-zero-address.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME toast_hover_pauses_expiry COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-toast-hover-pauses-expiry.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME segmented_rtl_arrows COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-segmented-rtl-arrows.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME segmented_rtl_seams COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-segmented-rtl-seams.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME rdnss_field_validation COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-rdnss-field-validation.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME dhcp_pool_semantics COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-dhcp-pool-semantics.mjs ${CMAKE_CURRENT_SOURCE_DIR})
 # P376: RFC 9110 5.5 - a header value may carry VCHAR/SP/HTAB/obs-text only;

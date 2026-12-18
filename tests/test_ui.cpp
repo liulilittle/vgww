@@ -22540,6 +22540,43 @@ static void TestB20DpiChangedUsesDesignSize() {
 
 // Batch19 R4-P2: RTL layout mirroring. The shell sidebar mirrors to the right
 // edge and horizontal stacks flow from the right; LTR is unchanged.
+static void TestP432SegmentedRtlSeams() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n& i18n = I18n::Instance();
+    i18n.SetLangCode("en");
+    RenderCtx ctx;
+    SegmentedControl seg(std::vector<std::wstring>{L"A", L"B", L"C", L"D"});
+    seg.Arrange(Rect{0.0f, 0.0f, 400.0f, 32.0f});
+    seg.SetSelected(0);
+    i18n.SetLangCode("ar");
+    CHECK(i18n.IsRtl());
+    ctx.BeginRecord();
+    seg.Render(ctx);
+    ctx.EndRecord();
+    // Interior seams are 1x32 FillRects. Physical order RTL: D C B A.
+    // With A selected (rightmost), seams belong at D|C (x=100) and C|B
+    // (x=200); NEVER at the outer edge x=0 nor next to A at x=300.
+    bool has_x0 = false, has_x100 = false, has_x200 = false, has_x300 = false;
+    int seams = 0;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::FillRect) continue;
+        if (std::fabs(op.rect.w - 1.0f) > 0.01f ||
+            std::fabs(op.rect.h - 32.0f) > 0.01f) continue;
+        ++seams;
+        if (std::fabs(op.rect.x - 0.0f) < 0.01f) has_x0 = true;
+        if (std::fabs(op.rect.x - 100.0f) < 0.01f) has_x100 = true;
+        if (std::fabs(op.rect.x - 200.0f) < 0.01f) has_x200 = true;
+        if (std::fabs(op.rect.x - 300.0f) < 0.01f) has_x300 = true;
+    }
+    std::printf("p432 rtl seams=%d x0=%d x100=%d x200=%d x300=%d\n",
+                seams, has_x0, has_x100, has_x200, has_x300);
+    CHECK(!has_x0);
+    CHECK(has_x100);
+    CHECK(has_x200);
+    CHECK(!has_x300);
+    i18n.SetLangCode("en");
+}
 static void TestP428SegmentedControlRtlArrowKeys() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43840,6 +43877,7 @@ int main() {
     TestB19R4P0LanguageMechanism();
     TestB19R4P2RtlMirror();
     TestP428SegmentedControlRtlArrowKeys();
+    TestP432SegmentedRtlSeams();
     TestB19R4P4LanguagePicker();
     TestB19R4P4ScriptTextContainment();
     TestB19TelegramLink();

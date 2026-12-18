@@ -77,6 +77,7 @@ jobs:
             "dhcp-pool-zero-address",
             "toast-hover-pauses-expiry",
             "segmented-rtl-arrows",
+            "segmented-rtl-seams",
             "rdnss-field-validation",
             "dhcp-pool-semantics",
             "header-value-controls",

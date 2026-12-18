@@ -1051,10 +1051,19 @@ namespace vgww {
                 if (!is_enabled) {
                     text_color = ColorFor(ColorToken::TextDim);
                 }
-                // Interior seam before segment i (i >= 1): a hairline only
-                // when NEITHER neighbour is the selected segment (a selected
-                // edge already carries the Accent fill boundary).
-                if (i > 0 && static_cast<int>(i - 1) != index_ &&
+                // Interior seam at this segment's LEFT edge: a hairline only
+                // when NEITHER neighbour is selected (a selected edge already
+                // carries the Accent fill boundary). The physical neighbours
+                // of the left edge differ by direction: in LTR the edge
+                // before logical i separates (i-1, i); in RTL, where logical
+                // i paints at physical N-1-i, the same left edge separates
+                // (i, i+1). Using the LTR pair under RTL drew a seam at the
+                // outer edge and dropped the one beside the last segment.
+                const bool has_left_neighbour = rtl
+                    ? (i + 1 < labels_.size()) : (i > 0);
+                const std::size_t left_neighbour = rtl ? (i + 1) : (i - 1);
+                if (has_left_neighbour &&
+                    static_cast<int>(left_neighbour) != index_ &&
                     static_cast<int>(i) != index_) {
                     ctx.FillRect(Rect{seg.x, seg.y, 1.0f, seg.h},
                                  ColorFor(ColorToken::Border));

@@ -192,6 +192,22 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P432: the RTL seam used the LTR logical neighbour pair, drawing at
+    // the outer edge and dropping the seam beside the last segment.
+    script: 'check-segmented-rtl-seams.mjs',
+    name: 'segmented-rtl-seams (LTR neighbour pair under RTL)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const line = '                const std::size_t left_neighbour = rtl ? (i + 1) : (i - 1);';
+      if (!src.includes(line)) {
+        throw new Error('segmented-rtl-seams: neighbour line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '                const std::size_t left_neighbour = (i - 1);'));
+    },
+    needle: /seam neighbour pair is not mirrored/
+  },
+  {
     // P430: pool bounds outside the LAN / reversed were not checked locally.
     script: 'check-dhcp-pool-semantics.mjs',
     name: 'dhcp-pool-semantics (pool membership unchecked)',
