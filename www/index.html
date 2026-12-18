@@ -7769,6 +7769,15 @@ function firstBadSettingField() {
       if (!isIpv4Text(raw)) {
         return { id: field.id, label: field.label, reason: "set.badnum" };
       }
+      // P425: a REQUIRED address (gateway.ipv4 / gateway.mask) that is
+      // syntactically valid but numerically 0.0.0.0 is refused by
+      // ValidateConfig (config.cpp:1198-1205) with an unnamed error. A blank
+      // means "unconfigured" and is handled above; an explicit zero must be
+      // named here. ipv4Value also catches leading-zero spellings such as
+      // 000.000.000.000, which ParseIpv4 canonicalises to the same zero.
+      if (field.required === true && ipv4Value(raw) === 0) {
+        return { id: field.id, label: field.label, reason: "set.badnum" };
+      }
       // batch221: a mask must ALSO be a contiguous prefix (config.cpp:1099-1112).
       // 255.0.255.0 is a legal dotted quad the loader still refuses, and that
       // rejection names no field - which is the whole reason this guard exists.

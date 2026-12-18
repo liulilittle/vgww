@@ -192,6 +192,22 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P425: a required gateway.ipv4/mask of 0.0.0.0 passed the local guard
+    // and reached the server, which refused it without naming a field.
+    script: 'check-gateway-zero-address.mjs',
+    name: 'gateway-zero-address (zero required address passes)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const guard = '      if (field.required === true && ipv4Value(raw) === 0) {';
+      if (!src.includes(guard)) {
+        throw new Error('gateway-zero-address: guard line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(guard, '      if (field.required === false && ipv4Value(raw) === 0) {'));
+    },
+    needle: /should be refused naming set-gw, got null/
+  },
+  {
     // P424: the /len bound was checked before folding the next digit, so
     // "/129" parsed as len 129 instead of being rejected as malformed.
     script: 'check-ipv6-prefix-bound.mjs',
