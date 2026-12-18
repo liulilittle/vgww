@@ -192,6 +192,22 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P427: a toast vanished under the cursor because hover never paused
+    // its fixed auto-dismiss timer.
+    script: 'check-toast-hover-pauses-expiry.mjs',
+    name: 'toast-hover-pauses-expiry (no hover pause)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const line = '        clearTimeout(item.timer);';
+      if (!src.includes(line)) {
+        throw new Error('toast-hover-pauses-expiry: pause line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '        /* no pause */;'));
+    },
+    needle: /mouseenter did not clear the expiry timer/
+  },
+  {
     // P426: an explicitly zero DHCP pool bound passed the local guard and
     // reached the server, which refused it without naming a field.
     script: 'check-dhcp-pool-zero-address.mjs',

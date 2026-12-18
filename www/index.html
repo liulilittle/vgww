@@ -4726,6 +4726,17 @@ function renderToasts() {
     if (!item.el) {
       item.el = document.createElement("div");
       item.el.className = item.level ? "toast-item toast-" + item.level : "toast-item";
+      // P427: a toast the operator is reading (or selecting text in) must
+      // not vanish under the cursor. Hover pauses this entry's expiry;
+      // leaving restarts the full timeout so it stays a readable moment.
+      item.el.addEventListener("mouseenter", () => {
+        item.hovered = true;
+        clearTimeout(item.timer);
+      });
+      item.el.addEventListener("mouseleave", () => {
+        item.hovered = false;
+        item.timer = scheduleToastExpiry(item);
+      });
       box.appendChild(item.el);
     }
     // batch180: a keyed message is translated HERE, not at the call site, so a
@@ -4776,6 +4787,7 @@ function toast(msg, level, key) {
 /// lookup fails once shift() dropped it, so a stale timer is a no-op.
 function scheduleToastExpiry(item) {
   return setTimeout(() => {
+    if (item.hovered) return;  // paused by an active hover; mouseleave re-arms
     const i = toasts.findIndex(x => x.id === item.id);
     if (i >= 0) { toasts.splice(i, 1); renderToasts(); }
   }, TOAST_MS);
