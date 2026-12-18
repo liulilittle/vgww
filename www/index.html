@@ -7469,6 +7469,32 @@ function ulaPrefixProblem(text, prefixLen, ipv6Enabled) {
   return null;
 }
 
+/// P430: DHCP pool membership (config.cpp:1244-1288), only while the
+/// address services run. The two bounds must sit inside the LAN subnet,
+/// be ordered, exclude the gateway, and (for host_bits > 1, i.e. not /31
+/// or /32) exclude the network and broadcast addresses.
+/// Returns the id of the field to blame, or null when the pool is usable.
+function dhcpPoolProblem(start, end, gwText, maskText, dhcpOn) {
+  if (!dhcpOn) return null;
+  if (!isIpv4Text(start) || !isIpv4Text(end) ||
+      !isIpv4Text(gwText) || !isIpv4Text(maskText)) return null;
+  const ip = ipv4Value;
+  const gw = ip(gwText), mask = ip(maskText);
+  const s = ip(start), e = ip(end);
+  const inLan = (v) => (v & mask) === (gw & mask);
+  // Out-of-LAN or reversed: blame the end bound (the value that must move).
+  if (!inLan(s)) return "set-dhcp-poolstart";
+  if (!inLan(e) || s > e) return "set-dhcp-poolend";
+  if (s <= gw && gw <= e) return "set-dhcp-poolstart";
+  const hostBits = (~mask) >>> 0;
+  if (hostBits > 1) {
+    const net = s & mask;
+    const bcast = (net | hostBits) >>> 0;
+    if (s === net || s === bcast) return "set-dhcp-poolstart";
+    if (e === net || e === bcast) return "set-dhcp-poolend";
+  }
+  return null;
+}
 /// P429: RDNSS servers the loader accepts (config.cpp:626-672). Each entry
 /// must be a full IPv6 address: no "/len" suffix, not the unspecified
 /// address, and at most kMaxRdnssServers (3, limits.h:37). A blank list is
@@ -7822,10 +7848,27 @@ function firstBadSettingField() {
       // saveSettings; an explicit zero must be named here. Mirror the
       // dhcp.enabled condition so a zero pool with the service off stays a
       // legal saved-but-unused value, as the loader treats it.
-      if (field.path.indexOf("dhcp.pool.") === 0 &&
-          ipv4Value(raw) === 0) {
-        const dhcpOn = document.getElementById("set-dhcp-enabled");
-        if (dhcpOn && dhcpOn.checked) {
+      if (field.path.indexOf("dhcp.pool.") === 0) {
+        const dhcpEl = document.getElementById("set-dhcp-enabled");
+        const dhcpOn = !!(dhcpEl && dhcpEl.checked);
+        // P426: an explicit zero bound is refused while the service runs.
+        if (ipv4Value(raw) === 0 && dhcpOn) {
+          return { id: field.id, label: field.label, reason: "set.badnum" };
+        }
+        // P430: name the bound that breaks the subnet/order/gateway rule.
+        const gwEl = document.getElementById("set-gw");
+        const maskEl = document.getElementById("set-mask");
+        const otherId = field.path === "dhcp.pool.0"
+          ? "set-dhcp-poolend" : "set-dhcp-poolstart";
+        const otherEl = document.getElementById(otherId);
+        const start = field.path === "dhcp.pool.0" ? raw
+          : String((otherEl || {}).value || "").trim();
+        const end = field.path === "dhcp.pool.1" ? raw
+          : String((otherEl || {}).value || "").trim();
+        const culprit = dhcpPoolProblem(start, end,
+          String((gwEl || {}).value || "").trim(),
+          String((maskEl || {}).value || "").trim(), dhcpOn);
+        if (culprit === field.id) {
           return { id: field.id, label: field.label, reason: "set.badnum" };
         }
       }

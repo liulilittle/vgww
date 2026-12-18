@@ -54,7 +54,7 @@ function sliceConst(name) {
 const code = [
   sliceConst('SET_FIELDS'), sliceFn('getByPath'), sliceFn('isIpv4Text'),
   sliceFn('isIpv4PrefixMask'), sliceFn('ipv4Value'), sliceFn('ulaPrefixProblem'),
-  sliceFn('parseIpv6Text'), sliceFn('firstBadSettingField'),
+  sliceFn('parseIpv6Text'), sliceFn('dhcpPoolProblem'), sliceFn('firstBadSettingField'),
   'this.firstBadSettingField = firstBadSettingField;',
 ].join('\n');
 

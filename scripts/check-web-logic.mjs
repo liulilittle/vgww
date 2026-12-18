@@ -2978,6 +2978,10 @@ cases.push(['an unparseable address in the settings form is refused and named', 
   const okBefore = posts();
   nodeFor('#set-gw').value = '192.168.5.1';
   nodeFor('#set-mask').value = '255.255.255.0';
+  // P430: the seeded pool belongs to the old subnet; a new gateway makes it
+  // invalid to the loader too. Clear it so this case isolates the address.
+  nodeFor('#set-dhcp-poolstart').value = '';
+  nodeFor('#set-dhcp-poolend').value = '';
   await sandbox.saveSettings();
   eq(posts(), okBefore + 1, 'legal addresses must still save');
   const sent = JSON.parse(requests.filter(
@@ -2993,6 +2997,10 @@ cases.push(['an unparseable address in the settings form is refused and named', 
   await sandbox.loadSettings(true);
   const zeroBefore = posts();
   nodeFor('#set-gw').value = '192.168.005.001';
+  // P430: the seeded pool is on the old subnet; clear it so this case
+  // isolates the leading-zero spelling rule.
+  nodeFor('#set-dhcp-poolstart').value = '';
+  nodeFor('#set-dhcp-poolend').value = '';
   await sandbox.saveSettings();
   eq(posts(), zeroBefore + 1, 'a leading-zero octet is legal and must save');
 }]);
@@ -3056,6 +3064,10 @@ cases.push(['the netmask must be a contiguous prefix and the MAC must parse', as
   const slashBefore = posts();
   nodeFor('#set-mask').value = '255.255.255.128';   // /25
   nodeFor('#set-mac').value = '02:00:00:00:00:01';
+  // P430: the seeded pool reaches .200, outside a /25; the loader would
+  // refuse it. Clear it so this case isolates the mask rule.
+  nodeFor('#set-dhcp-poolstart').value = '';
+  nodeFor('#set-dhcp-poolend').value = '';
   await sandbox.saveSettings();
   eq(posts(), slashBefore + 1, 'a /25 mask is a contiguous prefix and must save');
 
@@ -3330,6 +3342,11 @@ cases.push(['DHCP DNS entries and DHCPv6 pool bounds are checked against the loa
   // wire. Without a narrow mask here the two rules are indistinguishable.
   msg = await refused(() => {
     nodeFor('#set-mask').value = '255.255.255.254';   // /31
+    // P430: the configured pool (192.168.0.100) is outside a /31, so the
+    // loader would refuse the pool before it ever reaches the DNS entry.
+    // Clear the pool here so this case isolates the DNS rule.
+    nodeFor('#set-dhcp-poolstart').value = '';
+    nodeFor('#set-dhcp-poolend').value = '';
     nodeFor('#set-dhcp-dns').value = '0.0.0.0';
   }, '0.0.0.0 as a resolver on a /31');
   eq(msg, dnsBlame, '0.0.0.0 must be refused and named, got: ' + JSON.stringify(msg));

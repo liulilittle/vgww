@@ -78,6 +78,7 @@ jobs:
             "toast-hover-pauses-expiry",
             "segmented-rtl-arrows",
             "rdnss-field-validation",
+            "dhcp-pool-semantics",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

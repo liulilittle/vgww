@@ -192,6 +192,21 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P430: pool bounds outside the LAN / reversed were not checked locally.
+    script: 'check-dhcp-pool-semantics.mjs',
+    name: 'dhcp-pool-semantics (pool membership unchecked)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const line = '  if (!inLan(e) || s > e) return "set-dhcp-poolend";';
+      if (!src.includes(line)) {
+        throw new Error('dhcp-pool-semantics: inLan line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '  if (false) return "set-dhcp-poolend";'));
+    },
+    needle: /should name set-dhcp-poolend, got null/
+  },
+  {
     // P429: the ipv6.dns (RDNSS) field had no validator, so bad values were
     // posted and the server refused them without naming the field.
     script: 'check-rdnss-field-validation.mjs',
@@ -247,13 +262,13 @@ const CASES = [
     mutate(dir) {
       const p = 'www/index.html';
       const src = readIn(dir, p);
-      const line = '        if (dhcpOn && dhcpOn.checked) {';
-      if (!src.includes(line)) {
-        throw new Error('dhcp-pool-zero-address: guard line moved - update this case');
+      const gate = '      if (field.path.indexOf("dhcp.pool.") === 0) {';
+      if (!src.includes(gate)) {
+        throw new Error('dhcp-pool-zero-address: gate line moved - update this case');
       }
-      writeIn(dir, p, src.replace(line, '        if (dhcpOn && false) {'));
+      writeIn(dir, p, src.replace(gate, '      if (false) {'));
     },
-    needle: /should name set-dhcp-poolstart, got null/
+    needle: /no zero-pool-bound guard/
   },
   {
     // P425: a required gateway.ipv4/mask of 0.0.0.0 passed the local guard
