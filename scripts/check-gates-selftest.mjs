@@ -255,6 +255,67 @@ const CASES = [
     needle: /requested-IAADDR branch can hand out the gateway address/
   },
   {
+    // P433 hardening: the excluded IID is only meaningful if the EUI-64
+    // bytes still name the gateway the data plane announces via NDP.
+    script: 'check-dhcp6-gateway-exclusion.mjs',
+    name: 'dhcp6-gateway-exclusion (EUI-64 mapping drift)',
+    mutate(dir) {
+      const p = 'src/proto/dhcp6.cpp';
+      const src = readIn(dir, p);
+      const line = 'gateway_ula[11] = 0xFF;';
+      if (!src.includes(line)) {
+        throw new Error('dhcp6-gateway-exclusion: EUI-64 byte line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, 'gateway_ula[11] = 0x00;'));
+    },
+    needle: /gateway EUI-64 mapping drifted/
+  },
+  {
+    // P434: a runtime static binding must not claim the gateway ULA.
+    script: 'check-dhcp6-gateway-exclusion.mjs',
+    name: 'dhcp6-gateway-exclusion (runtime binding claims gateway)',
+    mutate(dir) {
+      const p = 'src/proto/dhcp6.cpp';
+      const src = readIn(dir, p);
+      const line = '            if (IidIndex(ip) == gateway_iid_) {';
+      if (!src.includes(line)) {
+        throw new Error('dhcp6-gateway-exclusion: binding guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '            if (false) {'));
+    },
+    needle: /runtime static binding can claim the gateway ULA/
+  },
+  {
+    // P434: a restored lease must not claim the gateway ULA.
+    script: 'check-dhcp6-gateway-exclusion.mjs',
+    name: 'dhcp6-gateway-exclusion (restored lease claims gateway)',
+    mutate(dir) {
+      const p = 'src/proto/dhcp6.cpp';
+      const src = readIn(dir, p);
+      const line = '                    IidIndex(ip) == gateway_iid_) {';
+      if (!src.includes(line)) {
+        throw new Error('dhcp6-gateway-exclusion: lease guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '                    false) {'));
+    },
+    needle: /restored lease can claim the gateway ULA/
+  },
+  {
+    // P434: config validation must refuse a v6 binding on the gateway ULA.
+    script: 'check-dhcp6-gateway-exclusion.mjs',
+    name: 'dhcp6-gateway-exclusion (config accepts gateway binding)',
+    mutate(dir) {
+      const p = 'src/core/config.cpp';
+      const src = readIn(dir, p);
+      const line = '                    if (b.ip == gw_ula) {';
+      if (!src.includes(line)) {
+        throw new Error('dhcp6-gateway-exclusion: config guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '                    if (false) {'));
+    },
+    needle: /ValidateConfig accepts a v6 static binding equal to the gateway ULA/
+  },
+  {
     // P428: SegmentedControl arrow keys ignored the RTL-mirrored segment
     // order, jumping opposite to the painted order and mouse clicks.
     script: 'check-segmented-rtl-arrows.mjs',

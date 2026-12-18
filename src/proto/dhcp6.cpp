@@ -1492,7 +1492,8 @@ namespace vgww {
                 // outside the ULA prefix, or an address reserved by a config
                 // static binding is dropped (contract: expired entries are
                 // skipped).
-                if (0 == expires_in_s || IsZeroAddr(ip) || !InPrefix(ip)) {
+                if (0 == expires_in_s || IsZeroAddr(ip) || !InPrefix(ip) ||
+                    IidIndex(ip) == gateway_iid_) {
                     ++dropped;
                     continue;
                 }
@@ -1668,6 +1669,12 @@ namespace vgww {
                                          const std::string& hostname) {
             if (duid.empty() || duid.size() > proto::kDhcp6MaxDuidLen ||
                 IsZeroAddr(ip) || !InPrefix(ip)) {
+                return false;
+            }
+            // P434: a runtime static binding must not claim the gateway's
+            // own ULA (the v4 server refuses its gateway here). InPrefix
+            // already pins the prefix, so equal IIDs mean equal addresses.
+            if (IidIndex(ip) == gateway_iid_) {
                 return false;
             }
             // batch111 (C7 same-shape sweep of the v4 fix): 253 bytes is the

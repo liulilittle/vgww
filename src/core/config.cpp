@@ -1380,10 +1380,27 @@ namespace vgww {
                         return false;
                     }
                 }
+                // P434: the gateway owns a ULA in the advertised prefix
+                // (prefix + EUI-64 IID of its MAC, announced via NDP). A
+                // static binding must not claim it, mirroring the v4 rule.
+                std::array<uint8_t, 16> gw_ula = config.ipv6.ula_prefix;
+                gw_ula[8] = static_cast<uint8_t>(config.gateway.mac[0] ^ 0x02);
+                gw_ula[9] = config.gateway.mac[1];
+                gw_ula[10] = config.gateway.mac[2];
+                gw_ula[11] = 0xFF;
+                gw_ula[12] = 0xFE;
+                gw_ula[13] = config.gateway.mac[3];
+                gw_ula[14] = config.gateway.mac[4];
+                gw_ula[15] = config.gateway.mac[5];
                 for (const auto& b : d6.static_bindings) {
                     if (!in_prefix(b.ip)) {
                         error = "ipv6.dhcpv6.static_bindings: bound "
                                 "address outside ipv6.ula_prefix";
+                        return false;
+                    }
+                    if (b.ip == gw_ula) {
+                        error = "ipv6.dhcpv6.static_bindings: bound address "
+                                "equals the gateway";
                         return false;
                     }
                 }

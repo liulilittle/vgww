@@ -1134,6 +1134,41 @@ namespace {
                                            &gateway_ula);
         CHECK(got != gateway_ula);  // never hand out the gateway address
     }
+    // P434: P433 only excluded the gateway ULA from dynamic allocation.
+    // Static bindings (runtime + persisted) and lease restore are separate
+    // paths; v4 refuses its gateway on all of them, v6 must too.
+    static std::array<uint8_t, 16> P434GatewayUla() {
+        std::array<uint8_t, 16> a = kPrefix;
+        a[8] = 0x32; a[9] = 0xFC; a[10] = 0x68; a[11] = 0xFF;
+        a[12] = 0xFE; a[13] = 0x88; a[14] = 0xB4; a[15] = 0xA9;
+        return a;
+    }
+    void TestP434UpsertBindingRejectsGatewayUla() {
+        Dhcp6Server server(MakeConfig());
+        CHECK(!server.UpsertBinding(kClientDuid, P434GatewayUla(), ""));
+        // A normal address must still be accepted (negative control).
+        std::array<uint8_t, 16> ok = P434GatewayUla();
+        ok[15] = 0xAA;
+        CHECK(server.UpsertBinding(kClientDuid, ok, ""));
+        CHECK(server.StaticBindingCount() == 1);
+    }
+    void TestP434LoadLeasesRejectsGatewayUla() {
+        Dhcp6Server server(MakeConfig());
+        const std::string path = ScratchFile("test_dhcp6_gw_ula_lease.json");
+        {
+            std::ofstream out(path);
+            out << "{\"version\":1,\"leases\":["
+                   "{\"duid\":\"00:03:00:01:AA:BB:CC:DD:EE:01\",\"iaid\":1,"
+                   "\"ip\":\"fd00:1122:3344:5566:32fc:68ff:fe88:b4a9\","
+                   "\"expires_in_s\":3600,\"hostname\":\"gw\"}]}";
+        }
+        size_t dropped = 0;
+        CHECK(server.LoadLeases(path, std::chrono::steady_clock::now(),
+                                &dropped) ==
+              Dhcp6Server::LoadOutcome::kRestored);
+        CHECK(1 == dropped);
+        CHECK(server.Leases(std::chrono::steady_clock::now()).empty());
+    }
     void TestPoolSkipsNetworkIid() {
         // The /64 network address (IID all-zero) and the all-ones IID must
         // not be allocated from a pool covering them.
@@ -4229,6 +4264,8 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestB114Acquire6WalkDoesNotScanLeasesPerCandidate();
     TestPoolSkipsNetworkIid();
     TestP433PoolSkipsGatewayUla();
+    TestP434UpsertBindingRejectsGatewayUla();
+    TestP434LoadLeasesRejectsGatewayUla();
     TestB134Leases6LoadRejectsDuplicateAddress();
     TestB120Leases6FileCorruptIsFlagged();
     TestB122ParseRejects6AreCounted();

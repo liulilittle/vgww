@@ -2406,6 +2406,16 @@ static void TestB105ProgrammaticConfigObeysLoaderRules() {
         error.clear();
         CHECK(!vgww::core::ValidateConfig(c, error));   // bound == gateway
     }
+    // P434: v6 static bindings must refuse the gateway ULA, mirroring v4.
+    {
+        vgww::core::Config c = good;
+        c.ipv6.dhcpv6.static_bindings[0].ip = std::array<uint8_t, 16>{
+            0xFD, 0xAA, 0, 0, 0, 0, 0, 0,
+            0xA8, 0xBB, 0xCC, 0xFF, 0xFE, 0xDD, 0xEE, 0xFF};
+        error.clear();
+        CHECK(!vgww::core::ValidateConfig(c, error));
+        CHECK(error.find("gateway") != std::string::npos);
+    }
     {
         vgww::core::Config c = good;
         c.dhcp.static_bindings[0].ip = 0;
