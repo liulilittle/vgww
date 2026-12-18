@@ -80,6 +80,7 @@ jobs:
             "segmented-rtl-seams",
             "rdnss-field-validation",
             "dhcp-pool-semantics",
+            "dhcp6-gateway-exclusion",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

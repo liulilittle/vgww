@@ -239,6 +239,22 @@ const CASES = [
     needle: /should name set-ipv6-dns, got null/
   },
   {
+    // P433: the DHCPv6 gateway ULA was leased because neither the request
+    // branch nor the pool walk excluded the gateway's own address.
+    script: 'check-dhcp6-gateway-exclusion.mjs',
+    name: 'dhcp6-gateway-exclusion (gateway ULA leased)',
+    mutate(dir) {
+      const p = 'src/proto/dhcp6.cpp';
+      const src = readIn(dir, p);
+      const line = '                    req_index != gateway_iid_ &&';
+      if (!src.includes(line)) {
+        throw new Error('dhcp6-gateway-exclusion: request guard line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '                    true &&'));
+    },
+    needle: /requested-IAADDR branch can hand out the gateway address/
+  },
+  {
     // P428: SegmentedControl arrow keys ignored the RTL-mirrored segment
     // order, jumping opposite to the painted order and mouse clicks.
     script: 'check-segmented-rtl-arrows.mjs',

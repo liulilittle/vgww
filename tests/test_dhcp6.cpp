@@ -1100,6 +1100,40 @@ namespace {
     }
 
     // --- 12c. pool never hands out the network / all-ones IID ------------
+    // P433: the gateway owns a ULA in this prefix (prefix + EUI-64 IID of
+    // its MAC) and claims it with NDP. The v4 server excludes its gateway;
+    // v6 must too - both in the pool walk and the requested-IAADDR branch.
+    void TestP433PoolSkipsGatewayUla() {
+        Config config = MakeConfig();
+        const auto now = std::chrono::steady_clock::now();
+        std::array<uint8_t, 16> gateway_ula = kPrefix;
+        gateway_ula[8] = static_cast<uint8_t>(0x30 ^ 0x02);
+        gateway_ula[9] = 0xFC;
+        gateway_ula[10] = 0x68;
+        gateway_ula[11] = 0xFF;
+        gateway_ula[12] = 0xFE;
+        gateway_ula[13] = 0x88;
+        gateway_ula[14] = 0xB4;
+        gateway_ula[15] = 0xA9;
+        // Pool walk: single-address pool equal to the gateway ULA.
+        config.ipv6.dhcpv6.pool_start = gateway_ula;
+        config.ipv6.dhcpv6.pool_end = gateway_ula;
+        Dhcp6Server server(config);
+        CHECK(IsZeroAddr(server.Acquire(kClientDuid, 1, now,
+                                        Dhcp6Server::OfferStage::kAck)));
+        // Requested IAADDR: a pool spanning the gateway plus one more usable
+        // address, so a refused gateway request can fall back to the other.
+        Config reqconfig = MakeConfig();
+        std::array<uint8_t, 16> other = gateway_ula;
+        other[15] = 0xAA;
+        reqconfig.ipv6.dhcpv6.pool_start = gateway_ula;
+        reqconfig.ipv6.dhcpv6.pool_end = other;
+        Dhcp6Server reqserver(reqconfig);
+        const auto got = reqserver.Acquire(kOtherDuid, 2, now,
+                                           Dhcp6Server::OfferStage::kAck, "",
+                                           &gateway_ula);
+        CHECK(got != gateway_ula);  // never hand out the gateway address
+    }
     void TestPoolSkipsNetworkIid() {
         // The /64 network address (IID all-zero) and the all-ones IID must
         // not be allocated from a pool covering them.
@@ -4194,6 +4228,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestB112RuntimeBinding6RejectsAddressHeldByLiveLease();
     TestB114Acquire6WalkDoesNotScanLeasesPerCandidate();
     TestPoolSkipsNetworkIid();
+    TestP433PoolSkipsGatewayUla();
     TestB134Leases6LoadRejectsDuplicateAddress();
     TestB120Leases6FileCorruptIsFlagged();
     TestB122ParseRejects6AreCounted();

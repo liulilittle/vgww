@@ -361,6 +361,7 @@ namespace vgww {
             uint64_t pool_start_index_ = 0;
             uint64_t pool_end_index_ = 0;
             uint64_t next_index_ = 0;  ///< pool cursor (IID space)
+            uint64_t gateway_iid_ = 0;  ///< gateway ULA IID (EUI-64 of MAC)
 
             mutable std::mutex mutex_;
             std::unordered_map<Key, Lease, KeyHash> leases_;

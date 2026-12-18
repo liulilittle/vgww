@@ -599,6 +599,19 @@ namespace vgww {
                             config_.gateway.mac[0], config_.gateway.mac[1],
                             config_.gateway.mac[2], config_.gateway.mac[3],
                             config_.gateway.mac[4], config_.gateway.mac[5]};
+            // P433: the gateway owns a ULA in this prefix (prefix +
+            // EUI-64 IID of its MAC) and claims it with NDP - the v4 server
+            // already excludes its gateway; do the same for v6.
+            std::array<uint8_t, 16> gateway_ula = config_.ipv6.ula_prefix;
+            gateway_ula[8] = static_cast<uint8_t>(config_.gateway.mac[0] ^ 0x02);
+            gateway_ula[9] = config_.gateway.mac[1];
+            gateway_ula[10] = config_.gateway.mac[2];
+            gateway_ula[11] = 0xFF;
+            gateway_ula[12] = 0xFE;
+            gateway_ula[13] = config_.gateway.mac[3];
+            gateway_ula[14] = config_.gateway.mac[4];
+            gateway_ula[15] = config_.gateway.mac[5];
+            gateway_iid_ = IidIndex(gateway_ula);
             ResolvePool();
         }
 
@@ -811,6 +824,7 @@ namespace vgww {
                 InPrefix(*requested)) {
                 const uint64_t req_index = IidIndex(*requested);
                 if (0 != req_index && ~0ULL != req_index &&
+                    req_index != gateway_iid_ &&
                     req_index >= pool_start_index_ &&
                     req_index <= pool_end_index_ &&
                     !ReservedByStatic(duid, *requested)) {
@@ -929,8 +943,8 @@ namespace vgww {
                     }
                     // The network address (IID all-zero) and the all-ones IID
                     // are never handed out.
-                    if (0 == index || ~0ULL == index || taken ||
-                        0 != reserved.count(index)) {
+                    if (0 == index || ~0ULL == index || index == gateway_iid_ ||
+                        taken || 0 != reserved.count(index)) {
                         continue;
                     }
                     // P145-B1: a new key needs a slot; when none can be
