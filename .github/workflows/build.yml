@@ -76,6 +76,7 @@ jobs:
             "gateway-zero-address",
             "dhcp-pool-zero-address",
             "toast-hover-pauses-expiry",
+            "segmented-rtl-arrows",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

@@ -943,10 +943,18 @@ namespace vgww {
                 return false;
             }
             std::size_t next = index_;
-            if (vk == kVkRight) {
-                next = (index_ + 1) % labels_.size();
-            } else if (vk == kVkLeft) {
-                next = (index_ + labels_.size() - 1) % labels_.size();
+            // P428: the segments are laid out right-to-left under RTL (see
+            // HitSegment / RenderCore), so the physical Right/Left arrows
+            // must move toward the logical previous/next element - exactly
+            // as TextInputElement mirrors its caret arrows. Without this,
+            // keyboard navigation jumps opposite to the painted order and
+            // to what a mouse click on the same segment selects.
+            const bool rtl = I18n::Instance().IsRtl();
+            const bool advances = (vk == kVkRight) != rtl;
+            if (vk == kVkRight || vk == kVkLeft) {
+                next = advances
+                           ? (index_ + 1) % labels_.size()
+                           : (index_ + labels_.size() - 1) % labels_.size();
             } else {
                 return false;
             }

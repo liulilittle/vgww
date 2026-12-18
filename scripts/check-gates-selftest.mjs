@@ -192,6 +192,22 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P428: SegmentedControl arrow keys ignored the RTL-mirrored segment
+    // order, jumping opposite to the painted order and mouse clicks.
+    script: 'check-segmented-rtl-arrows.mjs',
+    name: 'segmented-rtl-arrows (arrows ignore RTL)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const line = '            const bool advances = (vk == kVkRight) != rtl;';
+      if (!src.includes(line)) {
+        throw new Error('segmented-rtl-arrows: advances line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '            const bool advances = (vk == kVkRight);'));
+    },
+    needle: /the Right arrow is not mirrored/
+  },
+  {
     // P427: a toast vanished under the cursor because hover never paused
     // its fixed auto-dismiss timer.
     script: 'check-toast-hover-pauses-expiry.mjs',

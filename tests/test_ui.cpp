@@ -22540,6 +22540,43 @@ static void TestB20DpiChangedUsesDesignSize() {
 
 // Batch19 R4-P2: RTL layout mirroring. The shell sidebar mirrors to the right
 // edge and horizontal stacks flow from the right; LTR is unchanged.
+static void TestP428SegmentedControlRtlArrowKeys() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n& i18n = I18n::Instance();
+    SegmentedControl seg(std::vector<std::wstring>{L"A", L"B", L"C"});
+    std::vector<std::size_t> changes;
+    seg.on_changed = [&](std::size_t index) { changes.push_back(index); };
+    i18n.SetLangCode("en");
+    seg.SetSelected(1);
+    changes.clear();
+    // LTR: Right advances the logical index, Left retreats.
+    CHECK(seg.OnKeyDown(0x27));  // right -> 2
+    CHECK(seg.index() == 2);
+    CHECK(seg.OnKeyDown(0x25));  // left -> 1
+    CHECK(seg.index() == 1);
+    // RTL: segments are laid out right-to-left, so Right moves toward the
+    // logical PREVIOUS element - matching the painted order and mouse hit.
+    i18n.SetLangCode("ar");
+    CHECK(i18n.IsRtl());
+    seg.SetSelected(1);
+    changes.clear();
+    std::printf("p428 rtl start=%zu\n", seg.index());
+    CHECK(seg.OnKeyDown(0x27));  // RTL right -> 0
+    std::printf("p428 rtl after right=%zu changes=%zu\n", seg.index(),
+                changes.size());
+    CHECK(seg.index() == 0);
+    CHECK(changes.size() == 1 && changes.back() == 0);
+    CHECK(seg.OnKeyDown(0x25));  // RTL left -> 1
+    CHECK(seg.index() == 1 && changes.size() == 2);
+    CHECK(seg.OnKeyDown(0x25));  // RTL left -> 2
+    CHECK(seg.index() == 2 && changes.size() == 3);
+    CHECK(seg.OnKeyDown(0x25));  // RTL left wraps -> 0
+    CHECK(seg.index() == 0 && changes.size() == 4);
+    CHECK(seg.OnKeyDown(0x27));  // RTL right wraps -> 2
+    CHECK(seg.index() == 2 && changes.size() == 5);
+    i18n.SetLangCode("en");
+}
 static void TestB19R4P2RtlMirror() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43802,6 +43839,7 @@ int main() {
     TestB19SelectSquareCorners();
     TestB19R4P0LanguageMechanism();
     TestB19R4P2RtlMirror();
+    TestP428SegmentedControlRtlArrowKeys();
     TestB19R4P4LanguagePicker();
     TestB19R4P4ScriptTextContainment();
     TestB19TelegramLink();
