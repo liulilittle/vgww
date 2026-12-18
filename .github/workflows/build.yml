@@ -72,6 +72,7 @@ jobs:
             "empty-state-label-ellipsized",
             "table-header-ellipsized",
             "row-action-label-ellipsized",
+            "ipv6-prefix-bound",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

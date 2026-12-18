@@ -7368,8 +7368,13 @@ function parseIpv6Text(text) {
     if (suffix === "") return null;
     let value = 0;
     for (const c of suffix) {
-      if (c < "0" || c > "9" || value > 128) return null;
+      if (c < "0" || c > "9") return null;
       value = value * 10 + (c.charCodeAt(0) - 48);
+      // P424: the bound must be checked AFTER the digit is folded in.
+      // Checking `value > 128` before the multiply let "/129" through as
+      // len 129 (and "/999" as 999): the loop stopped only on a non-digit,
+      // so every multi-digit suffix above 128 was accepted.
+      if (value > 128) return null;
     }
     len = value;
   }

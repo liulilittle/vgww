@@ -192,6 +192,21 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P424: the /len bound was checked before folding the next digit, so
+    // "/129" parsed as len 129 instead of being rejected as malformed.
+    script: 'check-ipv6-prefix-bound.mjs',
+    name: 'ipv6-prefix-bound (bound checked before fold)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const bound = '      if (value > 128) return null;';
+      if (!src.includes(bound)) {
+        throw new Error('ipv6-prefix-bound: bound line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(bound, '      if (false) return null;'));
+    },
+    needle: /was accepted with len=129/  },
+  {
     // P423: the hover row-action caption was painted with the wrapping
     // ctx.DrawText into a fixed kTableActionW x kTableRowH zone.
     script: 'check-row-action-label-ellipsized.mjs',
