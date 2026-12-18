@@ -192,6 +192,22 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P429: the ipv6.dns (RDNSS) field had no validator, so bad values were
+    // posted and the server refused them without naming the field.
+    script: 'check-rdnss-field-validation.mjs',
+    name: 'rdnss-field-validation (RDNSS field unchecked)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const line = '  if (parts.length > 3) return "too-many";';
+      if (!src.includes(line)) {
+        throw new Error('rdnss-field-validation: cap line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '  if (parts.length > 99) return "too-many";'));
+    },
+    needle: /should name set-ipv6-dns, got null/
+  },
+  {
     // P428: SegmentedControl arrow keys ignored the RTL-mirrored segment
     // order, jumping opposite to the painted order and mouse clicks.
     script: 'check-segmented-rtl-arrows.mjs',

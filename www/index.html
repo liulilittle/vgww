@@ -7101,7 +7101,7 @@ const SET_FIELDS = [
   { path: "ipv6.ula_prefix", id: "set-ipv6-ula", kind: "string", ula: true, label: "set.ipv6.ula" },
   { path: "ipv6.prefix_len", id: "set-ipv6-prefix", kind: "number", label: "set.ipv6.prefix", min: 1, max: 64 },
   { path: "ipv6.ra_lifetime_s", id: "set-ipv6-ra", kind: "number", label: "set.ipv6.ra", min: 1, max: 65535 },
-  { path: "ipv6.dns", id: "set-ipv6-dns", kind: "csv", label: "set.ipv6.dns" },
+  { path: "ipv6.dns", id: "set-ipv6-dns", kind: "csv", dns6: true, label: "set.ipv6.dns" },
   { path: "ipv6.dhcpv6.enabled", id: "set-dhcp6-enabled", kind: "bool" },
   { path: "ipv6.dhcpv6.pool_start", id: "set-dhcp6-poolstart", kind: "string", pool6: true, label: "set.dhcpv6.poolstart" },
   { path: "ipv6.dhcpv6.pool_end", id: "set-dhcp6-poolend", kind: "string", pool6: true, label: "set.dhcpv6.poolend" },
@@ -7469,6 +7469,21 @@ function ulaPrefixProblem(text, prefixLen, ipv6Enabled) {
   return null;
 }
 
+/// P429: RDNSS servers the loader accepts (config.cpp:626-672). Each entry
+/// must be a full IPv6 address: no "/len" suffix, not the unspecified
+/// address, and at most kMaxRdnssServers (3, limits.h:37). A blank list is
+/// the "use the RA default" spelling and stays legal.
+function rdnssProblem(text) {
+  const parts = String(text == null ? "" : text).split(",")
+    .map((s) => s.trim()).filter((s) => s !== "");
+  if (parts.length > 3) return "too-many";
+  for (const part of parts) {
+    const parsed = parseIpv6Text(part);
+    if (parsed === null || parsed.len >= 0) return "malformed";
+    if (parsed.bytes.every((b) => b === 0)) return "unspecified";
+  }
+  return null;
+}
 /// batch223: the dotted-quad as a 32-bit number with the first octet most
 /// significant. Only meaningful after isIpv4Text has accepted the text.
 function ipv4Value(text) {
@@ -7652,8 +7667,10 @@ function firstBadSettingField() {
     const isAdapter = field.adapter === true;
     const isUla = field.ula === true;
     const isDns4 = field.dns4 === true;
+    const isDns6 = field.dns6 === true;
     const isPool6 = field.pool6 === true;
-    if (!isIpv4 && !isMac && !isAdapter && !isUla && !isDns4 && !isPool6 &&
+    if (!isIpv4 && !isMac && !isAdapter && !isUla && !isDns4 && !isDns6 &&
+        !isPool6 &&
         field.kind !== "number") continue;
     const el = document.getElementById(field.id);
     if (!el) continue;
@@ -7662,6 +7679,14 @@ function firstBadSettingField() {
     if (field.kind === "number" && !settingsTouched.has(field.path)) {
       const snap = lastConfigSnapshot;
       if (snap == null || getByPath(snap, field.path) == null) continue;
+    }
+    if (isDns6) {
+      // P429: name the field for any value the loader refuses instead of
+      // posting the whole config and getting a generic 400 back.
+      if (rdnssProblem(raw) !== null) {
+        return { id: field.id, label: field.label, reason: "set.badnum" };
+      }
+      continue;
     }
     if (isDns4) {
       // batch223: config.cpp:312-378. The gateway and mask come from their own
