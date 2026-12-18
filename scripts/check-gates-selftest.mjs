@@ -192,6 +192,22 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P426: an explicitly zero DHCP pool bound passed the local guard and
+    // reached the server, which refused it without naming a field.
+    script: 'check-dhcp-pool-zero-address.mjs',
+    name: 'dhcp-pool-zero-address (zero bound passes)',
+    mutate(dir) {
+      const p = 'www/index.html';
+      const src = readIn(dir, p);
+      const line = '        if (dhcpOn && dhcpOn.checked) {';
+      if (!src.includes(line)) {
+        throw new Error('dhcp-pool-zero-address: guard line moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '        if (dhcpOn && false) {'));
+    },
+    needle: /should name set-dhcp-poolstart, got null/
+  },
+  {
     // P425: a required gateway.ipv4/mask of 0.0.0.0 passed the local guard
     // and reached the server, which refused it without naming a field.
     script: 'check-gateway-zero-address.mjs',

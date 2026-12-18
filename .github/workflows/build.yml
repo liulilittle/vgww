@@ -74,6 +74,7 @@ jobs:
             "row-action-label-ellipsized",
             "ipv6-prefix-bound",
             "gateway-zero-address",
+            "dhcp-pool-zero-address",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

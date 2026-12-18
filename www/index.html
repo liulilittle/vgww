@@ -7778,6 +7778,20 @@ function firstBadSettingField() {
       if (field.required === true && ipv4Value(raw) === 0) {
         return { id: field.id, label: field.label, reason: "set.badnum" };
       }
+      // P426: a DHCP pool bound written explicitly as 0.0.0.0 is a dotted
+      // quad the loader refuses (config.cpp:1254-1255, "dhcp.pool is empty
+      // or outside the LAN subnet") only while the address services run.
+      // A BLANK bound is the separate "not configured" spelling handled by
+      // saveSettings; an explicit zero must be named here. Mirror the
+      // dhcp.enabled condition so a zero pool with the service off stays a
+      // legal saved-but-unused value, as the loader treats it.
+      if (field.path.indexOf("dhcp.pool.") === 0 &&
+          ipv4Value(raw) === 0) {
+        const dhcpOn = document.getElementById("set-dhcp-enabled");
+        if (dhcpOn && dhcpOn.checked) {
+          return { id: field.id, label: field.label, reason: "set.badnum" };
+        }
+      }
       // batch221: a mask must ALSO be a contiguous prefix (config.cpp:1099-1112).
       // 255.0.255.0 is a legal dotted quad the loader still refuses, and that
       // rejection names no field - which is the whole reason this guard exists.
