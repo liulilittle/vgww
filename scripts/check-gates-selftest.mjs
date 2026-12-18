@@ -192,6 +192,28 @@ function dropCrOfFirstEol(buf) {
 /// derived artifact, not the rule under test).
 const CASES = [
   {
+    // P423: the hover row-action caption was painted with the wrapping
+    // ctx.DrawText into a fixed kTableActionW x kTableRowH zone.
+    script: 'check-row-action-label-ellipsized.mjs',
+    name: 'row-action-label-ellipsized (raw wrapping action draw)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const bind = [
+        '                        const std::wstring action_text = EllipsizeToWidth(',
+        '                            I18n::Instance().T(actions_[a]), FontToken::Small,',
+        '                            action_budget, measure_clamps);',
+      ].join('\n');
+      if (!src.includes(bind)) {
+        throw new Error('row-action-label-ellipsized: bind moved - update this case');
+      }
+      writeIn(dir, p, src.replace(
+        bind,
+        '                        const std::wstring action_text = I18n::Instance().T(actions_[a]);'));
+    },
+    needle: /not ellipsized - a long translation wraps out/
+  },
+  {
     script: 'check-js-syntax.mjs', name: 'js-syntax',
     mutate(dir) {
       const html = readIn(dir, 'www/index.html');

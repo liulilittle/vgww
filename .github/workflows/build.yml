@@ -71,6 +71,7 @@ jobs:
             "button-label-ellipsized",
             "empty-state-label-ellipsized",
             "table-header-ellipsized",
+            "row-action-label-ellipsized",
             "header-value-controls",
             "decoded-component-controls",
             "json-string-controls",

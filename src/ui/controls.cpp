@@ -6643,10 +6643,18 @@ namespace vgww {
                                         row_y, kTableActionW, kTableRowH};
                         ctx.FillRoundedRect(zone, g_theme.radius_sm,
                                             ColorFor(ColorToken::Accent));
-                        ctx.DrawText(I18n::Instance().T(actions_[a]), zone,
-                                     FontToken::Small,
-                                     Color{1.0f, 1.0f, 1.0f, 1.0f},
-                                     Align::Center);
+                        // P423: the action label shares the single-line
+                        // contract - a long translation must not wrap out
+                        // of the fixed-height hover zone.
+                        constexpr float kActionInset = 4.0f;
+                        const float action_budget =
+                            std::max(zone.w - 2.0f * kActionInset, 0.0f);
+                        const std::wstring action_text = EllipsizeToWidth(
+                            I18n::Instance().T(actions_[a]), FontToken::Small,
+                            action_budget, measure_clamps);
+                        ctx.DrawTextSingleLine(
+                            action_text, zone, FontToken::Small,
+                            Color{1.0f, 1.0f, 1.0f, 1.0f}, Align::Center);
                     }
                 }
                 row_y += kTableRowH;

@@ -25732,6 +25732,52 @@ static void TestP422TableHeaderIsEllipsized() {
     CHECK(short_drawn == full);
     SetTextMeasure(nullptr);
 }
+static void TestP423RowActionLabelIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 40.0f, 20.0f};
+    });
+    TableElement table;
+    table.SetColumns(std::vector<TableColumn>{
+        {"a", Str::ColMac, 100.0f, Align::Start}});
+    table.SetRows(std::vector<TableRow>{TableRow{"r0", {L"A"}}});
+    table.SetRowActions(std::vector<Str>{Str::CommonEdit});
+    table.Arrange({0.0f, 0.0f, 300.0f, 100.0f});
+    // Hover row 0 so the action zone is painted.
+    table.OnMouseMove({150.0f, 50.0f});
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    table.Render(ctx);
+    ctx.EndRecord();
+    const std::wstring full = I18n::Instance().T(Str::CommonEdit);
+    std::wstring action_drawn;
+    float drawn_w = 0.0f;
+    float drawn_h = 0.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::DrawText) continue;
+        if (op.text.find(L'\u2026') != std::wstring::npos ||
+            op.text == full) {
+            action_drawn = op.text;
+            drawn_w = op.rect.w;
+            drawn_h = op.rect.h;
+            break;
+        }
+    }
+    std::printf("p423 action len=%zu w=%.1f drawn_w=%.1f drawn_h=%.1f\n",
+                action_drawn.size(),
+                MeasureText(action_drawn, FontToken::Body, 1.0e9f).w,
+                drawn_w, drawn_h);
+    CHECK(!action_drawn.empty());
+    CHECK(action_drawn != full);
+    CHECK(!action_drawn.empty() &&
+          action_drawn.back() == L'\u2026');
+    CHECK(std::fabs(drawn_w - 56.0f) < 0.01f);
+    CHECK(std::fabs(drawn_h - 28.0f) < 0.01f);
+    CHECK(MeasureText(action_drawn, FontToken::Body, 1.0e9f).w <=
+          drawn_w + 0.5f);
+    SetTextMeasure(nullptr);
+}
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43874,6 +43920,7 @@ int main() {
     TestP420ButtonLabelIsEllipsized();
     TestP421EmptyStateMessageIsEllipsized();
     TestP422TableHeaderIsEllipsized();
+    TestP423RowActionLabelIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();
