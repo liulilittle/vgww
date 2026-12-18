@@ -66,4 +66,9 @@ const cfg = readFileSync(join(resolve(root), 'src/core/config.cpp'), 'utf8');
 if (!/b\.ip == gw_ula/.test(cfg)) {
   fail('ValidateConfig accepts a v6 static binding equal to the gateway ULA');
 }
-console.log('OK dhcp6-gateway-exclusion (gateway ULA excluded in all four paths)');
+// P438: validation must also refuse the network (IID all-zero) and
+// subnet-broadcast (IID all-ones) addresses on a v6 static binding.
+if (!/0 == iid \|\| ~0ULL == iid/.test(cfg)) {
+  fail('ValidateConfig accepts a v6 static binding on the network or broadcast address');
+}
+console.log('OK dhcp6-gateway-exclusion (gateway ULA excluded in all paths)');

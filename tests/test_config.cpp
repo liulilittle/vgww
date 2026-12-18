@@ -2416,6 +2416,26 @@ static void TestB105ProgrammaticConfigObeysLoaderRules() {
         CHECK(!vgww::core::ValidateConfig(c, error));
         CHECK(error.find("gateway") != std::string::npos);
     }
+    // P438: v6 static bindings must refuse the network (IID all-zero)
+    // and subnet-broadcast (IID all-ones) addresses, like v4 does.
+    {
+        vgww::core::Config c = good;
+        c.ipv6.dhcpv6.static_bindings[0].ip = std::array<uint8_t, 16>{
+            0xFD, 0xAA, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0};
+        error.clear();
+        CHECK(!vgww::core::ValidateConfig(c, error));
+        CHECK(error.find("network") != std::string::npos);
+    }
+    {
+        vgww::core::Config c = good;
+        c.ipv6.dhcpv6.static_bindings[0].ip = std::array<uint8_t, 16>{
+            0xFD, 0xAA, 0, 0, 0, 0, 0, 0,
+            0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+        error.clear();
+        CHECK(!vgww::core::ValidateConfig(c, error));
+        CHECK(error.find("network") != std::string::npos);
+    }
     {
         vgww::core::Config c = good;
         c.dhcp.static_bindings[0].ip = 0;

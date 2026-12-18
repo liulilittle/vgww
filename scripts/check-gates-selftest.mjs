@@ -347,6 +347,21 @@ const CASES = [
     needle: /ValidateConfig accepts a v6 static binding equal to the gateway ULA/
   },
   {
+    // P438: validation must refuse network/broadcast v6 bindings.
+    script: 'check-dhcp6-gateway-exclusion.mjs',
+    name: 'dhcp6-gateway-exclusion (config accepts network binding)',
+    mutate(dir) {
+      const p = 'src/core/config.cpp';
+      const src = readIn(dir, p);
+      const line = '                if (0 == iid || ~0ULL == iid) {';
+      if (!src.includes(line)) {
+        throw new Error('dhcp6-gateway-exclusion: IID guard moved - update this case');
+      }
+      writeIn(dir, p, src.replace(line, '                if (false) {'));
+    },
+    needle: /ValidateConfig accepts a v6 static binding on the network or broadcast address/
+  },
+  {
     // P428: SegmentedControl arrow keys ignored the RTL-mirrored segment
     // order, jumping opposite to the painted order and mouse clicks.
     script: 'check-segmented-rtl-arrows.mjs',

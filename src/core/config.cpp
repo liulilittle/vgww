@@ -1403,6 +1403,18 @@ namespace vgww {
                                 "equals the gateway";
                         return false;
                     }
+                    // P438: the network (IID all-zero) and subnet-broadcast
+                    // (IID all-ones) addresses are not assignable; the runtime
+                    // binding path already refuses them, so validation must too.
+                    uint64_t iid = 0;
+                    for (size_t k = 8; k < 16; ++k) {
+                        iid = (iid << 8) | b.ip[k];
+                    }
+                    if (0 == iid || ~0ULL == iid) {
+                        error = "ipv6.dhcpv6.static_bindings: bound address is "
+                                "the subnet network or broadcast address";
+                        return false;
+                    }
                 }
             }
 
