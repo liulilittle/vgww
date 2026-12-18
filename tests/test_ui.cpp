@@ -25665,6 +25665,73 @@ static void TestP421EmptyStateMessageIsEllipsized() {
     SetTextMeasure(nullptr);
 }
 
+static void TestP422TableHeaderIsEllipsized() {
+    using namespace vgww::ui;
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 40.0f, 20.0f};
+    });
+    TableElement table;
+    table.SetColumns(std::vector<TableColumn>{
+        {"a", Str::ColMac, 60.0f, Align::Start},
+        {"b", Str::ColIp, 240.0f, Align::Start}});
+    table.Arrange({0.0f, 0.0f, 300.0f, 100.0f});
+    table.SetColumnWidthForTest(0, 60.0f);
+    RenderCtx ctx;
+    ctx.BeginRecord();
+    table.Render(ctx);
+    ctx.EndRecord();
+    const std::wstring full = I18n::Instance().T(Str::ColMac);
+    std::wstring drawn;
+    float drawn_w = 0.0f;
+    float drawn_h = 0.0f;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind != DrawOp::Kind::DrawText) continue;
+        if (op.text == full || (!op.text.empty() &&
+                                op.text.back() == L'\u2026')) {
+            drawn = op.text;
+            drawn_w = op.rect.w;
+            drawn_h = op.rect.h;
+            break;
+        }
+    }
+    std::printf("p422 header len=%zu w=%.1f drawn_w=%.1f drawn_h=%.1f\n",
+                drawn.size(),
+                MeasureText(drawn, FontToken::Body, 1.0e9f).w, drawn_w,
+                drawn_h);
+    CHECK(!drawn.empty());
+    CHECK(drawn != full);
+    CHECK(!drawn.empty() && drawn.back() == L'\u2026');
+    CHECK(std::fabs(drawn_w - 52.0f) < 0.01f);
+    CHECK(std::fabs(drawn_h - 40.0f) < 0.01f);
+    CHECK(MeasureText(drawn, FontToken::Body, 1.0e9f).w <= drawn_w + 0.5f);
+
+    // P422: a short caption is drawn verbatim. Use a fresh table so the
+    // ellipsis memo (keyed by width + language, not by measure hook) is
+    // derived under the narrow-text measurement.
+    SetTextMeasure([](const std::wstring& text, FontToken, float) {
+        if (text == L"x") return Size{1.0f, 20.0f};
+        return Size{static_cast<float>(text.size()) * 2.0f, 20.0f};
+    });
+    TableElement short_table;
+    short_table.SetColumns(std::vector<TableColumn>{
+        {"a", Str::ColMac, 60.0f, Align::Start},
+        {"b", Str::ColIp, 240.0f, Align::Start}});
+    short_table.Arrange({0.0f, 0.0f, 300.0f, 100.0f});
+    short_table.SetColumnWidthForTest(0, 60.0f);
+    ctx.BeginRecord();
+    short_table.Render(ctx);
+    ctx.EndRecord();
+    std::wstring short_drawn;
+    for (const auto& op : ctx.ops()) {
+        if (op.kind == DrawOp::Kind::DrawText && op.text == full) {
+            short_drawn = op.text;
+            break;
+        }
+    }
+    CHECK(short_drawn == full);
+    SetTextMeasure(nullptr);
+}
 static void TestB101ImeCommitIsUndoableAndCapped() {
     using namespace vgww::ui;
     FixTextMetrics();
@@ -43806,6 +43873,7 @@ int main() {
     TestP419LinkLabelIsEllipsized();
     TestP420ButtonLabelIsEllipsized();
     TestP421EmptyStateMessageIsEllipsized();
+    TestP422TableHeaderIsEllipsized();
     TestB102WordDeleteNoOpDoesNotTouchHistory();
     TestB103FirstTabFromNoFocusReachesFirstControl();
     TestB104FocusIsValidatedAgainstTheLiveTree();

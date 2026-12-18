@@ -741,6 +741,27 @@ const CASES = [
     needle: /not run through EllipsizeToWidth/
   },
   {
+    // P422: the table header caption was painted with the wrapping
+    // ctx.DrawText, so a narrow column wrapped it out of the header band.
+    script: 'check-table-header-ellipsized.mjs',
+    name: 'table-header-ellipsized (raw caption drawn unwrapped)',
+    mutate(dir) {
+      const p = 'src/ui/controls.cpp';
+      const src = readIn(dir, p);
+      const bind = [
+        '                    header_shown_[i] = EllipsizeToWidth(',
+        '                        I18n::Instance().T(cols_[i].header), FontToken::Small,',
+        '                        header_budget, measure_clamps);',
+      ].join('\n');
+      if (!src.includes(bind)) {
+        throw new Error('table-header-ellipsized: ellipsize bind moved - update this case');
+      }
+      writeIn(dir, p, src.replace(
+        bind,
+        '                    header_shown_[i] = I18n::Instance().T(cols_[i].header);'));
+    },
+    needle: /not ellipsized - a narrow column wraps its caption/  },
+  {
     // P274: the Web console fills {N} templates with a hand-written
     // .replace("{0}", ...) chain, and NOTHING checked the chain against the
     // sentence. P264 is the measured defect: `relay_cap_refused` and

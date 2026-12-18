@@ -2006,6 +2006,11 @@ namespace vgww {
             // count. An equal payload never reaches here.
             ++row_gen_;
             cell_memos_.assign(rows_.size() * cols_.size(), CellMemo{});
+            // P422: the caption strings changed (or their count did), so the
+            // ellipsized header memo no longer describes this column set.
+            header_shown_.assign(cols_.size(), std::wstring());
+            header_shown_widths_.assign(cols_.size(), -1.0f);
+            header_shown_lang_.clear();
             if (!structure_same) {
                 user_resized_ = false;
                 user_widths_.clear();
@@ -6485,20 +6490,46 @@ namespace vgww {
         }
 
         void TableElement::RenderCore(RenderCtx& ctx) {
+            const bool measure_clamps =
+                MeasureText(L"x", FontToken::Body, 1.0f).w <= 1.5f;
             // Fixed header bar with the column captions.
             const Rect header{bounds_.x, bounds_.y, bounds_.w, kTableHeaderH};
             if (header.w > 0.0f && header.h > 0.0f) {
                 ctx.FillRect(header, ColorFor(ColorToken::PanelAlt));
             }
+            // P422: the language code is part of the header ellipsis key - a
+            // language switch retranslates the captions while the column set
+            // stays identical, so the memo must be re-derived in that case.
+            const std::string lang = I18n::Instance().LangCode();
+            const bool header_lang_same = header_shown_lang_ == lang;
             for (std::size_t i = 0; i < cols_.size(); ++i) {
                 const float cw = ColumnWidth(i);
                 const float cx = ColumnPhysicalX(i);  // R4-P2: RTL mirrors
-                ctx.DrawText(I18n::Instance().T(cols_[i].header),
-                             Rect{cx + kColumnInset, bounds_.y,
-                                  std::max(cw - 2.0f * kColumnInset, 0.0f),
-                                  kTableHeaderH},
-                             FontToken::Small, ColorFor(ColorToken::TextDim),
-                             header_align(i));
+                // P422: headers share the cell single-line contract - a
+                // narrow or user-resized column must not wrap its caption
+                // out of the fixed-height header band. The caption is memoised
+                // against the quantised width so a steady frame performs no
+                // measuring (the table's per-frame measure budget is frozen).
+                const float header_budget =
+                    std::max(cw - 2.0f * kColumnInset, 0.0f);
+                const float header_bucket = QuantizeLayoutWidth(cw);
+                if (header_shown_.size() != cols_.size()) {
+                    header_shown_.assign(cols_.size(), std::wstring());
+                    header_shown_widths_.assign(cols_.size(), -1.0f);
+                }
+                if (!header_lang_same ||
+                    header_shown_widths_[i] != header_bucket) {
+                    header_shown_[i] = EllipsizeToWidth(
+                        I18n::Instance().T(cols_[i].header), FontToken::Small,
+                        header_budget, measure_clamps);
+                    header_shown_widths_[i] = header_bucket;
+                }
+                ctx.DrawTextSingleLine(
+                    header_shown_[i],
+                    Rect{cx + kColumnInset, bounds_.y, header_budget,
+                         kTableHeaderH},
+                    FontToken::Small, ColorFor(ColorToken::TextDim),
+                    header_align(i));
                 // U1-D2: a thin divider at each interior column boundary. RTL:
                 // the boundary sits at the left edge of logical column i.
                 if (i + 1 < cols_.size()) {
@@ -6509,6 +6540,7 @@ namespace vgww {
                         ColorFor(ColorToken::Border));
                 }
             }
+            header_shown_lang_ = lang;
             // T12-F1 A3: a separator line under the header band.
             ctx.FillRect(Rect{bounds_.x,
                               bounds_.y + kTableHeaderH - 1.0f,
@@ -6526,8 +6558,7 @@ namespace vgww {
             // fixed-width measure seam ignores limits (its probe reports more
             // than the requested 1 px), in which case the original text is
             // painted unchanged for every pre-existing expectation.
-            const bool measure_clamps =
-                MeasureText(L"x", FontToken::Body, 1.0f).w <= 1.5f;
+
             const float first_row_y =
                 body.y - (offset_ - static_cast<float>(first_row_) * kTableRowH);
             float row_y = first_row_y;

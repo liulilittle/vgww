@@ -897,6 +897,13 @@ namespace vgww {
                 bool shown_valid = false;
             };
             std::vector<CellMemo> cell_memos_;
+            /// P422: the header captions as painted (ellipsized when they do
+            /// not fit their column), cached so a steady frame performs no
+            /// re-measuring. Keyed by the quantised column widths and the
+            /// active language code; SetColumns clears it outright.
+            std::vector<std::wstring> header_shown_;
+            std::vector<float> header_shown_widths_;
+            std::string header_shown_lang_;
             /// M3: bumped when the rows are actually replaced or the column
             /// set actually changes. An equal-payload re-set short-circuits and
             /// leaves it alone, so the 500 ms snapshot tick costs nothing.
