@@ -3497,7 +3497,7 @@ namespace vgww {
                     // batch138: expose the stable identity so both clients can delete by
                     // id instead of by position (position shifts under a
                     // concurrent add and the user loses the wrong rule).
-                    json << "{\"id\":" << rule.id << ",\"proto\":\""
+                    json << "{\"id\":\"" << rule.id << "\",\"proto\":\""
                          << JsonEscaped(rule.proto) << "\",\"wan_port\":"
                          << rule.wan_port << ",\"lan_ip\":\""
                          << JsonEscaped(rule.lan_ip) << "\",\"lan_port\":"
@@ -3721,7 +3721,7 @@ namespace vgww {
                 for (const auto& ban : RuleStore::Instance().Bans()) {
                     if (!first) json << ",";
                     first = false;
-                    json << "{\"id\":" << ban.id << ",\"kind\":\""
+                    json << "{\"id\":\"" << ban.id << "\",\"kind\":\""
                          << JsonEscaped(ban.kind) << "\",\"value\":\""
                          << JsonEscaped(ban.value) << "\"}";
                 }

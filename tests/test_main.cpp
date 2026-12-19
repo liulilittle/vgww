@@ -84,6 +84,21 @@ TEST(MainStartup, GateBypassIsHeadlessOnly) {
     EXPECT_TRUE(vgww::BypassesSingleInstanceGate({"--web-only"}));
     EXPECT_TRUE(vgww::BypassesSingleInstanceGate(
         {"--config=x.json", "--web-only"}));
+    // A one-shot CLI recovery action owns no window and must run even while a
+    // GUI instance holds the single-instance event; otherwise the elevated
+    // --grant-access-only child returns 0 at the gate and never repairs the DACL.
+    EXPECT_TRUE(vgww::BypassesSingleInstanceGate({"--grant-access-only"}));
+    EXPECT_TRUE(vgww::BypassesSingleInstanceGate(
+        {"--config=x.json", "--grant-access-only"}));
+    // P522: every one-shot CLI flag is a no-window action handled AFTER the
+    // gate in main.cpp. A GUI holding the instance event must not swallow
+    // driver repair/info commands (the UI's own repair spawns --install-driver).
+    for (const char* flag : {"--install-driver", "--uninstall-driver",
+                             "--version", "--help"}) {
+        EXPECT_TRUE(vgww::BypassesSingleInstanceGate({flag}));
+        EXPECT_TRUE(vgww::BypassesSingleInstanceGate(
+            {"--config=x.json", flag}));
+    }
     // A GUI launch is gated - even with the debug/test flags.
     EXPECT_TRUE(!vgww::BypassesSingleInstanceGate({}));
     EXPECT_TRUE(!vgww::BypassesSingleInstanceGate({"--config=x.json"}));
@@ -500,6 +515,19 @@ TEST(MainParity, TestCliFlagThreeLayerParity) {
         // usage/docs requirement).
         if (row.early_exit) {
             EXPECT_TRUE(row.in_usage);
+            // P523: every no-window one-shot flag handled after the
+            // single-instance gate must also bypass it. Without this tooth,
+            // adding a new early-exit flag silently reintroduces the P521/P522
+            // bug: the gate swallows it and the caller reads exit 0 as success.
+            const bool bypasses =
+                vgww::BypassesSingleInstanceGate(row.probe);
+            if (!bypasses) {
+                std::fprintf(stderr,
+                             "cli parity: early-exit flag --%s does not "
+                             "bypass the single-instance gate\n",
+                             row.flag);
+            }
+            EXPECT_TRUE(bypasses);
         }
         // I-c: the only hidden + reachable + whitelisted flag is --console.
         if (!row.in_usage && row.whitelisted && !row.early_exit) {

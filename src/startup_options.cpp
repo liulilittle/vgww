@@ -167,7 +167,31 @@ namespace vgww {
         // NOT here anymore (batch37h): they run a visible window, so a second
         // launch must be refused instead of starting a duplicate app.
         const StartupOptions options = ParseStartupOptions(args);
-        return options.headless;
+        if (options.headless) {
+            return true;
+        }
+        // P521/P522: one-shot CLI actions own no window and are handled AFTER
+        // the gate in main.cpp. The elevated children (installer.cpp, and the
+        // UI's own repair path in app.cpp) run while the GUI may already hold
+        // the instance event; gating them would make main.cpp return 0 before
+        // the install/repair/info action, so the action never runs. For
+        // --grant-access-only the caller checks only the exit code, so a gated
+        // run would be reported as success; the driver-install caller also
+        // checks the report file and would report the failure. Keep this set
+        // in sync with the early_exit column of test_main.cpp's CLI flag
+        // parity table.
+        static constexpr const char* kOneShotFlags[] = {
+            "--grant-access-only", "--install-driver", "--uninstall-driver",
+            "--version", "--help",
+        };
+        for (const std::string& a : args) {
+            for (const char* flag : kOneShotFlags) {
+                if (a == flag) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     bool IsKnownUiPage(const std::string& id) noexcept {

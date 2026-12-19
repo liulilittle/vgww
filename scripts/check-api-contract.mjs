@@ -525,4 +525,18 @@ if (frontExtra.length || unallowedBackendOnly.length || fieldIssues.length || ve
   }
   process.exit(1);
 }
+// P537: GET /api/portmap and GET /api/bans must emit `id` as a JSON STRING.
+// The minted id is a 64-bit value (nanosecond-scale) that exceeds JS's 2^53
+// safe-integer limit; a JSON number is silently rounded by JSON.parse, so the
+// browser's String(r.id) sends a wrong id back and DELETE 404s - the rule
+// cannot be removed. The frontend (batch206) already expects a string; this
+// gate pins the backend half of that contract.
+for (const route of ['/api/portmap', '/api/bans']) {
+  const at = cpp.indexOf(`server.Route("GET", "${route}"`);
+  if (at < 0) { fail(`cannot find GET ${route} to check id emission`); continue; }
+  const block = cpp.slice(at, cpp.indexOf('server.Route(', at + 20));
+  if (!/\\"id\\":\\"/.test(block)) {
+    fail(`GET ${route} emits id as a JSON number; must be a JSON string (64-bit precision past 2^53)`);
+  }
+}
 console.log(`OK ${NAME} (${backendOnly.length} backend-only route(s) allowlisted; SET_FIELDS coercion metadata-driven)`);

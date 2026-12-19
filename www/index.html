@@ -117,7 +117,7 @@ input::placeholder{color:var(--muted)}
 .langrow{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px}
 .lang-filter{font-size:.8rem;padding:6px 8px}
 .langrow select{width:100%;font-size:.82rem;padding:6px 8px}
-.tablewrap{overflow-x:auto}
+.tablewrap{overflow-x:auto;position:relative}
 .tablewrap,.cl-out{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 /* batch153: `.cl-out` had no rule at all, so the console page was a bare <pre>:
    no panel, no padding, and - the part that actually hurt - no max-height, so
@@ -5596,9 +5596,9 @@ async function renderSystem() {
     paintCards($("#host-cards"), [
       { k: t("dash.clients"), v: String(clientCount), small: "" },
       { k: t("dash.uptime"), v: fmtFixedTime(s.uptime_s), small: "" },
-      { k: t("dash.upnow"), v: fmtRate(tp.up_bps), small: t("rate.per"),
+      { k: t("dash.upnow"), v: fmtRate(tp.up_bps), small: "",
         spd: (tp.up_bps || 0) > 0 },
-      { k: t("dash.downnow"), v: fmtRate(tp.down_bps), small: t("rate.per"),
+      { k: t("dash.downnow"), v: fmtRate(tp.down_bps), small: "",
         spd: (tp.down_bps || 0) > 0 },
       { k: t("sys.cpu"), v: cpu.toFixed(1) + "%",
         small: (p.cores || 1) + " " + t("sys.cores") },

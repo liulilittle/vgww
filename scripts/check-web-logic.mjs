@@ -2163,6 +2163,15 @@ cases.push(['the dashboard tiles are patched, not rebuilt', async () => {
   ok(hostCards.children[2].className.includes('spd'), 'the up tile must gain the live cue');
   ok(!hostCards.children[3].className.includes('spd'), 'the idle down tile must not have it');
 
+  // fmtRate() already appends a per-second unit ("B/s", "KiB/s", ...), so a
+  // hint that also says "per second" would read "2.0 KiB/s per second".
+  const ratePer = vm.runInContext('t("rate.per")', context);
+  for (const idx of [2, 3]) {
+    const hint = hostCards.children[idx].children[1].children[1].textContent;
+    ok(hint.indexOf(ratePer) < 0,
+       `the rate tile hint must not repeat "${ratePer}", got: ${hint}`);
+  }
+
   // The error branch still replaces the host tiles with a single message.
   const realFetch = sandbox.fetch;
   sandbox.fetch = async (p, o) => {

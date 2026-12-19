@@ -2192,19 +2192,22 @@ static void TestB123PrivilegedChangesAreAudited() {
     std::string bans_body;
     CHECK(HttpGet("/api/bans", kPort, bans_body) == 200);
     const auto bans_json = nlohmann::json::parse(bans_body);
-    uint64_t ban_id = 0;
+    // P537: GET /api/bans emits id as a JSON STRING (64-bit ids exceed JS's
+    // 2^53 safe range). Reading it as uint64 now throws type_error and crashes
+    // the test; pass the string verbatim like the web console does.
+    std::string ban_id;
     for (const auto& entry : bans_json) {
         if (entry.value("value", "") == "AA:BB:CC:DD:EE:FF") {
-            ban_id = entry["id"].get<uint64_t>();
+            ban_id = entry["id"].get<std::string>();
         }
     }
-    CHECK(0 != ban_id);
+    CHECK(!ban_id.empty());
     CHECK(HttpPost(kPort, "/api/ratelimit", "boot-secret",
                    "{\"mac\":\"aa:bb:cc:dd:ee:01\",\"uplink_kbps\":1000}",
                    resp) == 200);
     CHECK(HttpPost(kPort, "/api/config", "boot-secret", cfg.ToJsonString(),
                    resp) == 200);
-    CHECK(HttpDeleteWithToken("/api/bans?id=" + std::to_string(ban_id),
+    CHECK(HttpDeleteWithToken("/api/bans?id=" + ban_id,
                               kPort, "boot-secret", resp) == 200);
     CHECK(HttpDeleteWithToken("/api/portmap?index=0", kPort, "boot-secret",
                               resp) == 200);
@@ -12850,7 +12853,8 @@ int main(int argc, char** argv) {
             const uint64_t keep_id = store.AddPortMapTracked(via_id);
             CHECK(0 != keep_id);
             CHECK(HttpGet("/api/portmap", kApi2Port, body) == 200);
-            CHECK(body.find("\"id\":" + std::to_string(keep_id)) !=
+            // P537: id is a JSON string, so the echoed form is "id":"<num>".
+            CHECK(body.find("\"id\":\"" + std::to_string(keep_id) + "\"") !=
                   std::string::npos);
             // Malformed / zero / unknown ids are refused, never "index 0".
             CHECK(HttpDelete("/api/portmap?id=", kApi2Port, body) == 400);
@@ -13143,23 +13147,29 @@ int main(int argc, char** argv) {
         {
             auto& store = vgww::web::RuleStore::Instance();
             CHECK(HttpGet("/api/bans", kApi2Port, body) == 200);
-            const size_t at = body.find("\"id\":");
+            const size_t at = body.find("\"id\":\"");
             CHECK(at != std::string::npos);
-            uint64_t first_id = 0;
+            // P537: id is now a JSON string; strtoull on the opening quote
+            // returned 0 and broke this identity check.
+            std::string first_id;
             if (at != std::string::npos) {
-                first_id = std::strtoull(body.c_str() + at + 5, nullptr, 10);
+                const size_t begin = at + 6;
+                const size_t end = body.find('"', begin);
+                if (end != std::string::npos) {
+                    first_id = body.substr(begin, end - begin);
+                }
             }
-            CHECK(0 != first_id);
+            CHECK(!first_id.empty());
             const size_t before = store.Bans().size();
             CHECK(HttpDelete("/api/bans?id=", kApi2Port, body) == 400);
             CHECK(HttpDelete("/api/bans?id=0", kApi2Port, body) == 400);
             CHECK(HttpDelete("/api/bans?id=999999", kApi2Port, body) == 404);
             CHECK(store.Bans().size() == before);
-            if (0 != first_id) {
-                CHECK(HttpDelete("/api/bans?id=" + std::to_string(first_id),
+            if (!first_id.empty()) {
+                CHECK(HttpDelete("/api/bans?id=" + first_id,
                                  kApi2Port, body) == 200);
                 CHECK(store.Bans().size() == before - 1);
-                CHECK(HttpDelete("/api/bans?id=" + std::to_string(first_id),
+                CHECK(HttpDelete("/api/bans?id=" + first_id,
                                  kApi2Port, body) == 404);
             }
         }
