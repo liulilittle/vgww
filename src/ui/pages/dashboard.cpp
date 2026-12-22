@@ -494,7 +494,7 @@ namespace vgww {
                     // reserves no room for a curve that arrange then paints at
                     // 168 px - the card stayed ~144 px tall and the curve was
                     // drawn straight over the two cards underneath.
-                    const float spark_h = SparkHeightFor(WindowWidth(available.w));
+                    const float spark_h = SparkHeightFor(WindowWidth(inner_w));
                     const Size title = title_->Measure(Size{inner_w, 1.0e9f});
                     const Size range = range_->Measure(Size{inner_w, 1.0e9f});
                     const Size axis = axis_left_->Measure(Size{inner_w, 1.0e9f});

@@ -227,4 +227,55 @@ if (stale.length) {
 if (nowDefined.length) {
   console.log(`WARN ${NAME}: allowlist entr(y/ies) now styled (drop them): ${nowDefined.join(', ')}`);
 }
+
+// ------------------------------------------- reduced-motion pseudo coverage
+// P734: the reduced-motion block's `*{animation-duration:.01ms!important}`
+// neutralizes animations on ELEMENTS, but the universal selector does NOT match
+// pseudo-elements (MDN: "* matches elements only; ::before needs *::before").
+// `.card.spd::after{animation:spd-ring 2.4s infinite}` therefore keeps flashing
+// even when the user asked to reduce motion - a vestibular hazard on the live
+// throughput tiles. Any pseudo-element that declares an animation must be
+// covered by `*::before`/`*::after` arms inside the reduce block.
+function collectRules(text) {
+  const out = [];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '{') continue;
+    let start = i - 1;
+    while (start >= 0 && text[start] !== '}' && text[start] !== ';' && text[start] !== '{') start--;
+    const selector = text.slice(start + 1, i).trim();
+    let depth = 1, j = i + 1;
+    while (j < text.length && depth > 0) {
+      if (text[j] === '{') depth++;
+      else if (text[j] === '}') depth--;
+      j++;
+    }
+    out.push({ selector, body: text.slice(i + 1, depth === 0 ? j - 1 : j) });
+  }
+  return out;
+}
+const allRules = collectRules(styleNoComments);
+const pseudoAnimated = allRules.filter(
+  (r) => /::?(before|after)\b/.test(r.selector) && /\banimation(?:-[\w-]+)?\s*:/.test(r.body));
+if (pseudoAnimated.length > 0) {
+  const reduce = allRules.find(
+    (r) => /@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(r.selector));
+  if (!reduce) {
+    fail('a pseudo-element declares an animation but there is no ' +
+         '@media (prefers-reduced-motion: reduce) block to neutralize it');
+  }
+  const inner = collectRules(reduce.body);
+  const covered = ( pseudo ) => inner.some((r) =>
+    r.selector.includes(pseudo) &&
+    /animation(?:-duration)?\s*:/.test(r.body));
+  const missingArms = [];
+  if (!covered('::before')) missingArms.push('::before');
+  if (!covered('::after')) missingArms.push('::after');
+  if (missingArms.length) {
+    fail(`${pseudoAnimated.length} pseudo-element rule(s) animate, but the ` +
+         `reduced-motion block does not neutralize ${missingArms.join(' and ')} - ` +
+         `the universal "*" selector does not match pseudo-elements, so those ` +
+         `animations still flash for users who asked to reduce motion`);
+  }
+}
+
 console.log(`OK ${NAME} (${used.size} class token(s) used, ${defined.size} rule(s), ${allowSet.size} allowlisted)`);

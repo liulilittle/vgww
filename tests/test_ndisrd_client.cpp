@@ -23,6 +23,12 @@
 #include <string>
 #include <vector>
 
+namespace vgww {
+    namespace driver {
+        extern const DWORD kDeviceShareMode;
+    }
+}
+
 namespace {
 
     int g_failures = 0;
@@ -37,11 +43,24 @@ namespace {
     } while (0)
 
     using vgww::driver::AdapterEntry;
+    using vgww::driver::kDeviceShareMode;
     using vgww::driver::FormatAdapterTable;
     using vgww::driver::FriendlyNameMatches;
     using vgww::driver::MatchAdapterEntry;
     using vgww::driver::RefreshAdapterStates;
     using vgww::driver::WidenAdapterHint;
+
+    // --- kDeviceShareMode: the dual-handle contract (P2 share=0 bug) --------
+    // The dataplane opens a second concurrent \\.\Ndisrd handle (the dedicated
+    // MSTCP injection handle). If Open requests exclusive access (share=0), a
+    // driver that honours the share mode fails the second handle with
+    // ERROR_SHARING_VIOLATION and host-bound replies silently lose their MSTCP
+    // path. This seam pins the share flag to R|W, matching the installer probe.
+    void TestDeviceShareModeAllowsSecondHandle() {
+        CHECK(kDeviceShareMode == (FILE_SHARE_READ | FILE_SHARE_WRITE));
+        CHECK((kDeviceShareMode & FILE_SHARE_READ) != 0);
+        CHECK((kDeviceShareMode & FILE_SHARE_WRITE) != 0);
+    }
 
     AdapterEntry MakeEntry(const wchar_t* name, const wchar_t* friendly,
                            void* handle) {
@@ -606,6 +625,8 @@ namespace {
 }  // namespace
 
 int main() {
+    TestDeviceShareModeAllowsSecondHandle();
+
     TestWidenEmptyIsEmpty();
     TestWidenAsciiPassesThrough();
     TestWidenUtf8TriedBeforeAcp();

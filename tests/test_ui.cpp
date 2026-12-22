@@ -9223,6 +9223,244 @@ static void TestP108QueueRefusalIsAudited() {
     console_log::ClearForTest();
 }
 
+// BUG-H1 (P2): in native-UI mode the Web POST /api/config applier returns true
+// unconditionally (main.cpp), so HTTP always answers "applied" with an apply
+// id. The ONLY thing that advances ConfigApplyStatus::completed_id is the
+// result_sink handed to QueueConfigSaveFromWeb. OnTick used to move that sink
+// into a SaveConfigCmd and ignore the Post() return value: when the command
+// queue refused the command (worker not running, or the 64-slot cap full) the
+// local Command destroyed the sink with it and completed_id stayed at N-1
+// forever - the page polled 20x and reported pending while the disk held the
+// new config and the runtime still ran the old one. Contract: "returned
+// applied => a result must be delivered"; on refusal the sink gets failure.
+static void TestH1WebConfigSinkOnPostRefusal() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    // (1) worker not running: Post is refused unconditionally.
+    {
+        ShellFakeSource source;
+        ShellFakeExecutor executor;
+        UiController controller(source, executor);  // deliberately NOT started
+        UiApp app;
+        UiSnapshot first;
+        first.seq = 1;
+        app.Compose(controller, first);
+
+        bool called = false;
+        bool sink_ok = true;
+        std::string sink_err;
+        app.QueueConfigSaveFromWeb(
+            vgww::core::Config{}, [&](bool ok, const std::string& err) {
+                called = true;
+                sink_ok = ok;
+                sink_err = err;
+            });
+        app.OnTickForTest();
+        CHECK(called);  // RED: sink lost on refusal
+        CHECK(!sink_ok);
+        CHECK(!sink_err.empty());
+    }
+
+    // (2) queue full: 1 gate command executing + 64 pending, so the
+    // SaveConfigCmd is the 66th and is refused by backpressure.
+    {
+        ShellFakeSource source;
+        GatedExecutor executor;
+        UiController controller(source, executor);
+        std::string error;
+        CHECK(controller.Start(error));
+        CHECK(controller.Post(Command{AddBanCmd{"mac", "gate"}}));
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::seconds(3);
+        while (!executor.entered.load(std::memory_order_acquire) &&
+               std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        CHECK(executor.entered.load(std::memory_order_acquire));
+        for (int i = 0; i < 64; ++i) {
+            CHECK(controller.Post(
+                Command{AddBanCmd{"mac", "q" + std::to_string(i)}}));
+        }
+
+        UiApp app;
+        UiSnapshot first;
+        first.seq = 1;
+        app.Compose(controller, first);
+        bool called = false;
+        bool sink_ok = true;
+        app.QueueConfigSaveFromWeb(
+            vgww::core::Config{}, [&](bool ok, const std::string&) {
+                called = true;
+                sink_ok = ok;
+            });
+        app.OnTickForTest();  // SaveConfigCmd refused: queue full
+        CHECK(called);        // RED: sink lost on refusal
+        CHECK(!sink_ok);
+
+        executor.release.store(true, std::memory_order_release);
+        controller.Stop();
+    }
+}
+
+/// U (P2): records each posted SaveConfigCmd's gateway and invokes its sink
+/// exactly like the real DataplaneCommandExecutor does, so a lost/double sink
+/// is observable without depending on the UI-thread toast path.
+class WebConfigRecordingExecutor final : public vgww::ui::CommandExecutor {
+public:
+    vgww::ui::CommandResult Execute(const vgww::ui::Command& cmd) override {
+        if (const auto* save = std::get_if<vgww::ui::SaveConfigCmd>(&cmd)) {
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                saved_gateways.push_back(save->config.gateway.ipv4);
+            }
+            if (save->result_sink) {
+                save->result_sink(true, "applied");
+            }
+        }
+        return vgww::ui::CommandResult{true, L"ok"};
+    }
+    std::vector<uint32_t> SavedGateways() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return saved_gateways;
+    }
+    std::mutex mutex;
+    std::vector<uint32_t> saved_gateways;
+};
+
+// U (P2): Web POST /api/config uses a single-slot latch (web_config_ +
+// web_config_result_) guarded by a bool whose exchange(false) runs BEFORE the
+// slot is read. Two independent failures follow:
+//   (a) two requests before one OnTick overwrite each other's sink -> the
+//       first result_sink is destroyed and ConfigApplyStatus::Record never
+//       happens (permanent pending though the config was written);
+//   (b) a request arriving after exchange(false) but before the slot read
+//       re-arms pending -> next tick re-applies the same config (dataplane
+//       double stop/start + double sink call).
+// The fix is a 1:1 FIFO deque swapped out under the lock; no separate bool.
+static void TestUWebConfigQueueOneToOne() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+
+    struct SinkRec {
+        std::atomic<int> calls{0};
+        std::atomic<bool> ok{true};
+    };
+
+    static constexpr uint32_t kA = 0x0A000001u;
+    static constexpr uint32_t kB = 0x0B000001u;
+    static constexpr uint32_t kC = 0x0C000001u;
+
+    // (a) two requests queued before one OnTick: BOTH sinks delivered once.
+    {
+        ShellFakeSource source;
+        WebConfigRecordingExecutor executor;
+        UiController controller(source, executor);
+        std::string error;
+        CHECK(controller.Start(error));
+
+        UiApp app;
+        UiSnapshot first;
+        first.seq = 1;
+        app.Compose(controller, first);
+
+        SinkRec a, b;
+        vgww::core::Config cfgA;
+        cfgA.gateway.ipv4 = kA;
+        vgww::core::Config cfgB;
+        cfgB.gateway.ipv4 = kB;
+        app.QueueConfigSaveFromWeb(cfgA, [&](bool ok, const std::string&) {
+            a.calls.fetch_add(1, std::memory_order_relaxed);
+            a.ok.store(ok, std::memory_order_relaxed);
+        });
+        app.QueueConfigSaveFromWeb(cfgB, [&](bool ok, const std::string&) {
+            b.calls.fetch_add(1, std::memory_order_relaxed);
+            b.ok.store(ok, std::memory_order_relaxed);
+        });
+        app.OnTickForTest();
+
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::seconds(5);
+        while (executor.SavedGateways().size() < 2 &&
+               std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        CHECK(a.calls.load(std::memory_order_relaxed) == 1);  // RED: sinkA lost
+        CHECK(b.calls.load(std::memory_order_relaxed) == 1);
+        CHECK(a.ok.load(std::memory_order_relaxed));
+        CHECK(b.ok.load(std::memory_order_relaxed));
+        const auto gw = executor.SavedGateways();
+        CHECK(gw.size() == 2);
+        if (gw.size() == 2) {
+            CHECK(gw[0] == kA);
+            CHECK(gw[1] == kB);
+        }
+        controller.Stop();
+    }
+
+    // (b) a late request injected at the claim point of tick 1 must be applied
+    // exactly once on tick 2 - never re-applied on a later tick.
+    {
+        ShellFakeSource source;
+        WebConfigRecordingExecutor executor;
+        UiController controller(source, executor);
+        std::string error;
+        CHECK(controller.Start(error));
+
+        UiApp app;
+        UiSnapshot first;
+        first.seq = 1;
+        app.Compose(controller, first);
+
+        SinkRec b, c;
+        vgww::core::Config cfgB;
+        cfgB.gateway.ipv4 = kB;
+        vgww::core::Config cfgC;
+        cfgC.gateway.ipv4 = kC;
+        app.QueueConfigSaveFromWeb(cfgB, [&](bool, const std::string&) {
+            b.calls.fetch_add(1, std::memory_order_relaxed);
+        });
+        bool injected = false;
+        app.SetWebConfigTickProbeForTest([&] {
+            if (injected) {
+                return;
+            }
+            injected = true;
+            app.QueueConfigSaveFromWeb(cfgC, [&](bool, const std::string&) {
+                c.calls.fetch_add(1, std::memory_order_relaxed);
+            });
+        });
+
+        app.OnTickForTest();  // tick 1: claims cfgB, probe injects cfgC
+        {
+            const auto deadline = std::chrono::steady_clock::now() +
+                                  std::chrono::seconds(5);
+            while (executor.SavedGateways().size() < 1 &&
+                   std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        }
+        app.OnTickForTest();  // tick 2: must apply cfgC exactly once
+        {
+            const auto deadline = std::chrono::steady_clock::now() +
+                                  std::chrono::seconds(5);
+            while (executor.SavedGateways().size() < 2 &&
+                   std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        }
+        CHECK(b.calls.load(std::memory_order_relaxed) == 1);  // RED: sinkB lost
+        CHECK(c.calls.load(std::memory_order_relaxed) == 1);  // RED: sinkC x2
+        const auto gw = executor.SavedGateways();
+        CHECK(gw.size() == 2);
+        if (gw.size() == 2) {
+            CHECK(gw[0] == kB);  // cfgB first
+            CHECK(gw[1] == kC);  // cfgC second - NOT cfgC twice
+        }
+        controller.Stop();
+    }
+}
+
 // batchW11: SettingsPage::Save() must gate on the result of SubmitCommand.
 // When the command queue refuses the SaveConfigCmd (worker blocked plus the
 // 64-slot backpressure cap), Save() used to optimistically mark the draft
@@ -10778,6 +11016,110 @@ static void TestDebugOnUiDebugHook() {
     const auto out = c.SubmitBatch(cmds);
     CHECK(out["results"][0]["index"] == 0);
     w.on_ui_debug();  // idempotent on an already-drained queue
+}
+
+// P3 never-throws contract: `realmouse` used o.value("x", 0.0f) with no type
+// guard. nlohmann's value() only applies its default when the key is MISSING;
+// a present-but-wrong-typed key throws type_error.302. RunOneCommand is
+// contracted Never throws (ui_debug_controller.h:52), so a malformed x must
+// become an {"ok":false,"error":...} envelope, not an escaping exception.
+static void TestDebugRealmouseMalformedNeverThrows() {
+    using namespace vgww::ui;
+    StackPanel root(Orientation::Vertical);
+    root.id = "root";
+    root.Arrange({0, 0, 200, 200});
+    VgwwWindow w;
+    w.SetRoot(&root);
+    UiDebugController c;
+    c.Bind(&root, &w, nullptr, nullptr);
+
+    const auto run = [&](const nlohmann::json& cmd, bool* threw) {
+        try {
+            return c.RunOneCommand(cmd);
+        } catch (...) {
+            if (threw != nullptr) *threw = true;
+            return nlohmann::json{{"ok", false}, {"op", "realmouse"},
+                                  {"error", "threw"}};
+        }
+    };
+
+    bool threw = false;
+    const auto r = run({{"op", "realmouse"}, {"x", "oops"}, {"y", 1}}, &threw);
+    CHECK(!threw);
+    CHECK(r.value("ok", true) == false);
+    CHECK(r.contains("error"));
+    CHECK(r.value("op", std::string()) == "realmouse");
+
+    bool threw_y = false;
+    const auto bad_y = run({{"op", "realmouse"}, {"x", 1}, {"y", "oops"}}, &threw_y);
+    CHECK(!threw_y);
+    CHECK(bad_y.value("ok", true) == false);
+    CHECK(bad_y.contains("error"));
+
+    const auto ok = run({{"op", "realmouse"}, {"x", 5.0f}, {"y", 6.0f}}, nullptr);
+    CHECK(ok.value("ok", false) == true);
+}
+
+// P3 batch-level safety net (DrainOnUiThread): even if a handler throws, the
+// loop must still fulfil every promise and re-post the remainder, so a bad
+// command cannot strand later commands for 12s. Uses the still-throwing
+// `dialog show_form` path (field "id" present but numeric -> value(...) throws)
+// as a stand-in for "any future op that breaks the never-throws contract".
+static void TestDebugDrainIsolatesThrowingCommand() {
+    using namespace vgww::ui;
+    StackPanel root(Orientation::Vertical);
+    root.id = "root";
+    auto* dlg = static_cast<DialogHost*>(
+        root.Add(std::make_unique<DialogHost>()));
+    dlg->id = "dlg";
+    root.Arrange({0, 0, 300, 300});
+
+    VgwwWindow w;
+    w.SetRoot(&root);
+    std::string create_err;
+    if (!w.Create(::GetModuleHandleW(nullptr), true, create_err)) {
+        CHECK(false);  // real hwnd is required to exercise the queue path
+        return;
+    }
+    UiDebugController c;
+    c.Bind(&root, &w, nullptr, nullptr);
+    w.on_ui_debug = [&c] { c.DrainOnUiThread(); };
+
+    nlohmann::json cmds = nlohmann::json::array();
+    cmds.push_back({{"op", "dialog"}, {"id", "dlg"}, {"action", "show_form"},
+                    {"fields", nlohmann::json::array({{{ "id", 123 }}})}});
+    cmds.push_back({{"op", "state"}});
+
+    nlohmann::json out;
+    std::atomic<bool> done{false};
+    std::atomic<bool> submit_threw{false};
+    std::thread worker([&] {
+        try {
+            out = c.SubmitBatch(cmds);
+        } catch (...) {
+            submit_threw.store(true);
+        }
+        done.store(true);
+    });
+    for (int i = 0; i < 200 && !done.load(); ++i) {
+        bool drain_threw = false;
+        try {
+            c.DrainOnUiThread();
+        } catch (...) {
+            drain_threw = true;
+        }
+        CHECK(!drain_threw);  // the pump itself must contain handler exceptions
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    worker.join();
+
+    CHECK(!submit_threw.load());
+    CHECK(out.contains("results"));
+    CHECK(out["results"].size() == 2);
+    CHECK(out["results"][0].value("ok", true) == false);
+    CHECK(out["results"][0].value("error", std::string()) != "ui-thread timeout");
+    CHECK(out["results"][1].value("ok", false) == true);
+    CHECK(out["results"][1].value("error", std::string()) != "ui-thread timeout");
 }
 
 // Real loopback round-trip through UiDebugServer: POST /debug decodes the
@@ -33597,6 +33939,90 @@ static void TestB30WindowMaximizedMemory() {
     ui_state::SetStatePathForTest(L"");
 }
 
+// P2 (dashboard PerfCard curve tier): measure and arrange MUST choose the
+// curve height from the same width (the card inner width). MeasureCore used to
+// pass the FULL available width while ArrangeCore used inner_w = available.w -
+// 36; the 36 px gap straddles the 500/600 thresholds. At a 880 px window that
+// makes measure reserve 168 px but arrange paint only 120 px (big blank); at
+// 768 px it reserves 120 px but hides the curve (curve overlaps the card
+// below). This test asserts measure's reserved height matches the painted
+// height in BOTH tiers and at the hide boundary.
+static void TestP2PerfCardMeasureMatchesArrange() {
+    using namespace vgww::ui;
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+    ShellFakeSource source;
+    RecordingExecutor executor;
+    UiController controller(source, executor);
+    UiSnapshot snap = MakeRulesSnapshot(1);
+    snap.dataplane_running = true;
+    snap.throughput.up_bps = 2048;
+    snap.throughput.down_bps = 4096;
+    UiApp app;
+    app.Compose(controller, snap);
+    app.window().SetRoot(&app.root());
+    auto* card = FindById(app.root(), "dash.perf.card");
+    auto* spark = dynamic_cast<SparklineElement*>(
+        FindById(app.root(), "dash.perf.spark"));
+    CHECK(card != nullptr && spark != nullptr);
+
+    // Direct MeasureCore seam: call card->Measure() on a frozen app state and
+    // read the reserved height from desired().h. FixTextMetrics makes every
+    // text line 20 px / 100 px wide, so at inner widths >= 100 there is no
+    // wrapping and the ONLY thing changing desired().h across widths is the
+    // curve tier (+ its 10 px gap). A baseline measured at available.w=400
+    // (inner 364) is in the hidden tier under BOTH the buggy (tier(400)=0)
+    // and fixed (tier(364)=0) code, so it isolates the curve contribution.
+    const auto arrange_at = [&](float window_w) {
+        app.root().Arrange({0.0f, 0.0f, window_w, 800.0f});
+        app.Update(snap);
+        app.root().Arrange({0.0f, 0.0f, window_w, 800.0f});
+    };
+    const auto reserved_spark = [&](float card_w) {
+        const float base = card->Measure(Size{400.0f, 1.0e9f}).h;
+        const float d = card->Measure(Size{card_w, 1.0e9f}).h;
+        const float extra = d - base;
+        return extra <= 1.0f ? 0.0f : extra - 10.0f;  // 10 = kGap
+    };
+
+    struct Tier {
+        float card_w;
+        float expected;
+        const char* name;
+    };
+    // card_w values are the real card widths arranged at 880/768/1280/700
+    // windows (sidebar/margins subtracted by the dashboard layout).
+    const Tier tiers[] = {
+        {1027.0f, 168.0f, "wide-168"},    // fixed & buggy both 168
+        {627.0f, 120.0f, "split-120"},    // buggy 168 (full 627) vs fixed 120
+        {515.0f, 0.0f, "split-hidden"},   // buggy 120 (full 515) vs fixed 0
+        {447.0f, 0.0f, "narrow-hidden"},  // both 0
+    };
+    for (const Tier& t : tiers) {
+        const float measured = reserved_spark(t.card_w);
+        std::printf("P2 tier=%s card_w=%g measure_spark_h=%g expected=%g\n",
+                    t.name, static_cast<double>(t.card_w),
+                    static_cast<double>(measured),
+                    static_cast<double>(t.expected));
+        // The heart of the bug: the height MEASURE reserves for the card's
+        // real inner width must equal the documented tier. The old code used
+        // the full width and overshot by one tier at 627 and 515.
+        CHECK(std::fabs(measured - t.expected) <= 1.0f);
+    }
+    // Cross-check: arrange's painted height must equal the reserved tier at
+    // the two cross-threshold widths (the failure mode the comment warns of).
+    arrange_at(880.0f);
+    CHECK(std::fabs(card->bounds().w - 627.0f) <= 60.0f);
+    CHECK(std::fabs(spark->bounds().h - reserved_spark(card->bounds().w)) <= 1.0f);
+    arrange_at(768.0f);
+    CHECK(std::fabs((spark->visible ? spark->bounds().h : 0.0f) -
+                    reserved_spark(card->bounds().w)) <= 1.0f);
+    app.window().SetRoot(nullptr);
+    controller.Stop();
+    FixTextMetrics();
+    I18n::Instance().SetLang(Lang::ZhCN);
+}
+
 // Item 4.3 red anchor: between 760 and 900 px the live curve is compressed but
 // still visible (>= 120 px); below 760 it hides and the state word explains why.
 static void TestB30NarrowSpark() {
@@ -43728,6 +44154,8 @@ int main() {
     TestSelectPopupHitTest(); TestModalTabStaysInsideDialog();
     TestBusyToastOnFullQueue();
     TestP108QueueRefusalIsAudited();
+    TestH1WebConfigSinkOnPostRefusal();
+    TestUWebConfigQueueOneToOne();
     TestW11SavePostRefusalKeepsDraft();
     TestW11AutostartPostRefusalKeepsRegistryTruth();
     TestPageUtilNarrow();
@@ -43745,6 +44173,8 @@ int main() {
     TestP160OcclusionDegenerateTarget();
     TestDebugServerHttp();
     TestDebugOnUiDebugHook();
+    TestDebugRealmouseMalformedNeverThrows();
+    TestDebugDrainIsolatesThrowingCommand();
     TestDebugServerRoute();
     TestButtonHoverTransition();
     TestButtonPressedFeedback();
@@ -44112,6 +44542,7 @@ int main() {
     TestB30NoRawDuration();
     TestB30WindowMaximizedMemory();
     TestB30UiStateVersion();
+    TestP2PerfCardMeasureMatchesArrange();
     TestB30NarrowSpark();
     // batch31 (2026-10-21): UTF-8 widening, same-tab no-op, caption buttons.
     TestB31Utf8Widen();

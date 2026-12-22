@@ -269,6 +269,17 @@ namespace vgww {
                     return {{"ok", false}, {"op", op}, {"error", "no window bound"}};
                 }
                 const nlohmann::json o = Opts(cmd);
+                // P173 precedent: RunOneCommand is contracted never-throws, and
+                // a live window drains it on the UI thread. value(key, default)
+                // applies its default only when the key is MISSING; a present-
+                // but-wrong-typed x/y throws json::type_error.302, which would
+                // unwind the drain loop and strand the batch (P3). Guard the
+                // type and return a reason instead.
+                if ((o.contains("x") && !o["x"].is_number()) ||
+                    (o.contains("y") && !o["y"].is_number())) {
+                    return {{"ok", false}, {"op", op},
+                            {"error", "realmouse needs numeric x/y"}};
+                }
                 const Point p{o.value("x", 0.0f), o.value("y", 0.0f)};
                 const bool consumed = window_->RouteMouseForTest(WM_MOUSEMOVE, p);
                 Element* h = window_->HoveredForTest();
@@ -411,9 +422,27 @@ namespace vgww {
                 more = !queue_.empty();
             }
             for (auto& p : pending) {
-                // RunOneCommand never throws; each command gets its own
-                // envelope, so one bad command cannot poison the batch.
-                p->result.set_value(RunOneCommand(p->cmd));
+                // P3 batch-level safety net: RunOneCommand is contracted
+                // never-throws, but the JSON handlers below still contain many
+                // typed value()/get<T>() reads. If any op ever breaks that
+                // contract, the exception must NOT unwind this loop: that would
+                // leave this command's promise (and every later one in the
+                // batch) unfulfilled until the 12s transport timeout, and skip
+                // the `more` re-post so the queue remainder is stranded. Turn
+                // the escape into a per-command error envelope instead, so the
+                // promise is always fulfilled and the batch stays consistent.
+                nlohmann::json result;
+                try {
+                    result = RunOneCommand(p->cmd);
+                } catch (const std::exception& e) {
+                    result = {{"ok", false}, {"op", "unknown"},
+                              {"error", std::string("command failed: ") +
+                                            e.what()}};
+                } catch (...) {
+                    result = {{"ok", false}, {"op", "unknown"},
+                              {"error", "command failed: unknown exception"}};
+                }
+                p->result.set_value(std::move(result));
             }
             if (more) {
                 // Re-post a wake so the message loop services the remainder

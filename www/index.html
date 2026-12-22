@@ -157,8 +157,11 @@ input::placeholder{color:var(--muted)}
    only cleared 4.5:1 in the dark theme (6.05:1); in the light theme --accent
    darkens to #0f6f96 and the same ink fell to 3.46:1. A hardcoded color
    cannot follow a themed surface. */
-.skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:10px 16px;background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:0 0 6px 0;text-decoration:none}
-.skip-link:focus{left:0}
+.skip-link{position:absolute;left:0;top:0;clip-path:inset(50%);z-index:100;padding:10px 16px;background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:0 0 6px 0;text-decoration:none}
+/* clip-path keeps the skip link focusable but invisible without pushing it
+   off-screen: a negative left/transform is counted in document.scrollWidth
+   under RTL and produced a 9x-wide horizontal scroll. */
+.skip-link:focus{clip-path:none}
 /* ---- component classes (migrated from the former inline styles) ---- */
 .w70{width:70px}.w90{width:90px}.w110{width:110px}.w120{width:120px}
 .w130{width:130px}.w150{width:150px}.w160{width:160px}
@@ -231,6 +234,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   .tk{flex-direction:row;align-items:center;padding:4px 6px}
   .tk input{width:110px}
   .tablewrap table{min-width:520px}
+  #ban-value{min-width:0}
   #nav{min-width:0;flex:1 1 100%}
   #nav a{flex:0 0 auto;white-space:nowrap}
   th,td{white-space:nowrap}
@@ -266,7 +270,7 @@ button,nav a,input,select{transition:background-color .15s var(--ease),color .15
   aside{width:96px}
 }
 @media (prefers-reduced-motion: reduce){
-  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 .empty-state{padding:28px 12px;text-align:center;font-size:.9rem;letter-spacing:.01em;color:var(--muted)}
 </style>
@@ -2285,6 +2289,7 @@ const I18N = {
   "ks": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"ڈیش بورڈ","nav.portmap":"پورٹ ٹرانسمیشن","nav.firewall":"آگ دی دیوار","nav.ratelimit":"رفتار دی حد","nav.settings":"ترتیبات","auth.placeholder":"تصدیق ٹوکن","auth.save":"ٹوکن محفوظ کرو","auth.saved":"ٹوکن محفوظ ہوا","auth.unauthorized":"غیر مجاز: نیچے ٹوکن سیٹ کرو","dash.title":"ڈیش بورڈ","dash.sub":"گیٹ وے حالت · ہر 2 سیکنڈ تازہ","dash.gw":"گیٹ وے","dash.ipv6":"IPv6","dash.rx":"RX فریم","dash.tx":"TX فریم","dash.tcp":"TCP بہاؤ","dash.drops":"مسترد","dash.pass":"براہ راست گزر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"فعال","dash.off":"بند","dash.disabled":"(غیر فعال)","dash.accepted":"منظور","dash.rxdrp":"rx مسترد","dash.host":"میزبان","dash.tagged":"ٹیگ شدہ","pm.title":"پورٹ ٹرانسمیشن","pm.sub":"میزبان پورٹس LAN صارفین کو بھیجو (مجازی سرور)","pm.wanph":"WAN پورٹ","pm.lanph":"LAN پورٹ","pm.add":"اصول شامل کرو","pm.colproto":"پروٹوکول","pm.colwan":"WAN پورٹ","pm.collan":"LAN ہدف","pm.del":"حذف","pm.added":"اصول شامل ہوا","pm.addfail":"شامل کرنے میں ناکامی: ","pm.deleted":"حذف ہوا","confirm.delete":"Delete this entry?","pm.delfail":"حذف کرنے میں ناکامی: ","fw.title":"آگ دی دیوار","fw.sub":"MAC یا IP سے ٹریفک بلاک کرو","fw.valueph":"AA:BB:CC:DD:EE:FF یا 192.168.0.50","fw.block":"بلاک","fw.colkind":"قسم","fw.colval":"قدر","fw.unblock":"ان بلاک","fw.empty":"کوئی بلاک شدہ اندراج نہیں","fw.blocked":"بلاک ہوا","fw.blockfail":"بلاک کرنے میں ناکامی: ","fw.unblocked":"ان بلاک ہوا","fw.unblockfail":"ان بلاک کرنے میں ناکامی: ","rl.title":"رفتار دی حد","rl.sub":"فی صارف بینڈوڈتھ حد (ٹوکن بالٹی)","rl.uph":"اپ لوڈ Kbps","rl.downph":"ڈاؤن لوڈ Kbps","rl.limit":"محدود","rl.colup":"اپ لوڈ","rl.coldown":"ڈاؤن لوڈ","rl.remove":"ہٹاؤ","rl.empty":"کوئی حد نہیں","rl.applied":"حد نافذ ہوئی","rl.applyfail":"محدود کرنے میں ناکامی: ","rl.removed":"ہٹایا گیا","rl.removefail":"ہٹانے میں ناکامی: ","set.title":"ترتیبات","set.sub":"رن ٹائم کنفیگریشن (vgww.json میں محفوظ)","set.adapter":"ایڈاپٹر","set.gw":"گیٹ وے IPv4","set.mask":"نیٹ ماسک","set.mac":"مجازی MAC","set.workers":"مزدور","set.maxconns":"زیادہ سے زیادہ کنکشن","set.vlan":"VLAN","set.off":"بند","lang.name":"زبان","set.vlanid":"VLAN ID","set.save":"محفوظ","set.saved":"کنفیگریشن محفوظ — دوبارہ شروع پر نافذ","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"محفوظ کرنے میں ناکامی: ","err.lan_ip required":"LAN IP ضروری","err.port out of range":"پورٹ حد سے باہر","err.ports must be non-zero":"پورٹس صفر نہ ہوں","err.too many portmaps":"بہت زیادہ ٹرانسمیشن اصول","err.index required":"انڈیکس ضروری","err.invalid index":"غلط انڈیکس","err.no such index":"ایسا انڈیکس نہیں","err.kind and value required":"قسم اور قدر ضروری","err.kind must be ip or mac":"قسم ip یا mac ہو","err.invalid ip address":"غلط IP ایڈریس","err.invalid mac address":"غلط MAC ایڈریس","err.too many bans":"بہت زیادہ بلاک","err.mac required":"MAC ضروری","err.at least one direction > 0":"کم از کم ایک سمت > 0","err.too many ratelimits":"بہت زیادہ حدیں","err.only tcp port-forwarding is supported":"صرف TCP ٹرانسمیشن","err.wan endpoint already mapped":"WAN پوائنٹ پہلے نقشہ","err.invalid configuration rejected":"غلط کنفیگریشن مسترد","err.cannot open config":"کنفیگریشن نہیں کھلتی","err.config write failed":"کنفیگریشن لکھنے میں ناکامی","err.config save failed":"کنفیگریشن محفوظ کرنے میں ناکامی","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
@@ -2941,12 +2946,14 @@ const I18N = {
   "arz": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة القيادة","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار الحماية","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التحقق","auth.save":"احفظ الرمز","auth.saved":"اتحفظ الرمز","auth.unauthorized":"مش مصرح بيه: حط الرمز تحت","dash.title":"لوحة القيادة","dash.sub":"حالة البوابة · بتتجدد كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"اترمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"متوقف","dash.disabled":"(متوقف)","dash.accepted":"اتقبل","dash.rxdrp":"rx اترمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعت منافذ المضيف لعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"ضيف قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"امسح","pm.added":"القاعدة اتضافت","pm.addfail":"خطأ في الإضافة: ","pm.deleted":"اتمسحت","confirm.delete":"Delete this entry?","pm.delfail":"خطأ في المسح: ","fw.title":"جدار الحماية","fw.sub":"احجب المرور بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"احجب","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"افك الحجب","fw.empty":"مفيش عناصر محجوبة","fw.blocked":"متجاب","fw.blockfail":"خطأ في الحجب: ","fw.unblocked":"اتفك الحجب","fw.unblockfail":"خطأ في فك الحجب: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث رفع","rl.downph":"كيلوبت/ث تنزيل","rl.limit":"حَد","rl.colup":"رفع","rl.coldown":"تنزيل","rl.remove":"شيل","rl.empty":"مفيش حدود","rl.applied":"الحد اتمضى","rl.applyfail":"خطأ في الحد: ","rl.removed":"اتشال","rl.removefail":"خطأ في الشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (متحفظة في vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"العمال","set.maxconns":"أقصى اتصالات","set.vlan":"VLAN","set.off":"متوقف","lang.name":"اللغة","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات اتحفظت — بتمضى بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"خطأ في الحفظ: ","err.lan_ip required":"مطلوب LAN IP","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم تكون مش صفر","err.too many portmaps":"كتير قوي قواعد التحويل","err.index required":"مطلوب فهرس","err.invalid index":"فهرس غير صالح","err.no such index":"مفيش فهرس كده","err.kind and value required":"مطلوب النوع والقيمة","err.kind must be ip or mac":"النوع لازم يكون ip أو mac","err.invalid ip address":"عنوان IP غير صالح","err.invalid mac address":"عنوان MAC غير صالح","err.too many bans":"كتير قوي حجبات","err.mac required":"مطلوب MAC","err.at least one direction > 0":"على الأقل اتجاه واحد > 0","err.too many ratelimits":"كتير قوي حدود","err.only tcp port-forwarding is supported":"الاتنين مبيبقوش إلا تحويل TCP","err.wan endpoint already mapped":"نقطة WAN متحولة قبل كده","err.invalid configuration rejected":"إعداد غير صالح اتترفض","err.cannot open config":"الإعداد مش بيتفتح","err.config write failed":"خطأ في الكتابة","err.config save failed":"خطأ في الحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "ary": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"اللوحة","nav.portmap":"تحويل البورطات","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"الكود د التحقق","auth.save":"حافض الكود","auth.saved":"الكود تحفظ","auth.unauthorized":"ماشي مخول: دير الكود تحت","dash.title":"اللوحة","dash.sub":"حالة البوابة · كيتزاد كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"تيرما","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"خداّم","dash.off":"متوقف","dash.disabled":"(متوقف)","dash.accepted":"تقبل","dash.rxdrp":"rx تيرما","dash.host":"الوكيل","dash.tagged":"معلم عليه","pm.title":"تحويل البورطات","pm.sub":"صيفط بورطات الوكيل لـ LAN كليان (سيرفرات افتراضية)","pm.wanph":"بورط WAN","pm.lanph":"بورط LAN","pm.add":"زيد قاعدة","pm.colproto":"البروتوكول","pm.colwan":"بورط WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة تزادت","pm.addfail":"خطأ ف الزيادة: ","pm.deleted":"تحذفات","confirm.delete":"Delete this entry?","pm.delfail":"خطأ ف الحذف: ","fw.title":"جدار النار","fw.sub":"بلوك المار د بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"بلوك","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"فك البلوك","fw.empty":"ماكاين حتى عنصر مبلوكي","fw.blocked":"مبلوكي","fw.blockfail":"خطأ ف البلوك: ","fw.unblocked":"تفك البلوك","fw.unblockfail":"خطأ ف فك البلوك: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق لـ الكليان (دبو الرموز)","rl.uph":"كيلوبت/ث لفوق","rl.downph":"كيلوبت/ث لتحت","rl.limit":"حُد","rl.colup":"لفوق","rl.coldown":"لتحت","rl.remove":"شيل","rl.empty":"ماكاين حتى حد","rl.applied":"الحد تطبق","rl.applyfail":"خطأ ف الحد: ","rl.removed":"تشال","rl.removefail":"خطأ ف الشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة ف vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدام","set.maxconns":"أقصى اتصالات","set.vlan":"VLAN","set.off":"متوقف","lang.name":"اللغة","set.vlanid":"معرف VLAN","set.save":"حافض","set.saved":"الإعدادات تحفظو — كيتطبقو من بعد الريستار","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"خطأ ف الحفظ: ","err.lan_ip required":"لازم LAN IP","err.port out of range":"البورط خارج المدى","err.ports must be non-zero":"البورطات خاصهم مايكونوش صفر","err.too many portmaps":"بزاف د القواعد د التحويل","err.index required":"لازم فهرس","err.invalid index":"فهرس ماشي صحيح","err.no such index":"ماكاين فهرس هكذا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع خاص يكون ip أو mac","err.invalid ip address":"عنوان IP غير صحيح","err.invalid mac address":"عنوان MAC غير صحيح","err.too many bans":"بزاف د البلوكات","err.mac required":"لازم MAC","err.at least one direction > 0":"على الأقل اتجاه واحد > 0","err.too many ratelimits":"بزاف د الحدود","err.only tcp port-forwarding is supported":"غير تحويل TCP","err.wan endpoint already mapped":"نقطة WAN محولة قبل","err.invalid configuration rejected":"إعداد غير صالح ترفض","err.cannot open config":"الإعداد ماكيتفتحش","err.config write failed":"خطأ ف الكتابة","err.config save failed":"خطأ ف الحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
@@ -3394,6 +3401,7 @@ const I18N = {
   "acm": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"انطي الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ماكو صلاحية: حط الرمز بالأساس","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · يتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"اطارات RX","dash.tx":"اطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"خطأ بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"خطأ بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بألـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"ناصّ الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"خطأ بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"خطأ بناصّة الحظر: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"خطأ بالتحديد: ","rl.removed":"منشال","rl.removefail":"خطأ بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصالات","set.vlan":"VLAN","set.off":"مطفى","lang.name":"اللغة","set.vlanid":"معرف VLAN","set.save":"انطي","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"خطأ بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونن صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"خطأ بالكتابة","err.config save failed":"خطأ بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
@@ -3583,12 +3591,14 @@ const I18N = {
   "arq": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة القيادة","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الأعدادات","auth.placeholder":"رمز التوثيق","auth.save":"حفظ الرمز","auth.saved":"الرمز تحفظ","auth.unauthorized":"ما عندكش صلاحية: حط الرمز تحت","dash.title":"لوحة القيادة","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"مترمي","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"خدمة","dash.off":"مطفي","dash.disabled":"(مطفي)","dash.accepted":"مقبول","dash.rxdrp":"rx مترمي","dash.host":"المضيف","dash.tagged":"محلوز","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (سيرفرات مجموعة)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زيد قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"حذف","pm.added":"القاعدة تزادت","pm.addfail":"غلط في الزيادة: ","pm.deleted":"تحذف","confirm.delete":"Delete this entry?","pm.delfail":"غلط في الحذف: ","fw.title":"جدار النار","fw.sub":"ابيسي المرور بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"ابيسي","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"فك الحجز","fw.empty":"ما كاينش عناصر محجوزين","fw.blocked":"محجوز","fw.blockfail":"غلط في الحجز: ","fw.unblocked":"فك الحجز","fw.unblockfail":"غلط في الفك: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق للعملاء (سطل الرموز)","rl.uph":"كيلوبت/ث فوق","rl.downph":"كيلوبت/ث تحت","rl.limit":"حدد","rl.colup":"فوق","rl.coldown":"تحت","rl.remove":"شيل","rl.empty":"ما كاينش حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط في التحديد: ","rl.removed":"متشال","rl.removefail":"غلط في الشيل: ","set.title":"الأعدادات","set.sub":"أعدادات التشغيل (محفوظة في vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفي","lang.name":"اللوغة","set.vlanid":"ID VLAN","set.save":"حفظ","set.saved":"الأعدادات تحفظ — تطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط في الحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم مايكونوش صفر","err.too many portmaps":"بزاف القواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غالط","err.no such index":"ما كاينش فهرس هكذا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غالط","err.invalid mac address":"عنوان MAC غالط","err.too many bans":"بزاف الحجز","err.mac required":"لازم MAC","err.too many ratelimits":"بزاف الحدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالفعل","err.invalid configuration rejected":"إعداد غالط مرفوض","err.cannot open config":"الإعداد مايتفتحش","err.config write failed":"غلط في الكتابة","err.config save failed":"غلط في الحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "apc": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار الحماية","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · بتتجدد كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار الحماية","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"اللغة","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
@@ -4165,48 +4175,56 @@ const I18N = {
   "afb": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"اللغة","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "ajp": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار الحماية","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · بتتجدد كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار الحماية","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"اللهجة الشامية","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "acw": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك صلاحية: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"حجازي","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "ayp": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"موصلاوي","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "ssh": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"شحّي","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "ayn": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"صنعاني","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "acq": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة التحكم","nav.portmap":"تحويل المنافذ","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"الإعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة التحكم","dash.sub":"حالة البوابة · تتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل المنافذ","pm.sub":"ابعث منافذ المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"منفذ WAN","pm.lanph":"منفذ LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"منفذ WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"الإعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"تعزي-عدني","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"المنفذ خارج النطاق","err.ports must be non-zero":"المنافذ لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل منافذ TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
   "pga": {
     "a11y.consoleout":"Console output",
     "a11y.skip":"Skip to content",
+    "lang.rtl": "1",
     "nav.dashboard":"لوحة كونتورول","nav.portmap":"تحويل البورطات","nav.firewall":"جدار النار","nav.ratelimit":"حد السرعة","nav.settings":"إعدادات","auth.placeholder":"رمز التوثيق","auth.save":"احفظ الرمز","auth.saved":"الرمز انحفظ","auth.unauthorized":"ما عندك إذن: حط الرمز تحت","dash.title":"لوحة كونتورول","dash.sub":"حالة البوابة · يتحدث كل 2 ثانية","dash.gw":"البوابة","dash.ipv6":"IPv6","dash.rx":"إطارات RX","dash.tx":"إطارات TX","dash.tcp":"تدفقات TCP","dash.drops":"منرمى","dash.pass":"مرور مباشر","dash.vrx":"VLAN RX","dash.vtx":"VLAN TX","dash.active":"شغال","dash.off":"مطفى","dash.disabled":"(مطفى)","dash.accepted":"مقبول","dash.rxdrp":"rx منرمى","dash.host":"المضيف","dash.tagged":"موسوم","pm.title":"تحويل البورطات","pm.sub":"ابعث بورطات المضيف للعملاء LAN (خوادم افتراضية)","pm.wanph":"بورط WAN","pm.lanph":"بورط LAN","pm.add":"زود قاعدة","pm.colproto":"البروتوكول","pm.colwan":"بورط WAN","pm.collan":"هدف LAN","pm.del":"احذف","pm.added":"القاعدة أزودت","pm.addfail":"غلط بالزيادة: ","pm.deleted":"انحذفت","confirm.delete":"Delete this entry?","pm.delfail":"غلط بالحذف: ","fw.title":"جدار النار","fw.sub":"استن الترافيك بالـ MAC أو الـ IP","fw.valueph":"AA:BB:CC:DD:EE:FF أو 192.168.0.50","fw.block":"استن","fw.colkind":"النوع","fw.colval":"القيمة","fw.unblock":"تتوج الحظر","fw.empty":"ماكو عناصر محجوبة","fw.blocked":"محجوب","fw.blockfail":"غلط بالحظر: ","fw.unblocked":"منفك الحظر","fw.unblockfail":"غلط بالتتويج: ","rl.title":"حد السرعة","rl.sub":"حدود النطاق الترددي للعملاء (دلو الرموز)","rl.uph":"كيلوبت/ث طالع","rl.downph":"كيلوبت/ث نازل","rl.limit":"حدد","rl.colup":"طالع","rl.coldown":"نازل","rl.remove":"شيل","rl.empty":"ماكو حدود","rl.applied":"الحد مطبق","rl.applyfail":"غلط بالتحديد: ","rl.removed":"منشال","rl.removefail":"غلط بالشيل: ","set.title":"إعدادات","set.sub":"إعدادات التشغيل (محفوظة بـ vgww.json)","set.adapter":"المحول","set.gw":"بوابة IPv4","set.mask":"قناع الشبكة","set.mac":"MAC افتراضية","set.workers":"الخدامة","set.maxconns":"أقصى اتصال","set.vlan":"VLAN","set.off":"مطفى","lang.name":"عربي جوبا","set.vlanid":"معرف VLAN","set.save":"احفظ","set.saved":"الإعدادات انحفظت — تنطبق بعد إعادة التشغيل","set.moved":"Web console moved to:","set.saved.applied":"Saved and applied","set.savefail":"غلط بالحفظ: ","err.port out of range":"البورط خارج النطاق","err.ports must be non-zero":"البورطات لازم ما يكونون صفر","err.too many portmaps":"زحمة قواعد","err.index required":"لازم فهرس","err.invalid index":"فهرس غلط","err.no such index":"ماكو فهرس هيكا","err.kind and value required":"لازم النوع والقيمة","err.kind must be ip or mac":"النوع لازم ip أو mac","err.invalid ip address":"عنوان IP غلط","err.invalid mac address":"عنوان MAC غلط","err.too many bans":"زحمة حظر","err.mac required":"لازم MAC","err.too many ratelimits":"زحمة حدود","err.only tcp port-forwarding is supported":"فقط تحويل بورطات TCP","err.wan endpoint already mapped":"نقطة WAN مرسومة بالسابق","err.invalid configuration rejected":"إعداد غير صحيح مرفوض","err.cannot open config":"الإعداد ما ينفتح","err.config write failed":"غلط بالكتابة","err.config save failed":"غلط بالحفظ","err.config changed during save":"Configuration changed during save; reload and retry","err.server busy":"Server busy; try again in a moment","err.service not running":"service not running","dev.title":"Devices","dev.sub":"Online LAN clients · IP/MAC · live throughput","dev.ip":"IP address","dev.mac":"MAC address","dev.up":"Up","dev.down":"Down","dev.seen":"Seen","dev.empty":"No devices yet","dev.all":"All","dev.lan":"LAN","dev.wan":"WAN","dev.sort.rate":"By total rate","dev.sort.up":"By upload","dev.sort.down":"By download","dev.sort.seen":"By activity","dev.asc":"Ascending","dev.desc":"Descending","sys.cpu":"CPU (vgww)","sys.cores":"cores","sys.mem":"Memory (WS)","sys.ws":"working set","sys.vmem":"Virtual mem","sys.virt":"virtual","rate.b":" B/s","rate.kib":" KiB/s","rate.mib":" MiB/s","rate.gib":" GiB/s","rate.tib":" TiB/s","dash.upnow":"Up now","dash.downnow":"Down now","rate.per":"per second","err.network":"Network error: cannot reach the server"
 ,"ui.storefail":"could not save to this browser's storage - the change applies to this session only","dash.dp.stopped":"Dataplane NOT running","dash.dp.error":"Dataplane error: ",
   },
@@ -4336,7 +4354,10 @@ function detectLang() {
   // locale exactly as an absent key would.
   let saved = null;
   try { saved = localStorage.getItem("vgww_lang"); } catch (e) { saved = null; }
-  if (saved && I18N[saved]) return saved;
+  // P576: a hand-edited/stale localStorage value must not hit Object.prototype
+  // (constructor/toString/__proto__) - those are truthy but not real languages,
+  // and would leave currentLang pointing at a name no <option> carries.
+  if (saved && Object.prototype.hasOwnProperty.call(I18N, saved)) return saved;
   const nav = (navigator.language || "en").toLowerCase();
   // Exact match first (case-insensitive): "zh-tw" must land on zh-TW, never
   // on the zh-CN prefix fallback.
@@ -4558,21 +4579,44 @@ async function loadAutostart() {
 // registry and two contradictory toasts. The sequence number makes the latest
 // intent authoritative: any earlier reply is dropped without painting.
 let autostartSeq = 0;
+let autostartLatest = null;
+let autostartCompensating = false;
 
 async function applyAutostart(enabled) {
   const cb = document.getElementById("maint-autostart");
-  const seq = ++autostartSeq;
-  const isLatest = () => seq === autostartSeq;
+  // P668 follow-up: a cancelled confirmation is not an intent. Advancing the
+  // sequence or recording the latest intent before confirm() let a cancelled
+  // toggle supersede an older POST still in flight; its late reply then wrote
+  // the cancelled value to the registry via compensation while the box showed
+  // the rolled-back value. Only a confirmed toggle may own a sequence number.
   if (!confirm(t(enabled ? "st.autostart.on" : "st.autostart.off"))) {
-    if (isLatest()) cb.checked = !enabled;
+    cb.checked = !enabled;
     return;
   }
+  const seq = ++autostartSeq;
+  const isLatest = () => seq === autostartSeq;
+  autostartLatest = enabled;
   try {
     const r = await api("/api/autostart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
     });
+    // P668: an older POST already in flight cannot be cancelled. If a newer
+    // toggle superseded us while this one was landing, the OS would keep the
+    // stale value. Write the newest intent back so the registry agrees with
+    // the last click. autostartCompensating prevents recursive compensation.
+    if (!isLatest() && !autostartCompensating && autostartLatest !== null) {
+      autostartCompensating = true;
+      try {
+        await api("/api/autostart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: autostartLatest }),
+        });
+      } catch (_) { /* best effort; the box already follows the newest click */ }
+      finally { autostartCompensating = false; }
+    }
     // batch197: the endpoint answers with the state the registry ACTUALLY
     // holds, not with an acknowledgement - main.cpp:924 ignores
     // SetAutostart()'s result and re-reads IsAutostartEnabled(), so a
@@ -4584,7 +4628,7 @@ async function applyAutostart(enabled) {
     const applied = r && typeof r.enabled === "boolean";
     if (applied) cb.checked = r.enabled;
     if (!applied || r.enabled !== enabled) {
-      toast(t("st.fail"), "error");
+      toastT("st.fail", "error");
       return;
     }
     toastT("st.ok", "success");
@@ -4601,6 +4645,8 @@ document.getElementById("maint-autostart").addEventListener("change", e => apply
 
 // P279: serializes the language write-back. See the handler below.
 let langPersistSeq = 0;
+let langPersistLatest = null;
+let compensating = false;
 
 document.getElementById("langsel").addEventListener("change", async e => {
   // P146 D9: the write used to sit BEFORE the switch and could throw
@@ -4635,6 +4681,7 @@ document.getElementById("langsel").addEventListener("change", async e => {
   // said ja. Only the newest selection may write; an older one bails out after
   // its GET instead of replaying a stale snapshot over the newer choice.
   const seq = ++langPersistSeq;
+  langPersistLatest = e.target.value;
   try {
     const cfg = await api("/api/config");
     if (seq !== langPersistSeq) return;
@@ -4644,6 +4691,23 @@ document.getElementById("langsel").addEventListener("change", async e => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cfg),
     });
+    // P667: an older POST already in flight cannot be cancelled. If a newer
+    // selection superseded us while it was landing, write the newest value
+    // back so the file never ends on a stale choice. Guard with persistedSeq
+    // so the compensation itself cannot recurse.
+    if (seq !== langPersistSeq && langPersistLatest !== null && !compensating) {
+      compensating = true;
+      try {
+        const fresh = await api("/api/config");
+        fresh.ui_language = langPersistLatest;
+        await api("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(fresh),
+        });
+      } catch (_) { /* best effort; the newest choice is visible in-session */ }
+      finally { compensating = false; }
+    }
   } catch (err) {
     // The UI language is already applied locally; a failed persist must not
     // interrupt browsing (the settings page surfaces real save errors).
@@ -4653,8 +4717,21 @@ document.getElementById("langsel").addEventListener("change", async e => {
 // ---- theme: dark (default) / light, follows the OS unless overridden ----
 const THEME_KEY = "vgww_theme"; // localStorage: "auto" | "light" | "dark"
 const themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+// P627: a storage-denied browser refuses every write, so a theme choice cannot
+// be persisted. ui.storefail promises the change still applies for this
+// session. Keep the session choice in memory (the same way language switching
+// keeps currentLang) so a refused read falls back to it instead of the default.
+let sessionThemePref = "dark";
+// P723: an explicit user choice is authoritative for the session. A full
+// quota keeps getItem readable (the stale value) while setItem throws; without
+// this flag themePref() would fall back to that stale value and discard the
+// switch the operator just made.
+let sessionThemeOverride = false;
 
 function themePref() {
+  // P723: honour the latest operator choice for this session regardless of
+  // what storage still holds (a refused write leaves the old value readable).
+  if (sessionThemeOverride) return sessionThemePref;
   // P146 D2: same rule as detectLang - a refused read is "nothing stored", and
   // the documented default (dark) applies. The boot script at the top of the
   // page already wraps this exact call in try/catch for the same reason.
@@ -4663,7 +4740,10 @@ function themePref() {
   // batch202: the default is dark (matching the native shell). "auto" is
   // still selectable and then follows the OS; an absent value must not
   // silently follow the OS, or a light desktop turns the whole console light.
-  return (saved === "auto" || saved === "light" || saved === "dark") ? saved : "dark";
+  if (saved === "auto" || saved === "light" || saved === "dark") return saved;
+  // P627: no stored choice (or storage refused the read) -> the in-session
+  // choice, which the change handler maintains even when writes throw.
+  return sessionThemePref;
 }
 
 function applyTheme() {
@@ -4685,6 +4765,10 @@ if (themeMedia && themeMedia.addEventListener) {
 document.getElementById("theme-sel").addEventListener("change", e => {
   // P146 D2: a refused write must not stop the theme from applying for this
   // session - the same best-effort rule as the language picker (D9).
+  // P627: record the choice in memory BEFORE applyTheme() reads it, so a
+  // refused write still leaves the session showing the requested theme.
+  sessionThemePref = e.target.value;
+  sessionThemeOverride = true;
   try {
     localStorage.setItem(THEME_KEY, e.target.value);
   } catch (_store) {
@@ -4816,10 +4900,22 @@ function toastRuleOutcome(r, okKey) {
   toastT(okKey, "success");
 }
 
+// P628: a storage-denied browser refuses every write, so a token cannot be
+// persisted. ui.storefail promises the change still applies for this session.
+// Keep the accepted token in memory (the same way P627 keeps sessionThemePref)
+// so a refused read falls back to it, and api() can still authenticate.
+let sessionToken = "";
+
 function authToken() {
   // P146 D2: every request reads the token through here, including the ones the
   // boot chain issues. A storage refusal must mean "no token", never a throw
   // that unwinds api() before the fetch.
+  // P724 (V7 sibling of P723): a FULL QUOTA keeps reads working but refuses
+  // writes. A refused save keeps the accepted token in sessionToken (P628);
+  // reading the stale stored value first then short-circuited it, so every
+  // request authenticated with the OLD token. The session choice wins; the
+  // stored value is only the fallback for a fresh page (sessionToken is "").
+  if (sessionToken) return sessionToken;
   try { return localStorage.getItem("vgww_token") || ""; } catch (e) { return ""; }
 }
 
@@ -4950,10 +5046,27 @@ function quoteUnsafeIntegers(text) {
       while (i < text.length && text[i] >= "0" && text[i] <= "9") ++i;
       const next = i < text.length ? text[i] : "";
       const isBareInteger = !(next === "." || next === "e" || next === "E");
+      if (!isBareInteger) {
+        // P658: consume a float or exponent token WHOLE - scanning only the
+        // integer part and re-entering the loop treated the fractional digits
+        // as a bare 20-digit integer, inserting a quote after the dot and
+        // producing invalid JSON (8.721... -> 8."721...").
+        if (next === ".") {
+          ++i;
+          while (i < text.length && text[i] >= "0" && text[i] <= "9") ++i;
+        }
+        if (i < text.length && (text[i] === "e" || text[i] === "E")) {
+          ++i;
+          if (i < text.length && (text[i] === "+" || text[i] === "-")) ++i;
+          while (i < text.length && text[i] >= "0" && text[i] <= "9") ++i;
+        }
+        out += text.slice(start, i);
+        --i;
+        continue;
+      }
       const raw = text.slice(start, i);
       const digits = ch === "-" ? raw.slice(1) : raw;
-      if (isBareInteger && digits.length >= 16 &&
-          Math.abs(Number(raw)) > Number.MAX_SAFE_INTEGER) {
+      if (digits.length >= 16 && Math.abs(Number(raw)) > Number.MAX_SAFE_INTEGER) {
         out += "\"" + raw + "\"";
       } else {
         out += raw;
@@ -5005,30 +5118,49 @@ async function saveTokenCandidate() {
   try {
     previous = localStorage.getItem("vgww_token");
     localStorage.setItem("vgww_token", candidate);
+    sessionToken = ""; // persisted; the in-session fallback is not needed
   } catch (e) {
-    toast(errMsg(e), "error");
+    // P628: the raw SecurityError/QuotaExceededError message is browser English
+    // and leaked into a localized page. Keep the token for this session (so the
+    // ui.storefail promise holds) and report the localized storage message.
+    sessionToken = candidate;
+    toastT("ui.storefail", "error");
     return;
   }
   try {
-    // batch207: the probe must be a WRITE request, because that is the only
-    // kind the guard authenticates - every GET route is deliberately open (the
-    // page has to load before a token is known), so probing with
-    // GET /api/config answered 200 for any token and a typo was stored and
-    // announced as saved. POST /api/auth/verify exists for this question
-    // alone: the guard rejects a wrong token with 401 before its handler runs,
-    // and unlike POST /api/config (a FULL replacement) it touches no state.
-    // api() sends no body for a method-only call; the server frames that as
-    // Content-Length: 0 and the guard runs on the headers.
-    await api("/api/auth/verify", { method: "POST" });
-  } catch (e) {
-    // batch196: the rollback itself can throw for the same reason the write
-    // can. Swallowing that must not replace the message the operator needs,
-    // so the token failure is what gets reported no matter what the rollback
-    // does; `stored` makes sure we never "restore" over a write that failed.
-    try {
-      if (previous === null) localStorage.removeItem("vgww_token");
-      else localStorage.setItem("vgww_token", previous);
-    } catch (_rollback) { /* the report below still stands */ }
+  // batch207: the probe must be a WRITE request, because that is the only
+  // kind the guard authenticates - every GET route is deliberately open (the
+  // page has to load before a token is known), so probing with
+  // GET /api/config answered 200 for any token and a typo was stored and
+  // announced as saved. POST /api/auth/verify exists for this question
+  // alone: the guard rejects a wrong token with 401 before its handler runs,
+  // and unlike POST /api/config (a FULL replacement) it touches no state.
+  // api() sends no body for a method-only call; the server frames that as
+  // Content-Length: 0 and the guard runs on the headers.
+  // P637: an explicit credential save must always report a rejection. A
+  // background 401 poll may have set warned401 and its toast has since expired;
+  // the flag is cleared only by a SUCCESSFUL request, so without this reset the
+  // 401 toast is suppressed here and saveTokenCandidate suppresses its own
+  // report for auth.unauthorized - the click produces no feedback at all.
+  // P637: an explicit credential save must always report a rejection. A
+  // background 401 poll may have set warned401 and its toast has since expired;
+  // the flag is cleared only by a SUCCESSFUL request, so without this reset the
+  // 401 toast is suppressed here and saveTokenCandidate suppresses its own
+  // report for auth.unauthorized - the click produces no feedback at all.
+  warned401 = false;
+  await api("/api/auth/verify", { method: "POST" });
+} catch (e) {
+  // batch196: the rollback itself can throw for the same reason the write
+  // can. Swallowing that must not replace the message the operator needs,
+  // so the token failure is what gets reported no matter what the rollback
+  // does; `stored` makes sure we never "restore" over a write that failed.
+  // P628: restore the in-session fallback to the previous value too, so a
+  // rejected candidate cannot keep authenticating after a failed rollback.
+  sessionToken = previous || "";
+  try {
+    if (previous === null) localStorage.removeItem("vgww_token");
+    else localStorage.setItem("vgww_token", previous);
+  } catch (_rollback) { /* the report below still stands */ }
     // api() already raised auth.unauthorized (its 401 toast is throttled and
     // keyed); anything else is a network problem, which is not the token's
     // fault, so say what actually happened rather than blaming the credential.
@@ -5333,8 +5465,9 @@ async function refreshStatus() {
     {
       const v4 = s.dhcp_active === true;
       const v6 = s.dhcp6_active === true;
-      const state = (v4 ? t("dash.dhcp.on") : t("dash.dhcp.off")) + " · " +
-                    (v6 ? t("dash.dhcp6.on") : t("dash.dhcp.off"));
+      const state = (v4 ? t("dash.dhcp.on") : t("dash.dhcp.off")) +
+                    (v6 ? " · " + t("dash.dhcp6.on")
+                        : (v4 ? " · " + t("dash.dhcp.off") : ""));
       dpTiles.push({ k: t("dash.dhcp"), v: state, small: "" });
     }
     // P231: the adapter line. The native dashboard reads
@@ -7773,7 +7906,7 @@ function firstBadSettingField() {
       if (raw.length > 256) {
         return { id: field.id, label: field.label, reason: "set.badnum" };
       }
-      if (document.getElementById("set-bridge-enabled").checked) {
+      if (field.path.indexOf("bridge.") === 0 && document.getElementById("set-bridge-enabled").checked) {
         if (raw === "") {
           return { id: field.id, label: field.label, reason: "set.badnum" };
         }
@@ -8046,6 +8179,18 @@ async function saveSettings() {
       const outcome = await pollApplyStatus(saved.apply_id, 20);
       if (outcome.state === "done" && !outcome.status.ok) {
         toast(t("set.savefail") + (outcome.status.error || ""), "error");
+        // P639: the config POST succeeded - the file is on disk - so the form
+        // is no longer a draft even though the live apply failed. Keep the
+        // SENT state as the clean snapshot (same rule as the pending branch):
+        // a draft typed while the POST was in flight is still newer and stays
+        // dirty, but the stored values must not keep claiming "unsaved".
+        if (submittedKey !== JSON.stringify(readSettingsDirtyState())) {
+          settingsSnapshot = submitted;
+          syncDirty();
+          return;
+        }
+        settingsSnapshot = readSettingsDirtyState();
+        syncDirty();
         return;
       }
       // batch181: "no answer" is not "applied". Saying so told the operator a
@@ -8059,14 +8204,28 @@ async function saveSettings() {
       // success toast - the page announced an apply it could not observe, the
       // one thing batch181 explicitly forbids ("no answer is not applied").
       // It stays a distinct state internally because the port-move path relies
-      // on it (the origin is gone, so no further read is coming), but both
-      // render as the honest pending message and neither is a failure.
+      // on it (the origin is gone, so no further read is coming). Both render
+      // the honest pending message and neither is a failure; when the port
+      // moved, the new URL is handed out as well (see below).
       if (outcome.state === "pending" || outcome.state === "unreachable") {
         // batch182: info, not error. The write succeeded, so painting the
         // danger bar (and letting the polite live region announce a failure)
         // would state something untrue. .toast-info already exists and is
         // otherwise unused - the neutral level this message needed.
         toastT("set.saved.pending", "info");
+        // P2 port-move: the POST answered note=applied with an apply_id, but
+        // moving the Web port killed the old listener before the poll could
+        // be answered, so apply-status came back "unreachable" and this
+        // branch ran. The set.moved guidance below the success path sits
+        // after this branch's early return, so the operator was left on a
+        // dying page with no new address. Hand it out here too - the new URL
+        // is the actionable fact, and the pending message above stays honest
+        // about the unconfirmed live apply. The stored-file state and the
+        // P147/D6 snapshot handling below are unchanged.
+        if (cfg.web && String(cfg.web.port) !== String(location.port)) {
+          toast(t("set.moved") + " http://" + location.hostname + ":" +
+                cfg.web.port + "/", "success");
+        }
         // P147: this used to adopt the LIVE form as the clean snapshot. Any
         // draft typed while the POST was in flight was therefore declared
         // clean, and the next non-forced reload silently overwrote it - the
@@ -8096,6 +8255,14 @@ async function saveSettings() {
       // to move to a new address, and the form they leave behind claims their
       // work was lost. Adopt what was sent (the server took it) and clear the
       // badge; the follow-up read genuinely cannot run from this origin.
+      // P645: same draft guard as the success/apply-failed branches. A value
+      // typed while the POST was in flight is newer than what was sent; keep
+      // it as a draft instead of declaring the live form clean.
+      if (submittedKey !== JSON.stringify(readSettingsDirtyState())) {
+        settingsSnapshot = submitted;
+        syncDirty();
+        return;
+      }
       settingsSnapshot = readSettingsDirtyState();
       syncDirty();
       return;
@@ -8145,7 +8312,12 @@ const loaders = {
 };;
 
 function load(page) {
-  if (!loaders[page]) return Promise.resolve();
+  // P575: a crafted deep link (#constructor, #toString) reaches here through
+  // applyI18n's reload path without activate()'s whitelist. A plain
+  // `loaders[page]` lookup would hit Object.prototype and CALL the constructor,
+  // whose return value has no .catch - throwing a TypeError. Only own keys are
+  // real pages.
+  if (!Object.prototype.hasOwnProperty.call(loaders, page)) return Promise.resolve();
   return loaders[page]().catch(e => {
       if (e && e.message && e.message.startsWith("auth.")) return;
       toast(errMsg(e), "error");

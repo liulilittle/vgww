@@ -280,7 +280,7 @@ function matrixFixtureContext(state, matrixSlice) {
   };
 }
 
-const green = { code: 0, output: 'OK web_logic (182 console flow case(s)' };
+const green = { code: 0, output: 'OK web_logic (200 console flow case(s)' };
 const red = { code: 1, output: 'FAIL web_logic: baseline fixture failure' };
 
 async function main() {
@@ -330,7 +330,7 @@ async function main() {
     const wrongCode = await runWorkerCase({ ...fixture, code: 0, output: '  - fixture target case: x' });
     guard('b4: code 0 with target failure is not KILLED', wrongCode.result.failures.includes('guard-fixture') &&
       !wrongCode.logs.some((line) => line.startsWith('OK MUTATION guard-fixture')));
-    const noFailureLine = await runWorkerCase({ ...fixture, code: 1, output: 'OK web_logic (182 console flow case(s)' });
+    const noFailureLine = await runWorkerCase({ ...fixture, code: 1, output: 'OK web_logic (200 console flow case(s)' });
     guard('b4: code 1 without failure line is not KILLED', noFailureLine.result.failures.includes('guard-fixture') &&
       !noFailureLine.logs.some((line) => line.startsWith('OK MUTATION guard-fixture')));
     const unordered = await runWorkerCase({
@@ -487,8 +487,8 @@ async function main() {
     const expectedRemove = result.events.mkdtemp.length === 1 && result.events.mkdir.length === 2 &&
       result.events.write.length === 2 && result.events.remove.length === 1 &&
       result.events.remove[0][1]?.recursive === true && result.events.remove[0][1]?.force === true;
-    const pristineSeen = result.logs.some((line) => line.includes('BASELINE pristine 182/182 GREEN'));
-    const restoredSeen = result.logs.some((line) => line.includes('BASELINE restored 182/182 GREEN'));
+    const pristineSeen = result.logs.some((line) => line.includes('BASELINE pristine 200/200 GREEN'));
+    const restoredSeen = result.logs.some((line) => line.includes('BASELINE restored 200/200 GREEN'));
     const restoredFailSeen = result.logs.some((line) => line.includes('BASELINE restored FAIL'));
     guard(`b1: matrix ${name} state`, result.exitCode === expectedExit &&
       pristineSeen === expectPristine && restoredSeen === expectRestored &&
@@ -578,23 +578,44 @@ async function main() {
   console.log(`RECOVERY COMMAND b1 baseline-after: ${guardCommand}; guard-verdict=${s3GuardAccepts(afterRestored) ? 'GREEN' : 'RED'}; matrix-exit=${afterRestored.exitCode}; ${afterRestored.logs.join(' | ')}`);
 
   const expectedCases = [
-    ['tip_empty', 3], ['neighbor_wrong_path', 5], ['source_slots_swapped', 2],
-    ['total_constant', 7], ['numeric_string_concatenation', 10], ['unsafe_parse_rounding', 3],
+    ['tip_empty', 3], ['neighbor_wrong_path', 6], ['source_slots_swapped', 2],
+    ['total_constant', 8], ['numeric_string_concatenation', 10], ['unsafe_parse_rounding', 3],
     ['malformed_counter_stale', 1], ['http_error_stale', 1], ['refresh_stale_cards', 3],
   ];
   const mutationBlock = extractBetween(runnerSource, 'function p278Mutations() {', '\nasync function runWebLogicOnceInWorker');
   const frozenIds = [...mutationBlock.matchAll(/id: '([^']+)'/g)].map((match) => match[1]);
-  const frozenCounts = [...mutationBlock.matchAll(/expectedFailures: \[([\s\S]*?)\n\s*\]/g)]
-    .map((match) => [...match[1].matchAll(/^\s*'[^']*',?\s*$/gm)].length);
+  const frozenBlocks = [...mutationBlock.matchAll(/expectedFailures: \[([\s\S]*?)\n\s*\]/g)];
+  const frozenCounts = frozenBlocks.map((match) => [...match[1].matchAll(/^\s*'[^']*',?\s*$/gm)].length);
   const actualFreeze = expectedCases.every(([id], index) => frozenIds[index] === id) &&
     expectedCases.every(([, count], index) => frozenCounts[index] === count);
   guard('freeze: 9 mutation ids and expectedFailures counts preserved', actualFreeze,
     `ids=${JSON.stringify(frozenIds)} counts=${JSON.stringify(frozenCounts)}`);
   const casesPushCount = (runnerSource.match(/cases\.push\(/g) || []).length;
-  guard('freeze: 182 cases and MIN_CASES preserved', casesPushCount === 182 && /const MIN_CASES = 182;/.test(runnerSource),
-    `cases.push=${casesPushCount}; MIN_CASES=${/const MIN_CASES = 182;/.test(runnerSource)}`);
+  guard('freeze: 200 cases and MIN_CASES preserved', casesPushCount === 200 && /const MIN_CASES = 195;/.test(runnerSource),
+    `cases.push=${casesPushCount}; MIN_CASES=${/const MIN_CASES = 193;/.test(runnerSource)}`);
+  // b4: the frozen counts alone cannot see the ACTUAL defect: an expected name
+  // that no longer names any product case (or a newly failing case the matrix
+  // forgot to list). The worker judges a mutation KILLED only when the exact
+  // multiset of failure-line case names equals expectedFailures, so a stale or
+  // missing name silently turns a real execution failure into a false kill.
+  // Derive the live case names from cases.push(['<name>', ...]) and require
+  // every expectedFailures entry to be one of them. This is read-only source
+  // analysis - no 4-minute matrix spawn, no product-file writes - and it fails
+  // the moment a product case is renamed/added out from under the frozen set.
+  const liveCaseNames = new Set([...runnerSource.matchAll(/cases\.push\(\['([^']+)'/g)].map((m) => m[1]));
+  const staleNames = [];
+  frozenBlocks.forEach((block, index) => {
+    for (const name of [...block[1].matchAll(/^\s*'([^']*)',?\s*$/gm)].map((m) => m[1])) {
+      if (!liveCaseNames.has(name)) staleNames.push(`${frozenIds[index]}:${name}`);
+    }
+  });
+  guard('sync: every expectedFailures name is a live product case', staleNames.length === 0,
+    `stale expectedFailures names (matrix would misjudge these): ${staleNames.join(', ')}`);
+  guard('sync: live case-name table is non-degenerate', liveCaseNames.size === 200 &&
+    casesPushCount === liveCaseNames.size,
+    `live names=${liveCaseNames.size}; cases.push=${casesPushCount}`);
   guard('freeze: baseline text and matrix success meaning preserved',
-    (runnerSource.match(/OK web_logic \(182 console flow case\(s/g) || []).length === 2 &&
+    (runnerSource.match(/OK web_logic \(200 console flow case\(s/g) || []).length === 2 &&
       runnerSource.includes('P278 isolated mutation matrix'),
     'baseline-before/after strings or matrix success marker changed');
 

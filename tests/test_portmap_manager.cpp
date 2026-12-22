@@ -2407,6 +2407,181 @@ void TestB312ApplyRulesIsChangeDriven() {
         store.Clear();
     }
 
+    /// P2 (LAN target change inside one ApplyRules observation window):
+    /// for the same WAN endpoint (proto:wan_port), a DELETE followed by a POST
+    /// with a DIFFERENT LAN target must rebuild the acceptor so that the
+    /// accept loop's frozen rule_copy carries the NEW target. The old code's
+    /// key-only short-circuit (acceptors_.find(key) != end -> continue) kept
+    /// the stale rule_copy and forwarded to the old LAN host forever - the
+    /// UI showed the new rule while traffic still reached the old address.
+    ///
+    /// Deterministic seam: the manager thread is stopped, so ApplyRulesForTest
+    /// drives ApplyRules synchronously. No real NIC or timing is involved -
+    /// the acceptor only binds/listens on a free port, it never accepts a
+    /// real connection. This pins the branch itself, not a wall-clock window.
+    void TestP2TargetChangeRebuildsAcceptor() {
+        xtcp::buf::InitPools();
+        NullBackend backend;
+        xtcp::XtcpStack stack(&backend);
+        stack.SetMaxConnections(16);
+
+        vgww::core::Config config;
+        config.gateway.ipv4 = kGatewayIp;
+        config.gateway.mask = (0u) | (0u << 8) | (255u << 16) | (255u << 24);
+        config.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xA9};
+
+        auto& manager = vgww::relay::PortMapManager::Instance();
+        auto& store = vgww::web::RuleStore::Instance();
+        const auto send_to_lan = [](uint64_t, const uint8_t*, uint32_t) {
+            return true;
+        };
+        const auto teardown = [](uint64_t, bool) {};
+
+        // Clean slate: a Start/Stop cycle resets have_applied_rules_ and drops
+        // any acceptor a previous case left behind.
+        manager.Start(&stack, config, send_to_lan, teardown);
+        manager.Stop();
+        store.AttachFile("");
+        store.Clear();
+
+        const uint16_t wan_port = ProbeFreePort();
+        CHECK(0 != wan_port);
+        const std::string key = "tcp:" + std::to_string(wan_port);
+
+        // R1: LAN target A.
+        store.AddPortMap({"tcp", wan_port, "127.0.0.1", 45678});
+        manager.ApplyRulesForTest();   // builds acceptor with rule_copy = R1
+
+        vgww::web::PortMappingRule snap;
+        const bool r1_present = manager.AcceptorRuleForTest(key, snap);
+        CHECK(r1_present);
+        CHECK(snap.lan_ip == "127.0.0.1");
+        CHECK(snap.lan_port == 45678);
+        const auto loop_r1 = manager.AcceptorLoopForTest(key);
+        CHECK(nullptr != loop_r1);
+
+        // DELETE R1 then POST R2 (same proto:wan_port, different LAN target)
+        // with NO ApplyRules in between - the exact window that caused the bug.
+        store.RemovePortMap(0);
+        store.AddPortMap({"tcp", wan_port, "127.0.0.2", 45679});
+        manager.ApplyRulesForTest();   // must rebuild with rule_copy = R2
+
+        const bool r2_present = manager.AcceptorRuleForTest(key, snap);
+        CHECK(r2_present);
+        CHECK(snap.proto == "tcp");
+        CHECK(snap.wan_port == wan_port);
+        CHECK(snap.lan_ip == "127.0.0.2");   // RED on key-only short-circuit
+        CHECK(snap.lan_port == 45679);
+        const auto loop_r2 = manager.AcceptorLoopForTest(key);
+        CHECK(nullptr != loop_r2);
+        CHECK(loop_r2 != loop_r1);   // a fresh loop captured the new target
+
+        std::printf("P2 target change: lan_ip='%s' lan_port=%u loop_rebuilt=%d\n",
+                    snap.lan_ip.c_str(),
+                    static_cast<unsigned>(snap.lan_port),
+                    loop_r2 != loop_r1 ? 1 : 0);
+
+        // Cleanup: Stop() clears every acceptor and drops the loop ownership.
+        manager.Stop();
+        store.Clear();
+    }
+
+    /// P2 end-to-end: the user-visible symptom was "the rule list shows the
+    /// new target, but established connections still forward to the old one".
+    /// With the idle sweep disabled, the ONLY way an established relay for a
+    /// re-targeted rule can be reclaimed is the ApplyRules content check. This
+    /// drives it through the real RunLoop (no seam) and asserts the old relay
+    /// is torn down GRACEFULLY while a fresh connection reaches the new rule.
+    void TestP2TargetChangeClosesOldRelay() {
+        xtcp::buf::InitPools();
+        NullBackend backend;
+        xtcp::XtcpStack stack(&backend);
+        stack.SetMaxConnections(16);
+
+        vgww::core::Config config;
+        config.gateway.ipv4 = kGatewayIp;
+        config.gateway.mask = (0u) | (0u << 8) | (255u << 16) | (255u << 24);
+        config.gateway.mac = {0x30, 0xFC, 0x68, 0x88, 0xB4, 0xA9};
+        config.portmap.idle_timeout_s = 0;   // no idle-sweep reclaim path
+
+        auto& manager = vgww::relay::PortMapManager::Instance();
+        auto& store = vgww::web::RuleStore::Instance();
+        manager.Stop();
+        store.AttachFile("");
+        store.Clear();
+
+        const uint16_t wan_port = ProbeFreePort();
+        CHECK(0 != wan_port);
+        store.AddPortMap({"tcp", wan_port, "127.0.0.1", 45678});
+
+        std::mutex torn_mutex;
+        std::map<uint64_t, bool> torn;
+        const auto send_to_lan = [](uint64_t, const uint8_t*, uint32_t) {
+            return true;
+        };
+        const auto teardown = [&torn_mutex, &torn](uint64_t conn_id, bool g) {
+            std::lock_guard<std::mutex> lock(torn_mutex);
+            torn[conn_id] = g;
+        };
+        const auto was_torn_gracefully = [&torn_mutex, &torn](uint64_t id) {
+            std::lock_guard<std::mutex> lock(torn_mutex);
+            const auto it = torn.find(id);
+            return torn.end() != it && it->second;
+        };
+
+        manager.Start(&stack, config, send_to_lan, teardown);
+        CHECK(WaitFor([&] { return manager.LiveAcceptLoops() >= 1; }, 3000));
+
+        asio::io_context io;
+        asio::ip::tcp::socket old_client(io);
+        std::error_code ec;
+        old_client.connect(asio::ip::tcp::endpoint(
+                               asio::ip::make_address("127.0.0.1"), wan_port),
+                           ec);
+        CHECK(!ec);
+        CHECK(WaitFor([&] { return 0 != manager.LastRelayConnId(); }, 5000));
+        const uint64_t old_conn = manager.LastRelayConnId();
+        CHECK(0 != old_conn);
+        manager.OnStackState(old_conn, 4);
+        CHECK(WaitFor([&] { return manager.RelayCountForTest() >= 1; }, 5000));
+        CHECK(1 == manager.RelayCountForTest());
+
+        // Re-target the same WAN endpoint from LAN A to LAN B.
+        store.RemovePortMap(0);
+        store.AddPortMap({"tcp", wan_port, "127.0.0.2", 45679});
+
+        // The established relay to LAN A must be closed gracefully; no idle
+        // sweep exists to do it, so this is the ApplyRules re-target path.
+        const bool old_closed = WaitFor(
+            [&] {
+                return was_torn_gracefully(old_conn) &&
+                       manager.RelayCountForTest() == 0;
+            },
+            8000);
+        std::printf("P2 end-to-end: old_closed=%d old_conn=%llu live=%zu\n",
+                    old_closed ? 1 : 0,
+                    static_cast<unsigned long long>(old_conn),
+                    manager.RelayCountForTest());
+        CHECK(old_closed);
+        CHECK(was_torn_gracefully(old_conn));
+
+        // The new rule still accepts: a fresh connection reaches a NEW relay.
+        asio::ip::tcp::socket new_client(io);
+        new_client.connect(asio::ip::tcp::endpoint(
+                               asio::ip::make_address("127.0.0.1"), wan_port),
+                           ec);
+        CHECK(!ec);
+        CHECK(WaitFor([&] {
+            return manager.LastRelayConnId() != 0 &&
+                   manager.LastRelayConnId() != old_conn;
+        }, 5000));
+
+        old_client.close(ec);
+        new_client.close(ec);
+        manager.Stop();
+        store.Clear();
+    }
+
     /// P148 A-7: the WAN->LAN backpressure pause leaves the WAN read ARMED, so
     /// no read completion will refresh `last_io` while the chain is paused. The
     /// idle sweep measures `last_io`, so a relay that paused late in its idle
@@ -2534,6 +2709,8 @@ int main() {
     TestP147RelayCapRefusesFlood();
     TestP147PerRuleCapIsolatesOnePort();
     TestP148P212RemovedRuleClosesEstablishedRelays();
+    TestP2TargetChangeRebuildsAcceptor();
+    TestP2TargetChangeClosesOldRelay();
     TestP148A7PausedRelayIsNotReapedAsIdle();
     TestP148FailedBindRetriesWithBackoff();
     TestB312ApplyRulesIsChangeDriven();   // last: it fails one bind on purpose

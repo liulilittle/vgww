@@ -583,14 +583,45 @@ namespace vgww {
                 }
             }
             if (exited) {
-                // Final drain to EOF (the child is gone, the pipe is closed).
+                // Final drain bounded by the SAME deadline. A grandchild that
+                // inherited the pipe write end can outlive the child and keep
+                // the pipe open. Only bytes PeekNamedPipe reports as buffered
+                // are read (never a blocking read past EOF); the deadline is
+                // checked each iteration so even a still-writing pipe cannot
+                // extend the call past timeout_ms. On the normal path all
+                // write ends are closed, PeekNamedPipe reports
+                // ERROR_BROKEN_PIPE and we drain every buffered byte first.
                 for (;;) {
-                    if (!::ReadFile(pipe_read, buf, sizeof(buf), &nread,
-                                    nullptr) ||
-                        0 == nread) {
-                        break;
+                    DWORD avail = 0;
+                    if (!::PeekNamedPipe(pipe_read, nullptr, 0, nullptr,
+                                         &avail, nullptr)) {
+                        break;  // all write ends closed (EOF) or pipe error
                     }
-                    output.append(buf, nread);
+                    const ULONGLONG now = ::GetTickCount64();
+                    if (now >= deadline) {
+                        break;  // bounded by the shared deadline
+                    }
+                    if (avail > 0) {
+                        const DWORD want = static_cast<DWORD>(
+                            std::min(sizeof(buf), static_cast<size_t>(avail)));
+                        if (!::ReadFile(pipe_read, buf, want, &nread,
+                                        nullptr) ||
+                            0 == nread) {
+                            break;
+                        }
+                        output.append(buf, nread);
+                        continue;
+                    }
+                    // No buffered data but a write end is still held by a
+                    // surviving grandchild. Sleep briefly to yield the CPU:
+                    // an anonymous pipe read handle is not a waitable object,
+                    // so WaitForSingleObject would return WAIT_OBJECT_0
+                    // immediately and spin. The next iteration re-checks
+                    // PeekNamedPipe for new data or EOF; the 50ms cap bounds
+                    // the grandchild grace period and the deadline above still
+                    // applies.
+                    ::Sleep(static_cast<DWORD>(
+                        std::min<ULONGLONG>(deadline - now, 50)));
                 }
             }
             ::CloseHandle(pipe_read);

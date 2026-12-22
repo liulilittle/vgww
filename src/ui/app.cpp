@@ -1014,21 +1014,48 @@ namespace vgww {
             }
             // batch37t: a Web POST /api/config is applied on the UI thread through the
             // exact native settings command (write + live apply + failure toast).
-            if (web_config_pending_.exchange(false)) {
-                vgww::core::Config config;
-                std::function<void(bool, const std::string&)> result_sink;
-                {
-                    std::lock_guard<std::mutex> lock(web_config_mutex_);
-                    config = web_config_;
-                    result_sink = std::move(web_config_result_);
+            // U (P2): claim the ENTIRE pending queue under the lock in one atomic
+            // swap. There is no separate pending bool: the queue being non-empty
+            // IS the pending signal. A request arriving after the swap lands in
+            // a fresh queue and is serviced next tick exactly once - it cannot
+            // re-arm an already-cleared flag and cause a double apply.
+            decltype(web_config_queue_) claimed;
+            {
+                std::lock_guard<std::mutex> lock(web_config_mutex_);
+                claimed.swap(web_config_queue_);
+            }
+            if (!claimed.empty()) {
+                if (web_config_tick_probe_) {
+                    web_config_tick_probe_();
                 }
-                if (controller_ != nullptr) {
-                    SaveConfigCmd cmd;
-                    cmd.config = std::move(config);
-                    cmd.result_sink = std::move(result_sink);
-                    controller_->Post(Command{std::move(cmd)});
-                } else if (result_sink) {
-                    result_sink(false, "no UI command worker");
+                for (auto& entry : claimed) {
+                    vgww::core::Config config = std::move(entry.first);
+                    std::function<void(bool, const std::string&)> result_sink =
+                        std::move(entry.second);
+                    if (controller_ != nullptr) {
+                        SaveConfigCmd cmd;
+                        cmd.config = std::move(config);
+                        // C11: copy (not move) the sink into the command. The Web
+                        // applier in main.cpp returns true unconditionally, so the
+                        // POST already answered "applied" and stamped an attempt id;
+                        // ConfigApplyStatus::Record is advanced ONLY through this
+                        // sink. CommandQueue::Post refuses when the worker is down
+                        // or the 64-slot queue is full, destroying the Command (and
+                        // its sink) with no result. Keep our own copy so a refusal
+                        // can still report failure - "returned applied => a result
+                        // must be delivered" (a permanent pending is the worst
+                        // outcome; the disk write already happened). P695 preserved.
+                        cmd.result_sink = result_sink;
+                        if (!controller_->Post(Command{std::move(cmd)})) {
+                            if (result_sink) {
+                                result_sink(
+                                    false,
+                                    "command queue full/worker not running");
+                            }
+                        }
+                    } else if (result_sink) {
+                        result_sink(false, "no UI command worker");
+                    }
                 }
             }
             const bool perf = ::GetEnvironmentVariableW(L"VGWW_PERF", nullptr, 0) != 0;

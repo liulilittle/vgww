@@ -397,7 +397,48 @@ namespace {
         CHECK(lr.AllowUplink(kMac, 100000, clock::now()));
     }
 
-}  // namespace
+    /// BUG-F1: the bucket-capacity floor must cover ONE FULL Ethernet frame
+    /// (1514 B incl. header), not the 1500 B IP MTU. The data plane charges
+    /// `len` = the whole frame (dataplane.cpp:2710), so at low rates the
+    /// capacity is pinned to the floor; a 1500 B floor made every 1501..1514 B
+    /// frame permanently undeliverable for a capped client. These checks use
+    /// the DEFAULT params (the production path) at 1 kbps, where the floor is
+    /// the only thing that decides admission.
+    void TestLowRateAdmitsFullFrame() {
+        // Uplink: a single full 1514 B frame must pass on a fresh bucket.
+        {
+            RateLimiter lr;
+            auto rules = std::make_shared<const std::vector<RateLimitRule>>();
+            const_cast<std::vector<RateLimitRule>&>(*rules).push_back(
+                {kMac, 1, 1});
+            lr.SetRules(rules);
+            const auto t0 = clock::now();
+            CHECK(lr.AllowUplink(kMac, 1514, t0));
+            CHECK(!lr.AllowUplink(kMac, 1, t0));  // bucket spent exactly
+        }
+        // Downlink mirrors the same floor (shared MakeCapacity).
+        {
+            RateLimiter lr;
+            auto rules = std::make_shared<const std::vector<RateLimitRule>>();
+            const_cast<std::vector<RateLimitRule>&>(*rules).push_back(
+                {kMac, 1, 1});
+            lr.SetRules(rules);
+            const auto t0 = clock::now();
+            CHECK(lr.AllowDownlink(kMac, 1514, t0));
+        }
+        // Positive control: a 1500 B frame passes (old floor also allowed it).
+        {
+            RateLimiter lr;
+            auto rules = std::make_shared<const std::vector<RateLimitRule>>();
+            const_cast<std::vector<RateLimitRule>&>(*rules).push_back(
+                {kMac, 1, 1});
+            lr.SetRules(rules);
+            const auto t0 = clock::now();
+            CHECK(lr.AllowUplink(kMac, 1500, t0));
+        }
+    }
+
+    }  // namespace
 
 int main() {
     TestNoRules();
@@ -415,6 +456,7 @@ int main() {
     TestDuplicateRulesFirstWins();
     TestSetRulesAllocationFailureKeepsOldIndex();
     TestActiveGateTracksRules();
+    TestLowRateAdmitsFullFrame();
     if (0 == g_failures) {
         std::puts("test_rate_limiter: ALL PASS");
         return 0;

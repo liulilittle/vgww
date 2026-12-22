@@ -69,6 +69,14 @@ namespace vgww {
             Dataplane(const Dataplane&) = delete;
             Dataplane& operator=(const Dataplane&) = delete;
 
+            /// Unsolicited-RA cadence for a given advertised router lifetime.
+            /// RFC 4861 section 6.2.1 requires AdvDefaultLifetime >=
+            /// MaxRtrAdvInterval, so the period can never exceed the lifetime
+            /// (otherwise the default route expires between two RAs). Keeps
+            /// the lifetime/3 "refresh before expiry" intent, clamped to
+            /// [60s, 600s], with a floor of 1s and a hard cap at `lifetime_s`.
+            static uint32_t RaPeriodFor(uint32_t lifetime_s) noexcept;
+
             /// Test seam: injects an in-memory driver client BEFORE Start().
             /// Production leaves this unset - Start() opens NdisrdClient.
             void SetDriverClient(std::unique_ptr<driver::IDriverClient> client);

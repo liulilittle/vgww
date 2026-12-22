@@ -75,8 +75,13 @@ namespace vgww {
         /// DUID length bound (RFC 8415 section 11.1: 1..128 octets).
         /// batch145: single-sourced with the ui/runtime text checks.
         inline constexpr size_t kDhcp6MaxDuidLen = core::limits::kMaxDuidBytes;
-        /// IA_NA fixed part: IAID(4) + T1(4) + T2(4).
+        /// IA_NA fixed part: IAID(4) + T1(4) + T2(4) (RFC 8415 21.4).
         inline constexpr size_t kDhcp6IaNaMin = 12;
+        /// IA_PD fixed part: IAID(4) + T1(4) + T2(4) (RFC 8415 21.21).
+        inline constexpr size_t kDhcp6IaPdMin = 12;
+        /// IA_TA fixed part: IAID(4) only, NO T1/T2 (RFC 8415 21.5:
+        /// "option-len = 4 + length of IA_TA-options field", lines 5715/5748).
+        inline constexpr size_t kDhcp6IaTaMin = 4;
 
         /// Parsed client request (offsets validated; no heap copies beyond
         /// the two DUIDs).

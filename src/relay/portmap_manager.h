@@ -179,6 +179,35 @@ namespace vgww {
             /// fast the RunLoop happens to poll under load.
             void ApplyRulesForTest() { ApplyRules(); }
 
+            /// P2 test seam: read-only view of the rule an acceptor was built
+            /// from, keyed by "proto:wan_port". The acceptor map is
+            /// manager-thread confined; callers MUST have stopped the manager
+            /// (exactly as ApplyRulesForTest requires). Returns false when no
+            /// acceptor exists for `key`.
+            bool AcceptorRuleForTest(const std::string& key,
+                                     web::PortMappingRule& out) const {
+                const auto it = acceptors_.find(key);
+                if (acceptors_.end() == it) {
+                    return false;
+                }
+                out = it->second.rule;
+                return true;
+            }
+
+            /// P2 test seam: strong ref to the accept loop an acceptor owns.
+            /// Lets a test prove that a target change tore down the stale loop
+            /// (which captured the OLD rule_copy) and built a fresh one, rather
+            /// than merely relabelling the entry. Same threading contract as
+            /// AcceptorRuleForTest (manager must be stopped).
+            std::shared_ptr<std::function<void()>> AcceptorLoopForTest(
+                const std::string& key) const {
+                const auto it = acceptors_.find(key);
+                if (acceptors_.end() == it) {
+                    return nullptr;
+                }
+                return it->second.loop;
+            }
+
             /// P147 P1-7/P1-8 telemetry: current number of live relays. The
             /// map itself is manager-thread only, so the accept/erase paths
             /// publish the size into an atomic (relay_count_) that any thread
@@ -292,6 +321,13 @@ namespace vgww {
             void SweepIdleRelays();
             /// P147 P1-8: number of live relays for one acceptor key.
             size_t RelayCountForKey(const std::string& key) const;
+
+            /// P2: close every established relay dialed for `key`. Used when a
+            /// rule's LAN target changes in place: the acceptor is rebuilt, but
+            /// connections already dialed must not keep forwarding to the old
+            /// target. Mirrors the rule-removal orphan path (graceful teardown,
+            /// collect-then-close because CloseRelay erases from relays_).
+            void CloseRelaysForKey(const std::string& key);
 
             LanSender send_to_lan_;
             RelayTeardown teardown_;

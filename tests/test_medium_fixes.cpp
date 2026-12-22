@@ -779,8 +779,8 @@ namespace {
         // A very small uplink cap for this client: the first frames spend the
         // bucket, then the cap starts dropping. ARP/DHCP/ICMP are exempt, so
         // the burst must be UDP data frames. The bucket capacity is floored at
-        // RateLimiterParams::min_capacity_bytes (1500 B), so the burst has to
-        // carry MORE than that: three 1442-byte frames = 4326 B.
+        // RateLimiterParams::min_capacity_bytes (1514 B, one full frame), so
+        // the burst has to carry MORE than that: three 1442-byte frames = 4326 B.
         CHECK(store.SetRateLimitChecked(
             vgww::web::RateLimitRule{"aa:bb:cc:dd:ee:01", 8, 0}));
         CHECK(WaitFor([&] { return dp.RateLimiterActiveForTest(); }, 3000));
@@ -832,7 +832,7 @@ namespace {
                       3000));
 
         // Exhaust this client's bucket first so any non-exempt frame is sure
-        // to be refused. 8 kbps with the 1500-byte floor: three 1442-byte UDP
+        // to be refused. 8 kbps with the 1514-byte floor: three 1442-byte UDP
         // frames spend more than the capacity.
         CHECK(store.SetRateLimitChecked(
             vgww::web::RateLimitRule{"aa:bb:cc:dd:ee:01", 8, 0}));

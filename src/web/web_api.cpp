@@ -28,14 +28,53 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <array>
 #include <set>
 #include <sstream>
+#include <tuple>
 #include <unordered_set>
 
 namespace vgww {
     namespace web {
 
         namespace {
+            // P279 D2b test seam: invoked once per POST /api/config save, in the
+            // window between the unlocked disk read/merge and the publish lock.
+            // A test may mutate a binding's value in place (same count) to prove
+            // the in-lock content recheck catches a same-count concurrent edit.
+            std::mutex g_config_save_prelock_mutex;
+            std::function<void(const std::string&)> g_config_save_prelock_hook;
+
+            // P279 D2b: compare binding SETS BY CONTENT, not by count. Two
+            // lists of equal size can still differ when one binding's value was
+            // changed in place (same MAC/DUID, new ip/hostname) or when an equal
+            // delete+add churn happened. The key is (identity, ip, hostname) so
+            // any value change is detected. ip is compared numerically (the
+            // wire-order value), hostname as a string.
+            using V4BindingKey =
+                std::tuple<core::MacAddress, uint32_t, std::string>;
+            using V6BindingKey =
+                std::tuple<std::vector<uint8_t>, std::array<uint8_t, 16>,
+                           std::string>;
+
+            std::set<V4BindingKey> V4BindingKeys(
+                const std::vector<core::StaticBinding>& bindings) {
+                std::set<V4BindingKey> keys;
+                for (const auto& b : bindings) {
+                    keys.emplace(b.mac, b.ip, b.hostname);
+                }
+                return keys;
+            }
+
+            std::set<V6BindingKey> V6BindingKeys(
+                const std::vector<core::Dhcp6StaticBinding>& bindings) {
+                std::set<V6BindingKey> keys;
+                for (const auto& b : bindings) {
+                    keys.emplace(b.duid, b.ip, b.hostname);
+                }
+                return keys;
+            }
+
             // The single JSON string escaper lives in http_server.h
             // (web::JsonEscaped). batch121: this file used to carry a private
             // copy that DROPPED every byte below 0x20, so GET /api/console
@@ -104,6 +143,15 @@ namespace vgww {
                 if (v4_ok) {
                     out = core::FormatIpv4(parsed);
                     return true;
+                }
+                // A zone id ("fe80::1%1") is not a literal address the data
+                // plane can enforce: make_address_v6 keeps the scope but
+                // to_bytes() drops it, so the ban would silently match fe80::1
+                // on EVERY interface. Reject it just like batch141 rejected
+                // octal spellings - one canonical spelling at the write
+                // boundary, shared by the POST route and the rules loader.
+                if (std::string::npos != text.find('%')) {
+                    return false;
                 }
                 std::error_code ec;
                 const asio::ip::address_v6 v6 =
@@ -2417,6 +2465,12 @@ namespace vgww {
             std::unique_lock<std::mutex> lock;
         };
 
+        void SetConfigSavePreLockHookForTest(
+            std::function<void(const std::string&)> hook) {
+            std::lock_guard<std::mutex> lock(g_config_save_prelock_mutex);
+            g_config_save_prelock_hook = std::move(hook);
+        }
+
         void RegisterApiLive(HttpServer& server,
                      runtime::Dataplane& dataplane,
                      const core::Config& config,
@@ -2545,6 +2599,18 @@ namespace vgww {
             // /api/status every 2 s, so one unauthenticated tab would flush
             // the ring - and the ring is itself a read route.
             server.SetReadGuard([auth_token](const Request& request) -> Response {
+                // D1: the WebUI token lives in the page's localStorage and can
+                // only be entered FROM that page. Gating the static/embedded
+                // assets would 401 `/` and `/index.html` on a LAN-IP visit, so
+                // the operator could never reach the token input (chicken and
+                // egg). Every sensitive value the page shows comes from a
+                // /api/* data route, and the HTML itself carries no token, so
+                // let everything outside /api/ through and gate only data.
+                // Use "/api/" (with the slash) so a bare "/api" is not treated
+                // as a data route and accidentally opened.
+                if (request.path.rfind("/api/", 0) != 0) {
+                    return Response::Json("{\"ok\":true}");
+                }
                 const AuthTokenSnapshot state =
                     auth_token != nullptr ? auth_token->Get()
                                           : AuthTokenSnapshot{};
@@ -3083,6 +3149,15 @@ namespace vgww {
                     if (key == std::string::npos) {
                         audit("autostart rejected (enabled required)");
                         return Response::Error(400, "enabled required");
+                    }
+                    // F1: this hand-rolled reader is the only key lookup that
+                    // resolved a repeated name instead of refusing it. RFC 8259 4
+                    // leaves duplicates undefined; a last-wins proxy would act on
+                    // a different value than the setter here. Match the stance of
+                    // JsonGetString/JsonGetNumber and refuse the second occurrence.
+                    if (JsonKeyIsDuplicated(request.body, "\"enabled\"", key)) {
+                        audit("autostart rejected (duplicate enabled key)");
+                        return Response::Error(400, "invalid value");
                     }
                     const std::size_t colon =
                         request.body.find(':', key + 9);
@@ -4568,8 +4643,8 @@ namespace vgww {
                                 return Response::Json(
                                     "{\"ok\":true,\"note\":\"applies on restart\"}");
                             };
-                              size_t merged_from_v4 = 0;
-                              size_t merged_from_v6 = 0;
+                              std::set<V4BindingKey> merged_from_v4;
+                              std::set<V6BindingKey> merged_from_v6;
                               // batch112: a binding added at runtime AFTER this
                               // page was rendered is on disk but not in the
                               // submitted document. A full-document replace used
@@ -4756,16 +4831,33 @@ namespace vgww {
                                        }
                                        body = submitted.dump();
                                   }
-                                  // P278 D2b: record what the unlocked read
-                                  // consumed, so the locked section can detect
-                                  // a binding write that landed in between.
-                                  merged_from_v4 =
-                                      disk ? disk->dhcp.static_bindings.size() : 0;
-                                  merged_from_v6 =
-                                      disk ? disk->ipv6.dhcpv6.static_bindings.size()
-                                           : 0;
-                              }
-                              std::string write_error;
+                                   // P278 D2b: record the exact binding CONTENT
+                                   // the unlocked read consumed, so the locked
+                                   // section can detect any binding write that
+                                   // landed in between - even a same-count value
+                                   // change or an equal delete+add churn.
+                                   if (disk) {
+                                       merged_from_v4 = V4BindingKeys(
+                                           disk->dhcp.static_bindings);
+                                       merged_from_v6 = V6BindingKeys(
+                                           disk->ipv6.dhcpv6.static_bindings);
+                                   }
+                               }
+                               // P279 D2b test seam: fire in the unlocked window
+                               // between the merge read and the publish lock so a
+                               // test can deterministically change a binding's
+                               // value in place (same count) and prove the
+                               // in-lock content recheck catches it.
+                               {
+                                   std::function<void(const std::string&)> hook;
+                                   {
+                                       std::lock_guard<std::mutex> lock(
+                                           g_config_save_prelock_mutex);
+                                       hook = g_config_save_prelock_hook;
+                                   }
+                                   if (hook) hook(config_path);
+                               }
+                               std::string write_error;
                               // batch94: hold the per-path config lock while
                               // publishing, so a binding read-modify-write
                               // cannot interleave and republish a stale list.
@@ -4782,29 +4874,33 @@ namespace vgww {
                                   return Response::Error(500,
                                                          "config save failed");
                               }
-                              // P278 D2b: close the lost-update window. The
-                              // merge above ran unlocked, so a binding added
-                              // after that read and before this lock would be
-                              // erased by the full-document replace below.
-                              // Re-read under the lock; if either binding set
-                              // grew, the merged document is stale - redo the
-                              // merge against the fresh disk document and
-                              // publish that.
-                              {
-                                  std::string recheck_error;
-                                  const auto fresh = core::Config::LoadFromFile(
-                                      config_path, recheck_error);
-                                  if (fresh.has_value() &&
-                                      (fresh->dhcp.static_bindings.size() !=
-                                           merged_from_v4 ||
-                                       fresh->ipv6.dhcpv6.static_bindings.size() !=
-                                           merged_from_v6)) {
-                                      audit("config save merged a concurrent "
-                                            "binding change");
-                                      return Response::Error(
-                                          409, "config changed during save");
-                                  }
-                              }
+                               // P278 D2b: close the lost-update window. The
+                               // merge above ran unlocked, so a binding written
+                               // after that read and before this lock would be
+                               // erased by the full-document replace below.
+                               // Re-read under the lock; if either binding set
+                               // CHANGED IN CONTENT (not merely in count) - a
+                               // new/removed binding, an in-place value change,
+                               // or an equal delete+add churn - the merged
+                               // document is stale, so refuse (409) and let the
+                               // operator retry against the current document.
+                               {
+                                   std::string recheck_error;
+                                   const auto fresh = core::Config::LoadFromFile(
+                                       config_path, recheck_error);
+                                   if (fresh.has_value() &&
+                                       (V4BindingKeys(
+                                            fresh->dhcp.static_bindings) !=
+                                            merged_from_v4 ||
+                                        V6BindingKeys(
+                                            fresh->ipv6.dhcpv6.static_bindings) !=
+                                            merged_from_v6)) {
+                                       audit("config save merged a concurrent "
+                                             "binding change");
+                                       return Response::Error(
+                                           409, "config changed during save");
+                                   }
+                               }
                               // The loader's own message names the field that
                               // failed (config.cpp ReadInteger/Require*), so
                               // keep it: a 400 that says only "rejected" leaves

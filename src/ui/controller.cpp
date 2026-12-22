@@ -155,6 +155,10 @@ namespace vgww {
                     stats.tcp_dial_failed.load(std::memory_order_relaxed);
                 out.icmp_reply_build_failed =
                     stats.icmp_reply_build_failed.load(std::memory_order_relaxed);
+                out.rate_table_dropped =
+                    stats.rate_table_dropped.load(std::memory_order_relaxed);
+                out.handler_errors =
+                    stats.handler_errors.load(std::memory_order_relaxed);
             }
 
             // --- command bodies (validation first, then mutate) -----------

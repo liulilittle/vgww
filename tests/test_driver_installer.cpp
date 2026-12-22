@@ -2343,6 +2343,90 @@ namespace {
         CHECK(ParsePnputilNdisrdOems("Signer Name : ndisrd\n") == Vec{});
     }
 
+    // A child that spawns a grandchild inheriting the pipe write end and then
+    // exits must NOT make RunProcessCapture hang in its final drain past
+    // `timeout_ms`. The grandchild sleeps 12000ms; with timeout=1500ms the
+    // call must return near the deadline, not after the grandchild.
+    void TestRunProcessCaptureFinalDrainBounded() {
+        wchar_t self[MAX_PATH] = {0};
+        const DWORD got = ::GetModuleFileNameW(nullptr, self, MAX_PATH);
+        CHECK(0 != got && got < MAX_PATH);
+        if (0 == got || got >= MAX_PATH) {
+            return;
+        }
+        const std::wstring exe(self, got);
+
+        std::string out;
+        DWORD code = 0;
+        const ULONGLONG t0 = ::GetTickCount64();
+        const bool ok = vgww::driver::RunProcessCapture(
+            exe, {L"--spawn-hold", L"12000"}, out, code, 1500);
+        const ULONGLONG elapsed = ::GetTickCount64() - t0;
+        // The child exited on its own, so the call reports success. The
+        // critical assertion: bounded by the deadline, not the 12s grandchild.
+        CHECK(ok);
+        CHECK(code == 0);
+        CHECK(elapsed < 8000);
+    }
+
+    // A child that spawns a silent grandchild holding the pipe write end must
+    // not spin a CPU core in the final drain. The grandchild keeps the pipe
+    // open (PeekNamedPipe reports avail==0) but emits nothing, so the drain
+    // loop must throttle rather than poll at zero delay. We measure the
+    // process CPU time consumed during the call and compare it to wall time:
+    // a busy loop burns ~100% of one core (cpu/elapsed ~= 1), a throttled
+    // loop consumes almost none (cpu/elapsed ~= 0). This is a same-process
+    // ratio, immune to absolute-timing jitter on a shared CI machine.
+    void TestRunProcessCaptureFinalDrainNoBusyWait() {
+        wchar_t self[MAX_PATH] = {0};
+        const DWORD got = ::GetModuleFileNameW(nullptr, self, MAX_PATH);
+        CHECK(0 != got && got < MAX_PATH);
+        if (0 == got || got >= MAX_PATH) {
+            return;
+        }
+        const std::wstring exe(self, got);
+
+        auto cpuTicks = []() -> ULONGLONG {
+            FILETIME create{}, exit{}, kernel{}, user{};
+            if (!::GetProcessTimes(::GetCurrentProcess(), &create, &exit,
+                                   &kernel, &user)) {
+                return 0ULL;
+            }
+            const ULONGLONG k =
+                (static_cast<ULONGLONG>(kernel.dwHighDateTime) << 32) |
+                kernel.dwLowDateTime;
+            const ULONGLONG u =
+                (static_cast<ULONGLONG>(user.dwHighDateTime) << 32) |
+                user.dwLowDateTime;
+            return k + u;  // 100ns units
+        };
+
+        std::string out;
+        DWORD code = 0;
+        const ULONGLONG cpu_before = cpuTicks();
+        const ULONGLONG t0 = ::GetTickCount64();
+        const bool ok = vgww::driver::RunProcessCapture(
+            exe, {L"--spawn-hold", L"12000"}, out, code, 1500);
+        const ULONGLONG elapsed = ::GetTickCount64() - t0;
+        const ULONGLONG cpu_after = cpuTicks();
+
+        CHECK(ok);
+        CHECK(code == 0);
+        CHECK(cpu_before > 0);
+        CHECK(cpu_after >= cpu_before);
+        CHECK(elapsed > 0);
+
+        // FILETIME ticks are 100ns; convert to ms for a readable ratio.
+        const ULONGLONG cpu_ms = (cpu_after - cpu_before) / 10000ULL;
+        const ULONGLONG wall_ms = elapsed;
+        std::printf("  [drain] cpu_ms=%llu wall_ms=%llu\n",
+                    static_cast<unsigned long long>(cpu_ms),
+                    static_cast<unsigned long long>(wall_ms));
+        // A throttled drain keeps CPU well below half a core; a busy loop
+        // (cpu ~= wall) fails this. Multiplication avoids a divide-by-zero.
+        CHECK(cpu_ms * 2 < wall_ms);
+    }
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -2398,6 +2482,32 @@ int main(int argc, char** argv) {
             ::Sleep(static_cast<DWORD>(std::atoi(argv[2])));
             return 0;
         }
+        if (mode == "--spawn-hold" && argc > 2) {
+            // Spawn a grandchild that inherits our stdout/stderr (the pipe
+            // write end handed to us by RunProcessCapture) and sleeps. We
+            // exit immediately, so the pipe write end stays held by the
+            // grandchild until its sleep finishes. This is the exact shape
+            // that made the final drain block past timeout_ms.
+            wchar_t path[MAX_PATH] = {0};
+            const DWORD n = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
+            if (0 == n || n >= MAX_PATH) {
+                return 1;
+            }
+            std::wstring cmdline = L"\"" + std::wstring(path, n);
+            cmdline += L"\" --sleep ";
+            cmdline += std::to_wstring(std::atoi(argv[2]));
+            STARTUPINFOW si{};
+            si.cb = sizeof(si);
+            PROCESS_INFORMATION pi{};
+            if (!::CreateProcessW(nullptr, cmdline.data(), nullptr, nullptr,
+                                  TRUE, CREATE_NO_WINDOW, nullptr, nullptr,
+                                  &si, &pi)) {
+                return 1;
+            }
+            ::CloseHandle(pi.hThread);
+            ::CloseHandle(pi.hProcess);
+            return 0;
+        }
     }
 
     RUN(TestFaultClassify);
@@ -2423,6 +2533,8 @@ int main(int argc, char** argv) {
     RUN(TestB119SourcesAreEnglishOnly);
     RUN(TestRunProcessCaptureArgvRoundTrip);
     RUN(TestRunProcessCaptureContract);
+    RUN(TestRunProcessCaptureFinalDrainBounded);
+    RUN(TestRunProcessCaptureFinalDrainNoBusyWait);
     RUN(TestSystemDriversDirResolution);
     RUN(TestEnvValueFitsBuffer);
     RUN(TestLegacyServiceFailureReported);

@@ -843,7 +843,14 @@ namespace vgww {
                 if (prefix_len >= 32) {
                     return 0xFFFFFFFFu;
                 }
-                return (1u << prefix_len) - 1u;
+                // Build the contiguous high 1-run in host order (the shift by
+                // 32 is UB, hence the p==0 guard above), then swap into the
+                // network-order byte layout used by addresses/masks.
+                const uint32_t host = 0xFFFFFFFFu << (32 - prefix_len);
+                return ((host & 0x000000FFu) << 24) |
+                       ((host & 0x0000FF00u) << 8) |
+                       ((host & 0x00FF0000u) >> 8) |
+                       ((host & 0xFF000000u) >> 24);
             }
 
             /// True when one bound IPv4 address shares the configured gateway
@@ -982,7 +989,9 @@ namespace vgww {
                 // Batch-24-D: open the dedicated host-bound (MSTCP) injection
                 // handle for the production driver. Test-injected clients keep
                 // the single-handle fallback so the boundary double is
-                // unaffected (up_adapter stays = adapter).
+                // unaffected (up_adapter stays = adapter). NdisrdClient::Open
+                // must share the device (FILE_SHARE_READ | FILE_SHARE_WRITE) so
+                // this second handle can coexist with the primary LISTEN one.
                 if (nullptr == up_client && !client_injected_) {
                     std::string up_err;
                     auto second = driver::NdisrdClient::Open(up_err);
@@ -993,6 +1002,13 @@ namespace vgww {
                             up_client = std::move(second);
                             up_adapter = sec;
                         }
+                    } else {
+                        // P2: never swallow the second-handle failure. Keep the
+                        // primary-handle fallback, but surface why the dedicated
+                        // MSTCP injection path is unavailable.
+                        std::fprintf(stderr,
+                                     "[vgww] host injection handle unavailable: %s\n",
+                                     up_err.c_str());
                     }
                 }
                 if (nullptr == up_adapter) {
@@ -4099,12 +4115,11 @@ namespace vgww {
                 auto last_dump = std::chrono::steady_clock::now();
                 auto last_sys_sample = std::chrono::steady_clock::now() -
                                        std::chrono::seconds(1);
-                // Unsolicited RA cadence: lifetime/3, clamped to [60s, 600s]
-                // so clients refresh default routes long before expiry.
+                // Unsolicited RA cadence: lifetime/3, clamped to [60s, 600s],
+                // then hard-capped at the lifetime (RFC 4861 section 6.2.1)
+                // so small lifetimes still let clients refresh before expiry.
                 const uint32_t ra_lifetime = config.ipv6.ra_lifetime_s;
-                const uint32_t ra_period_s =
-                    ra_lifetime / 3 < 60 ? 60
-                        : (ra_lifetime / 3 > 600 ? 600 : ra_lifetime / 3);
+                const uint32_t ra_period_s = Dataplane::RaPeriodFor(ra_lifetime);
                 auto last_ra = std::chrono::steady_clock::now() -
                                std::chrono::seconds(ra_period_s);
                 while (running.load()) {
@@ -4284,9 +4299,14 @@ namespace vgww {
                 // the driver attributes it to the port it will actually leave.
                 ib.m_hAdapter = batch.handle;
                 if (config.vlan.enabled()) {
-                    // Shift the 14-byte Ethernet header body back by 4 to make
-                    // room, then splice TPID (0x8100) + TCI (PCP/DEI/VID).
-                    std::memcpy(ib.m_IBuffer, frame, net::kEthernetHeaderLen);
+                    // Shift the 14-byte Ethernet II header body back by the
+                    // 4-byte tag to make room, then splice TPID (0x8100) + TCI
+                    // (PCP/DEI/VID). 802.1Q layout is
+                    // dst(6)|src(6)|TPID(2)|TCI(2)|inner-ethertype(2)|payload:
+                    // copy only the 12-byte MAC pair so the original ethertype
+                    // is not overwritten, then relocate it to [16..17].
+                    std::memcpy(ib.m_IBuffer, frame,
+                                net::kEthernetHeaderLen - 2);
                     ib.m_IBuffer[12] =
                         static_cast<uint8_t>(net::kEthertypeVlan8021Q >> 8);
                     ib.m_IBuffer[13] =
@@ -4295,6 +4315,8 @@ namespace vgww {
                         static_cast<uint8_t>((config.vlan.id & 0x0FFF) >> 8);
                     ib.m_IBuffer[15] =
                         static_cast<uint8_t>(config.vlan.id & 0x0FFF);
+                    ib.m_IBuffer[16] = frame[12];  // original ethertype, high
+                    ib.m_IBuffer[17] = frame[13];  // original ethertype, low
                     std::memcpy(ib.m_IBuffer + net::kVlanEthernetHeaderLen,
                                 frame + net::kEthernetHeaderLen,
                                 len - net::kEthernetHeaderLen);
@@ -5160,6 +5182,31 @@ namespace vgww {
         // safe when no v6 server was assembled (bypass / ipv6 off / dhcpv6
         // off) and degrades to an empty or false result.
         // ------------------------------------------------------------------
+        // P1: unsolicited-RA cadence for a given advertised router lifetime.
+        // RFC 4861 section 6.2.1 requires AdvDefaultLifetime >=
+        // MaxRtrAdvInterval. The old fixed [60s,600s] clamp made the period
+        // larger than the lifetime for every lifetime < 60s, so the client's
+        // default route expired in the tail of each interval and IPv6 outbound
+        // traffic dropped out periodically. Keep the lifetime/3 "refresh long
+        // before expiry" intent, but cap the result at the lifetime itself.
+        uint32_t Dataplane::RaPeriodFor(uint32_t lifetime_s) noexcept {
+            uint32_t period = lifetime_s / 3;
+            if (period < 60) {
+                period = 60;
+            }
+            if (period > 600) {
+                period = 600;
+            }
+            if (period < 1) {
+                period = 1;
+            }
+            // Hard RFC 4861 cap: never let the RA interval outlive the route.
+            if (period > lifetime_s) {
+                period = lifetime_s;
+            }
+            return period;
+        }
+
         // P2: the ONE definition of "is this address on the gateway's own LAN".
         // The device list filters on it and ClientRate.lan reports it, so the
         // two can never disagree (C6). v4: inside gateway.ipv4/mask. v6: inside

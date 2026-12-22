@@ -23,6 +23,16 @@
 namespace vgww {
     namespace driver {
 
+        /// Share mode used by NdisrdClient::Open. The production dataplane
+        /// opens a SECOND concurrent handle (the dedicated MSTCP injection
+        /// handle), so Open must permit sharing - mirroring the installer's
+        /// device probe (FILE_SHARE_READ | FILE_SHARE_WRITE). Never 0
+        /// (exclusive): a driver that honours it would fail the second handle
+        /// with ERROR_SHARING_VIOLATION and lose host MSTCP replies. Exposed
+        /// with external linkage so a headless test can pin the contract.
+        extern const DWORD kDeviceShareMode =
+            FILE_SHARE_READ | FILE_SHARE_WRITE;
+
         namespace {
 
             constexpr wchar_t kDeviceName[] = L"\\\\.\\Ndisrd";
@@ -342,7 +352,8 @@ namespace vgww {
 
         std::unique_ptr<NdisrdClient> NdisrdClient::Open(std::string& error) {
             HandleGuard device(::CreateFileW(kDeviceName, GENERIC_READ | GENERIC_WRITE,
-                                             0, nullptr, OPEN_EXISTING, 0, nullptr));
+                                             kDeviceShareMode, nullptr, OPEN_EXISTING,
+                                             0, nullptr));
             if (INVALID_HANDLE_VALUE == device.Get()) {
                 const DWORD last = ::GetLastError();
                 if (ERROR_FILE_NOT_FOUND == last || ERROR_PATH_NOT_FOUND == last) {

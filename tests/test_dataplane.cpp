@@ -514,6 +514,37 @@ namespace {
         return false;
     }
 
+    // P2 regression: an 802.1Q reply must preserve the ORIGINAL Ethernet II
+    // ethertype in the INNER type field. 802.1Q layout is
+    // dst(6)|src(6)|TPID(2)|TCI(2)|inner-ethertype(2)|payload, so the original
+    // ethertype must land at [16..17]. The buggy splice copied all 14 header
+    // bytes then overwrote [12..15] with TPID/TCI, destroying the original
+    // ethertype and leaving [16..17] value-initialised to 0x0000 - every VLAN
+    // reply then carried an unknown L3 type.
+    bool ContainsVlanReplyWithInnerEthertype(
+        const std::vector<std::vector<uint8_t>>& down,
+        uint16_t vid, const WireMac& dst_mac, uint16_t inner_ethertype) {
+        for (const auto& f : down) {
+            if (f.size() < kEthernetHeaderLen + kVlanTagLen + 2) {
+                continue;
+            }
+            if (!(f[12] == 0x81 && f[13] == 0x00)) {
+                continue;  // not tagged
+            }
+            if (((f[14] << 8) | f[15]) != (vid & 0x0FFF)) {
+                continue;  // wrong VID
+            }
+            if (std::memcmp(f.data(), dst_mac.data(), kMacAddrLen) != 0) {
+                continue;  // wrong dst MAC
+            }
+            const uint16_t inner = static_cast<uint16_t>((f[16] << 8) | f[17]);
+            if (inner == inner_ethertype) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     std::vector<uint8_t> BuildArpRequest() {
         std::vector<uint8_t> f(kArpFrameLen, 0);
         BuildArpFrame(f.data(), ArpOperation::kRequest, kClientMac, kClientIp,
@@ -1953,6 +1984,67 @@ namespace {
         std::fprintf(stderr, "[vlan] tagged rx/tx and cross-VLAN isolation OK\n");
     }
 
+    // P2: the VLAN re-tag splice must preserve each reply's original Ethernet
+    // II ethertype in the 802.1Q INNER type field at [16..17]. The buggy splice
+    // copied all 14 header bytes and then overwrote [12..15] (TPID/TCI), so
+    // the original ethertype was destroyed and the value-initialised [16..17]
+    // stayed 0x0000 - every VLAN reply then carried an unknown L3 type.
+    // This drives all three reply families (ARP/IPv4/IPv6) through the real
+    // data plane and asserts each inner ethertype byte-for-byte.
+    void RunVlanInnerEthertypeScenario() {
+        vgww::core::Config cfg;
+        cfg.adapter = "TestNIC";
+        cfg.gateway.ipv4 = kGatewayIp;
+        cfg.gateway.mask = (0u) | (0u << 8) | (255u << 16) | (255u << 24);
+        cfg.gateway.mac = kGatewayMac;
+        cfg.ipv6.enabled = true;
+        cfg.ipv6.ula_prefix = {0xFD, 0x00, 0x11, 0x22, 0x33, 0x44,
+                               0x55, 0x66, 0, 0, 0, 0, 0, 0, 0, 0};
+        cfg.ipv6.prefix_len = 64;
+        cfg.perf.workers = 2;
+        cfg.perf.ring_capacity = 256;
+        cfg.perf.max_conns = 64;
+        cfg.perf.dial_timeout_ms = 400;
+        cfg.vlan.id = 100;
+
+        auto fake = std::make_unique<TestDriverClient>();
+        TestDriverClient* raw = fake.get();
+        vgww::runtime::Dataplane dataplane(cfg);
+        dataplane.SetDriverClient(std::move(fake));
+        std::string error;
+        CHECK(dataplane.Start(error));
+
+        // ARP reply must keep inner ethertype 0x0806.
+        raw->InjectNow(TagFrame(BuildArpRequest(), 100));
+        CHECK(WaitFor(
+            [&] {
+                return ContainsVlanReplyWithInnerEthertype(
+                    raw->SentDown(), 100, kClientMac, kEthertypeArp);
+            },
+            3000));
+
+        // IPv4 ICMP echo reply must keep inner ethertype 0x0800.
+        raw->InjectNow(TagFrame(BuildEchoRequest(32), 100));
+        CHECK(WaitFor(
+            [&] {
+                return ContainsVlanReplyWithInnerEthertype(
+                    raw->SentDown(), 100, kClientMac, kEthertypeIpv4);
+            },
+            3000));
+
+        // IPv6 ICMP echo reply must keep inner ethertype 0x86DD.
+        raw->InjectNow(TagFrame(BuildV6EchoRequest(16), 100));
+        CHECK(WaitFor(
+            [&] {
+                return ContainsVlanReplyWithInnerEthertype(
+                    raw->SentDown(), 100, kClientMac, kEthertypeIpv6);
+            },
+            3000));
+
+        dataplane.Stop();
+        std::fprintf(stderr, "[vlan] inner ethertype preserved for ARP/v4/v6\n");
+    }
+
     // P145-D: the echo-reply builder admits frames up to 1514 bytes
     // (kMaxEchoReplyFrameBytes, icmp.h), but AppendDown's send cap is 1514
     // minus the 4-byte 802.1Q tag when the access VLAN is enabled. A reply
@@ -2499,6 +2591,69 @@ namespace {
             CHECK(binding.bound);
             CHECK(binding.is_up);
             CHECK(binding.media_connected);
+            CHECK(binding.gateway_in_subnet);
+            std::string stop_error;
+            CHECK(dataplane.Stop(stop_error));
+        }
+
+        // D1: non-byte-aligned prefix (/25). gateway 192.168.1.0/25 and
+        // bound address 192.168.1.128/25 are DIFFERENT subnets. The old
+        // host-order mask (1u<<25)-1 = 0x01FFFFFF made both ANDs equal,
+        // producing a false gateway_in_subnet=true.
+        // Network order: first octet in the LOW byte (0x0001A8C0 = 192.168.1.0).
+        {
+            vgww::core::Config cfg25 = cfg;
+            cfg25.gateway.ipv4 =
+                static_cast<uint32_t>(192u | (168u << 8) | (1u << 16));
+            cfg25.gateway.mask = static_cast<uint32_t>(
+                255u | (255u << 8) | (255u << 16) | (128u << 24));
+            std::vector<AdapterEntry> entries25;
+            AdapterEntry e = e1;
+            e.is_up = true;
+            e.media_connected = true;
+            e.ipv4.clear();
+            e.ipv4.push_back({static_cast<uint32_t>(192u | (168u << 8) |
+                                                    (1u << 16) | (128u << 24)),
+                              25});
+            entries25.push_back(e);
+            auto fake = std::make_unique<MatcherDriverClient>(entries25);
+            vgww::runtime::Dataplane dataplane(cfg25);
+            dataplane.SetDriverClient(std::move(fake));
+            std::string error;
+            CHECK(dataplane.Start(error));
+            const vgww::runtime::Dataplane::AdapterBinding binding =
+                dataplane.GetAdapterBinding();
+            CHECK(binding.bound);
+            CHECK(!binding.gateway_in_subnet);
+            std::string stop_error;
+            CHECK(dataplane.Stop(stop_error));
+        }
+
+        // D1: same /25 subnet: gateway 192.168.1.0/25 and bound address
+        // 192.168.1.50/25 MUST report gateway_in_subnet=true.
+        {
+            vgww::core::Config cfg25 = cfg;
+            cfg25.gateway.ipv4 =
+                static_cast<uint32_t>(192u | (168u << 8) | (1u << 16));
+            cfg25.gateway.mask = static_cast<uint32_t>(
+                255u | (255u << 8) | (255u << 16) | (128u << 24));
+            std::vector<AdapterEntry> entries25;
+            AdapterEntry e = e1;
+            e.is_up = true;
+            e.media_connected = true;
+            e.ipv4.clear();
+            e.ipv4.push_back({static_cast<uint32_t>(192u | (168u << 8) |
+                                                    (1u << 16) | (50u << 24)),
+                              25});
+            entries25.push_back(e);
+            auto fake = std::make_unique<MatcherDriverClient>(entries25);
+            vgww::runtime::Dataplane dataplane(cfg25);
+            dataplane.SetDriverClient(std::move(fake));
+            std::string error;
+            CHECK(dataplane.Start(error));
+            const vgww::runtime::Dataplane::AdapterBinding binding =
+                dataplane.GetAdapterBinding();
+            CHECK(binding.bound);
             CHECK(binding.gateway_in_subnet);
             std::string stop_error;
             CHECK(dataplane.Stop(stop_error));
@@ -3545,9 +3700,33 @@ void TestB306IdleRegistrySweepIsFree() {
     dataplane.Stop();
 }
 
+    // P1: RFC 4861 section 6.2.1 requires AdvDefaultLifetime >=
+    // MaxRtrAdvInterval. The RA cadence must therefore never exceed the
+    // advertised lifetime, including the small lifetimes (1..59s) the config
+    // accepts, where the old fixed 60s floor left clients with no default
+    // route for the tail of every period.
+    void TestRaPeriodNeverExceedsLifetime() {
+        using vgww::runtime::Dataplane;
+        const uint32_t samples[] = {1, 2, 3, 7, 29, 30, 59, 60, 61, 120,
+                                    180, 599, 600, 601, 1800, 3600};
+        for (uint32_t lifetime : samples) {
+            const uint32_t period = Dataplane::RaPeriodFor(lifetime);
+            CHECK(period <= lifetime);
+            CHECK(period >= 1);
+        }
+        CHECK(Dataplane::RaPeriodFor(1) <= 1);
+        CHECK(Dataplane::RaPeriodFor(30) <= 30);
+        CHECK(Dataplane::RaPeriodFor(59) <= 59);
+        CHECK(Dataplane::RaPeriodFor(60) <= 60);
+        CHECK(Dataplane::RaPeriodFor(180) <= 180);
+        CHECK(Dataplane::RaPeriodFor(1800) <= 1800);
+        CHECK(Dataplane::RaPeriodFor(1800) == 600);
+    }
+
 int main() {
     std::setvbuf(stderr, nullptr, _IONBF, 0);
     SetUnhandledExceptionFilter(CrashFilter);
+    TestRaPeriodNeverExceedsLifetime();
     TestP31AppendDownRejectsRuntFrames();
     RunTxSendFailureIsCountedScenario();
     TestUdpRelaySyncSend();
@@ -3561,6 +3740,7 @@ int main() {
     RunAdapterDiagnosticsScenario();
     RunAdapterLinkDiagnosticsScenario();
     RunVlanScenarios();
+    RunVlanInnerEthertypeScenario();
     RunIcmpReplySizeIsAccountedScenario();
     RunIcmp6ReplySizeIsAccountedScenario();
     RunOverlongReportedLengthIsDroppedScenario();

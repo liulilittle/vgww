@@ -136,6 +136,36 @@ for (const k of published) {
   if (!inNative && !inWeb) unread.push(k);
 }
 
+// --- 3b. Controller-to-dashboard DATA-FLOW ---------------------------------
+// P2 (LoadCounters miss): a counter can be READ by the dashboard and still be
+// dead - if the controller never ASSIGNS it, the snapshot field stays at its
+// default 0 forever. The check above ("is the key read by a console?") went
+// green for `rate_table_dropped` / `handler_errors` even though LoadCounters
+// mirrored neither: dashboard.cpp summed both into the faults tile, but the
+// snapshot value was always 0. A reader exists; the producer is missing.
+//
+// Contract: every `counters.<k>` the native dashboard READS must be ASSIGNED
+// by the controller (LoadCounters for plane counters, Collect for the two
+// relay counters). This is the whole bug class, not just these two fields.
+const controller = read('src/ui/controller.cpp');
+const dashboard = read('src/ui/pages/dashboard.cpp');
+
+const dashboardReadSet = new Set();
+for (const m of dashboard.matchAll(/counters\.([a-z][a-z0-9_]*)\b(?![\s]*=(?!=))/g)) {
+  dashboardReadSet.add(m[1]);
+}
+const controllerAssignedSet = new Set();
+for (const m of controller.matchAll(/\b(?:out|counters)\.([a-z][a-z0-9_]*)\s*=(?!=)/g)) {
+  controllerAssignedSet.add(m[1]);
+}
+if (dashboardReadSet.size === 0) {
+  fail('parsed 0 `counters.<k>` reads from dashboard.cpp - pattern drifted, this gate would pass forever');
+}
+if (controllerAssignedSet.size === 0) {
+  fail('parsed 0 counter assignments from controller.cpp - pattern drifted, this gate would pass forever');
+}
+const unmapped = [...dashboardReadSet].filter((k) => !controllerAssignedSet.has(k)).sort();
+
 // --- 1d. Array-valued members of /api/status -------------------------------
 // P266: the scalar sweep below still missed the ARRAY shape. `\"name\":[` is a
 // list, not a scalar, so the negative lookahead skipped it entirely - the same
@@ -200,14 +230,15 @@ for (const k of scalarKeys) {
   if (!inNative && !inWeb) unreadScalars.push(k);
 }
 
-if (unread.length > 0 || unreadObjectKeys.length > 0 || unreadScalars.length > 0 || unreadArrays.length > 0) {
-  const total = unread.length + unreadObjectKeys.length + unreadScalars.length + unreadArrays.length;
+if (unread.length > 0 || unreadObjectKeys.length > 0 || unreadScalars.length > 0 || unreadArrays.length > 0 || unmapped.length > 0) {
+  const total = unread.length + unreadObjectKeys.length + unreadScalars.length + unreadArrays.length + unmapped.length;
   console.error(`FAIL ${NAME}: ${total} /api/status key(s) are published but rendered by NEITHER console - the data plane counts them and no operator can see them:`);
   for (const k of unread) console.error(`  - stats.${k}`);
   for (const k of unreadObjectKeys) console.error(`  - ${k}`);
   for (const k of unreadScalars) console.error(`  - ${k} (top-level)`);
   for (const k of unreadArrays) console.error(`  - ${k} (array)`);
-  console.error(`  ${published.length} stats key(s) + ${[...byObject].reduce((a, [, v]) => a + v.length, 0)} sibling key(s) + ${scalarKeys.length} top-level scalar(s) + ${arrayKeys.length} array(s) checked`);
+  for (const k of unmapped) console.error(`  - counters.${k} (dashboard reads it, but LoadCounters/Collect never assigns it - snapshot value is always 0)`);
+  console.error(`  ${published.length} stats key(s) + ${[...byObject].reduce((a, [, v]) => a + v.length, 0)} sibling key(s) + ${scalarKeys.length} top-level scalar(s) + ${arrayKeys.length} array(s) checked; ${dashboardReadSet.size} dashboard counters checked for controller assignment`);
   process.exit(1);
 }
 

@@ -30,9 +30,16 @@ namespace vgww {
         struct RateLimiterParams {
             /// How many seconds of steady-state rate a subscriber may burst.
             double burst_seconds = 1.0;
-            /// Absolute floor on bucket capacity (bytes): a single frame must
-            /// always fit, otherwise even idle clients get dropped.
-            size_t min_capacity_bytes = 1500;
+            /// Absolute floor on bucket capacity (bytes): a single full
+            /// Ethernet frame must always fit, otherwise even idle clients get
+            /// dropped. The data plane charges `len` = the whole frame
+            /// (14 B header + up to 1500 B payload = 1514 B), so the floor is
+            /// the frame size, not the 1500 B IP MTU. This build does not
+            /// define JUMBO_FRAME_SUPPORTED (the driver's MAX_ETHER_FRAME is
+            /// 1514) and the other data-plane paths hard-cap frames at 1514.
+            /// A 1500 B floor pinned every 1501..1514 B frame of a low-rate
+            /// client permanently undeliverable (BUG-F1).
+            size_t min_capacity_bytes = 1514;
         };
 
         /// One rate-limit rule: 0 kbps means "no cap" for that direction.
@@ -94,7 +101,7 @@ namespace vgww {
             /// One token bucket.
             struct Bucket {
                 double tokens = 0.0;
-                size_t capacity = 1500;  ///< bytes
+                size_t capacity = 1514;  ///< bytes: one full frame (BUG-F1)
                 uint32_t rate_kbps = 0;  ///< rule rate the capacity was built for (C7)
                 std::chrono::steady_clock::time_point last;
                 bool fresh = true;  ///< never touched before

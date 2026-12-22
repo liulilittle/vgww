@@ -141,6 +141,13 @@ namespace {
         return v;
     }
 
+    /// IA_TA payload: IAID(4) only (RFC 8415 21.5: no T1/T2).
+    std::vector<uint8_t> IaTaPayload(uint32_t iaid) {
+        std::vector<uint8_t> v;
+        PushU32(v, iaid);
+        return v;
+    }
+
     /// Builds a full client request frame (UDP 546 -> 547) with the given
     /// raw DHCPv6 payload bytes.
     std::vector<uint8_t> BuildFrameRaw(const std::vector<uint8_t>& payload,
@@ -4109,11 +4116,13 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     // so the final CHECK fails. Falsifiability: moving the inner walk out of
     // the guard (or rejecting a second IA_NA) makes ParseDhcp6Frame return
     // false and turns that CHECK green.
-    // P156 (user-decided plan B): IA_TA and IA_PD are IA containers just like
-    // IA_NA (RFC 8415 21.23: IAID + T1 + T2 + IA_PD-options). Only their
-    // presence is recorded, but a container shorter than its 12-byte fixed
-    // part, or one whose inner options do not consume it exactly, is
-    // malformed and must be discarded rather than silently accepted.
+    // P156 (user-decided plan B): IA containers are structurally validated
+    // even though only their presence is recorded. A container shorter than
+    // its fixed part, or one whose inner options do not consume it exactly,
+    // is malformed and must be discarded. The fixed part is 12 bytes for
+    // IA_PD (RFC 8415 21.21: IAID + T1 + T2) but only 4 bytes for IA_TA
+    // (RFC 8415 21.5: IAID only, no T1/T2). An 11-byte IA_TA is therefore
+    // still invalid: 4 fixed + 7 trailing bytes cannot form a complete TLV.
     void TestP156IaTaIaPdInnerStructureIsChecked() {
         Dhcp6View view;
 
@@ -4163,6 +4172,70 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
             std::vector<uint8_t> p = {kDhcp6MsgSolicit, 0, 0, 0x74};
             PushOption(p, kDhcp6OptClientId, kClientDuid);
             PushOption(p, kDhcp6OptIaPd, IaNaPayload(3, false, nullptr));
+            auto f = BuildFrameRaw(p, kClientLl, kDhcp6ClientPort,
+                                   kDhcp6ServerPort);
+            CHECK(ParseDhcp6Frame(f.data(), f.size(), view));
+        }
+    }
+
+    // P2 BUG (G hunter, RFC 8415 confirmed): IA_TA (option 4) has a 4-byte
+    // fixed part (IAID only, NO T1/T2 - 21.5 lines 5715/5748), unlike IA_NA
+    // (21.4) and IA_PD (21.21) which are 12 bytes. The old code shared the
+    // IA_PD branch and used kDhcp6IaNaMin=12, so every legal 4-byte IA_TA was
+    // discarded as malformed (and, in a REQUEST, took the lawful IA_NA with it).
+    //
+    // RED contract: on HEAD the legal IA_TA cases fail (olen<12) while the
+    // 12-byte positive control passes. Falsifiability: restoring the 12-byte
+    // lower bound turns every legal-IA_TA CHECK below red again.
+    void TestIaTaFixedPartIsFourBytes() {
+        Dhcp6View view;
+
+        // [A] SOLICIT + ClientId + a legal 4-byte IA_TA must parse.
+        {
+            std::vector<uint8_t> p = {kDhcp6MsgSolicit, 0, 0, 0x81};
+            PushOption(p, kDhcp6OptClientId, kClientDuid);
+            PushOption(p, kDhcp6OptIaTa, IaTaPayload(7));
+            auto f = BuildFrameRaw(p, kClientLl, kDhcp6ClientPort,
+                                   kDhcp6ServerPort);
+            std::fprintf(stderr, "[p2-ia-ta] legal 4-byte parsed=%d\n",
+                         ParseDhcp6Frame(f.data(), f.size(), view) ? 1 : 0);
+            CHECK(ParseDhcp6Frame(f.data(), f.size(), view));
+        }
+
+        // [C] user-visible: REQUEST with a legal IA_NA(12) and a legal
+        // IA_TA(4) must parse the whole frame (no rx_dropped).
+        {
+            std::vector<uint8_t> p = {kDhcp6MsgRequest, 0, 0, 0x82};
+            PushOption(p, kDhcp6OptClientId, kClientDuid);
+            PushOption(p, kDhcp6OptServerId, kServerDuid);
+            PushOption(p, kDhcp6OptIaNa, IaNaPayload(1, false, nullptr));
+            PushOption(p, kDhcp6OptIaTa, IaTaPayload(7));
+            auto f = BuildFrameRaw(p, kClientLl, kDhcp6ClientPort,
+                                   kDhcp6ServerPort);
+            std::fprintf(stderr, "[p2-ia-ta] ia_na+ia_ta REQUEST parsed=%d\n",
+                         ParseDhcp6Frame(f.data(), f.size(), view) ? 1 : 0);
+            CHECK(ParseDhcp6Frame(f.data(), f.size(), view));
+        }
+
+        // [D] IA_TA carrying an inner option (4 + inner TLV) must parse and
+        // the inner option must be consumed exactly.
+        {
+            std::vector<uint8_t> ta = IaTaPayload(7);
+            PushOption(ta, kDhcp6OptStatusCode, std::vector<uint8_t>{0, 0});
+            std::vector<uint8_t> p = {kDhcp6MsgSolicit, 0, 0, 0x83};
+            PushOption(p, kDhcp6OptClientId, kClientDuid);
+            PushOption(p, kDhcp6OptIaTa, ta);
+            auto f = BuildFrameRaw(p, kClientLl, kDhcp6ClientPort,
+                                   kDhcp6ServerPort);
+            CHECK(ParseDhcp6Frame(f.data(), f.size(), view));
+        }
+
+        // [B] positive control: a 12-byte IA_TA (IAID + pseudo T1/T2 = two
+        // zero-valued inner TLVs) still parses - backward compatibility.
+        {
+            std::vector<uint8_t> p = {kDhcp6MsgSolicit, 0, 0, 0x84};
+            PushOption(p, kDhcp6OptClientId, kClientDuid);
+            PushOption(p, kDhcp6OptIaTa, IaNaPayload(3, false, nullptr));
             auto f = BuildFrameRaw(p, kClientLl, kDhcp6ClientPort,
                                    kDhcp6ServerPort);
             CHECK(ParseDhcp6Frame(f.data(), f.size(), view));
@@ -4336,6 +4409,7 @@ static void TestB81DumpLeasesDoesNotStallLockHolders() {
     TestP154ServerIdAndIaRules();
     TestClassifierDhcpV6();
     TestP156IaTaIaPdInnerStructureIsChecked();
+    TestIaTaFixedPartIsFourBytes();
     TestP155O2SecondIaNaInnerBypass();
     TestP261SharedDnsListReachesBothProtocols();
     if (0 == g_failures) {

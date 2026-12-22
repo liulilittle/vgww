@@ -72,6 +72,7 @@ function p278Mutations() {
         'the drops tile names its six sources, not one of them',
         'P278 drops total and tooltip use the bridge API source and exact source labels',
         'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
+        'P279: saturated counters still render the dashboard tiles',
       ],
       mutate: (source) => replaceExactlyOnce(source,
         '{ path: "bridge.neighbor_rejections", slot: 5 }',
@@ -100,6 +101,7 @@ function p278Mutations() {
         'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
         'every dashboard counter uses the same number formatting',
         'a missing counter shows a number, never the word undefined',
+        'P279: saturated counters still render the dashboard tiles',
       ],
       mutate: (source) => replaceExactlyOnce(source,
         'const dropTotal = dashboardTotal(dropParts);',
@@ -112,12 +114,12 @@ function p278Mutations() {
         'the Web console counts every loss source the native UI sums',
         'the Web console faults tile matches the native faults total',
         'the Web console has a separate limits-and-faults tile matching the native set',
-        'the faults tile exposes the same twelve-source breakdown as the native',
         'P278 drops total and tooltip use the bridge API source and exact source labels',
         'P278 faults total and tooltip use the same twelve named sources',
         'P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation',
         'P278 preserves quoted unsafe uint64 fault sources in both total and tooltip',
         'every dashboard counter uses the same number formatting',
+        'P279: saturated counters still render the dashboard tiles',
       ],
       mutate: (source) => replaceExactlyOnce(source,
         'return parts.reduce((total, part) => addDashboardCounters(total, part.value), "0");',
@@ -347,8 +349,8 @@ function runP278MutationMatrix(repoRoot) {
     writeFileSync(join(wwwDir, 'index.html'), product, 'utf8');
     const baselineBefore = await runWebLogicOnceInWorker(tempRoot, runnerPath);
     const baselineBeforeOk = baselineBefore.code === 0 &&
-      baselineBefore.output.includes('OK web_logic (182 console flow case(s)');
-    console.log(`BASELINE pristine ${baselineBeforeOk ? '182/182 GREEN' : 'FAIL'}`);
+      baselineBefore.output.includes('OK web_logic (200 console flow case(s)');
+    console.log(`BASELINE pristine ${baselineBeforeOk ? '200/200 GREEN' : 'FAIL'}`);
     if (!baselineBeforeOk) {
       console.error(baselineBefore.output.trim());
       failed = true;
@@ -357,8 +359,8 @@ function runP278MutationMatrix(repoRoot) {
       if (matrix.failures.length || matrix.total !== mutations.length) failed = true;
       const baselineAfter = await runWebLogicOnceInWorker(tempRoot, runnerPath);
       const baselineAfterOk = baselineAfter.code === 0 &&
-        baselineAfter.output.includes('OK web_logic (182 console flow case(s)');
-      console.log(`BASELINE restored ${baselineAfterOk ? '182/182 GREEN' : 'FAIL'}`);
+        baselineAfter.output.includes('OK web_logic (200 console flow case(s)');
+      console.log(`BASELINE restored ${baselineAfterOk ? '200/200 GREEN' : 'FAIL'}`);
       if (!baselineAfterOk) {
         console.error(baselineAfter.output.trim());
         failed = true;
@@ -3289,6 +3291,50 @@ cases.push(['bridge ports and the ULA prefix are checked against the loader', as
   eq(posts(), before + 1, 'blank bridge names with the bridge off must save');
 }]);
 
+// BUG-1: the main adapter (path "adapter") shares the isAdapter branch with the
+// two bridge ports, but the "both set and different" cross-check
+// (config.cpp:1501-1512) applies ONLY to bridge.upstream / bridge.downstream.
+// config.adapter has just a length cap (config.cpp:1525). With the bridge on,
+// the main adapter must still be free to be blank or to match a bridge port.
+cases.push(['a blank main adapter is legal while the bridge is enabled', async () => {
+  const posts = () => requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').length;
+  resetSettingsForm();
+  configPayload = SERVER_CONFIG;
+  await sandbox.loadSettings(true);
+  nodeFor('#set-bridge-enabled').checked = true;
+  nodeFor('#set-bridge-up').value = 'Ethernet 1';
+  nodeFor('#set-bridge-down').value = 'Ethernet 2';
+
+  // The "both set" rule (config.cpp:1501-1512) applies only to the two bridge
+  // names; the main adapter (path "adapter") has only a length cap. A blank
+  // main adapter is a legal "not configured" state even with the bridge on.
+  const before = posts();
+  nodeFor('#set-adapter').value = '';
+  await sandbox.saveSettings();
+  eq(posts(), before + 1,
+     'a blank main adapter while the bridge is enabled must save');
+}]);
+
+cases.push(['a main adapter equal to bridge.upstream is legal while bridging', async () => {
+  const posts = () => requests.filter(
+    (r) => r.method === 'POST' && r.path === '/api/config').length;
+  resetSettingsForm();
+  configPayload = SERVER_CONFIG;
+  await sandbox.loadSettings(true);
+  nodeFor('#set-bridge-enabled').checked = true;
+  nodeFor('#set-bridge-up').value = 'Ethernet 1';
+  nodeFor('#set-bridge-down').value = 'Ethernet 2';
+
+  // The "different" rule compares bridge.upstream to bridge.downstream only.
+  // A main adapter equal to bridge.upstream is not a violation.
+  const before = posts();
+  nodeFor('#set-adapter').value = 'Ethernet 1';
+  await sandbox.saveSettings();
+  eq(posts(), before + 1,
+     'a main adapter equal to bridge.upstream while the bridge is enabled must save');
+}]);
+
 // batch223: two free-text fields that the loader refuses outright were still
 // sent exactly as typed, and a refusal there kills the WHOLE save with no field
 // named:
@@ -3593,6 +3639,10 @@ cases.push(['detectLang honours every documented fallback in order', async () =>
   ['', null, 'en', 'an empty navigator.language defaults to en'],
     ['ja-JP', 'de', 'de', 'a SAVED choice overrides the browser locale'],
     ['ja-JP', 'not-a-language', 'ja', 'a saved value that is not a language is ignored'],
+    // P576: a crafted/stale localStorage value must not hit Object.prototype.
+    ['ja-JP', 'constructor', 'ja', 'a prototype key is not a language'],
+    ['ja-JP', 'toString', 'ja', 'a prototype method is not a language'],
+    ['ja-JP', '__proto__', 'ja', 'the prototype itself is not a language'],
   ];
   const realNav211 = sandbox.navigator;
   try {
@@ -3958,6 +4008,15 @@ cases.push(['a toast still on screen follows a language switch', async () => {
   setScriptLang('en');
   sandbox.applyI18n(false);
   eq(el.textContent, enText, 'switching back restores the original text');
+
+  // P635: every pure-key toast must go through toastT so it carries the key;
+  // a plain toast(t("key")) freezes the first language for the toast's life.
+  // The autostart-failure branch used toast(t("st.fail")) while its sibling
+  // success branch correctly used toastT("st.ok").
+  ok(/toastT\("st\.fail"/.test(html),
+     'the autostart failure toast must carry its key via toastT');
+  ok(!/toast\(t\("st\.fail"\)/.test(html),
+     'a pure-key toast must not be emitted as a frozen translated string');
 
   // A message built at runtime carries text, not a key, so re-translating it is
   // impossible. What matters is that it is not LOST: the entry survives the
@@ -4380,6 +4439,131 @@ cases.push(['P279: the slower autostart reply does not overwrite the newer inten
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }]);
 
+cases.push(['a slow older autostart POST cannot leave the stale OS state', async () => {
+  // P668: the seq guard only protects the UI reply, not the POST that changes
+  // the registry. Record COMPLETION order (not issue order): if an older POST
+  // finishes after the newer one, the OS ends on the stale value.
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  const cb = nodeFor('#maint-autostart');
+  cb.checked = false;
+  const origFetch = sandbox.fetch;
+  const gate = {};
+  gate.p = new Promise((r) => { gate.release = r; });
+  const completed = [];
+  let n = 0;
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/autostart' && (opt && opt.method) === 'POST') {
+      const value = JSON.parse(opt.body).enabled;
+      const isFirst = (n++ === 0);
+      if (isFirst) await gate.p;
+      completed.push(value);   // completion order = what the OS sees
+      return { ok: true, status: 200, async json() { return { enabled: value }; }, async text() { return JSON.stringify({ enabled: value }); } };
+    }
+    return origFetch(path, opt);
+  };
+  try {
+    const first = sandbox.applyAutostart(true);   // older: ON
+    await flush(); await flush();
+    const second = sandbox.applyAutostart(false); // newer: OFF
+    await second;
+    gate.release();
+    await first;
+  } finally { sandbox.fetch = origFetch; }
+  const last = completed[completed.length - 1];
+  ok(last !== true,
+     'the last autostart write to reach the OS must not be the stale ON value, got: ' + JSON.stringify(completed));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+cases.push(['three rapid autostart toggles still end on the newest OFF state', async () => {
+  // P672: verify the autostart compensation converges to the newest toggle
+  // with three overlapping requests and out-of-order POST completion.
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  const cb = nodeFor('#maint-autostart');
+  const origFetch = sandbox.fetch;
+  const completed = [];
+  const gates = [];
+  for (let i = 0; i < 3; i++) { const g = {}; g.p = new Promise((r) => { g.release = r; }); gates.push(g); }
+  let postNo = 0;
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/autostart' && (opt && opt.method) === 'POST') {
+      const value = JSON.parse(opt.body).enabled;
+      const idx = Math.min(postNo++, 2);
+      if (idx < 2) await gates[idx].p;
+      completed.push(value);
+      return { ok: true, status: 200, async json() { return { enabled: value }; }, async text() { return JSON.stringify({ enabled: value }); } };
+    }
+    return origFetch(path, opt);
+  };
+  try {
+    const a = sandbox.applyAutostart(true);
+    await flush(); await flush();
+    const b = sandbox.applyAutostart(false);
+    await flush(); await flush();
+    const cc = sandbox.applyAutostart(false);  // newest: OFF
+    await cc;
+    gates[1].release(); gates[0].release();
+    await a; await b;
+    await flush();
+  } finally { sandbox.fetch = origFetch; }
+  const last = completed[completed.length - 1];
+  ok(last === false,
+     'the final autostart state must be the newest OFF toggle, got: ' + JSON.stringify(completed));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+// P668 follow-up (applyAutostart cancel branch): a cancelled toggle is NOT an
+// intent and must not supersede an older POST that is still in flight. Setting
+// seq/latest before confirm() let a cancelled OFF poison the compensation of
+// an in-flight ON, writing the cancelled value to the OS while the checkbox
+// showed the rolled-back value - registry/UI divergence.
+cases.push(['P668: a cancelled toggle does not make an in-flight POST write the cancelled value', async () => {
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  const cb = nodeFor('#maint-autostart');
+  cb.checked = false;
+  const origFetch = sandbox.fetch;
+  const realConfirm = sandbox.confirm;
+  // First toggle confirmed, second toggle cancelled.
+  const answers = [true, false];
+  sandbox.confirm = () => answers.shift();
+  // "Registry" is the last value actually written to the OS.
+  let registry = false;
+  const writes = [];
+  let releaseFirst;
+  const firstGate = new Promise((r) => { releaseFirst = r; });
+  let postNo = 0;
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/autostart' && (opt && opt.method) === 'POST') {
+      const value = JSON.parse(opt.body).enabled;
+      const isFirst = (postNo++ === 0);
+      if (isFirst) await firstGate;   // first (confirmed ON) POST stays in flight
+      writes.push(value);
+      registry = value;               // the OS observes the value when the POST lands
+      return { ok: true, status: 200,
+               async json() { return { enabled: value }; },
+               async text() { return JSON.stringify({ enabled: value }); } };
+    }
+    return origFetch(path, opt);
+  };
+  try {
+    const first = sandbox.applyAutostart(true);   // confirmed ON, POST in flight
+    await flush(); await flush();
+    const second = sandbox.applyAutostart(false); // cancelled OFF
+    await second;                                  // cancel returns immediately
+    releaseFirst();                                // the older POST lands late
+    await first;
+    await flush();
+  } finally {
+    sandbox.fetch = origFetch;
+    sandbox.confirm = realConfirm;
+  }
+  eq(writes.length, 1,
+     'a cancelled toggle must not trigger a compensation write, got: ' + JSON.stringify(writes));
+  eq(registry, cb.checked,
+     'the registry must agree with the checkbox after a cancelled toggle; writes=' + JSON.stringify(writes));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
 // P279: same class on the language picker. It persists by read-modify-write of
 // the whole document; two interleaved selections used to replay the older GET
 // snapshot over the newer choice, so the file ended on the previous language.
@@ -4425,6 +4609,91 @@ cases.push(['P279: an older language snapshot cannot overwrite the newer choice'
   eq(posted, ['ko'],
      'only the newest language may be persisted; a stale snapshot must not ' +
      'replay over it, got: ' + JSON.stringify(posted));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+cases.push(['a slow older language POST cannot overwrite the newer choice', async () => {
+  // P667: the seq guard only checks AFTER the GET, so it drops a stale GET that
+  // resolves late. But if the first GET resolves while its seq is still current
+  // (fast network), its POST is issued; a slower POST from the older choice can
+  // then land AFTER the newer POST and persist the stale language to disk.
+  const origFetch = sandbox.fetch;
+  let postSeq = 0;
+  const slowPost = {};
+  slowPost.p = new Promise((r) => { slowPost.release = r; });
+  const written = [];
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/config') {
+      if ((opt && opt.method) === 'POST') {
+        const lang = JSON.parse(opt.body).ui_language;
+        postSeq++;
+        if (postSeq === 1) { await slowPost.p; written.push(lang); }
+        else written.push(lang);
+        return { ok: true, status: 200, async json() { return { ok: true }; }, async text() { return '{"ok":true}'; } };
+      }
+      return { ok: true, status: 200, async json() { return { ui_language: 'en', dhcp: { enabled: true } }; }, async text() { return '{"ui_language":"en","dhcp":{"enabled":true}}'; } };
+    }
+    return origFetch(path, opt);
+  };
+  const sel = nodeFor('#langsel');
+  const handler = (sel.__on.change || [])[0];
+  const fire = (value) => { sel.value = value; return handler({ target: { value } }); };
+  try {
+    const first = fire('ja');
+    // let the first GET resolve while its seq is still current, so its POST is issued
+    await flush(); await flush();
+    const second = fire('ko');
+    await second;             // newer POST (ko) lands first
+    slowPost.release();       // older POST (ja) lands afterwards
+    await first;
+  } finally {
+    sandbox.fetch = origFetch;
+  }
+  const last = written[written.length - 1];
+  ok(last !== 'ja',
+     'the last config write must not be the older language choice, got: ' + JSON.stringify(written));
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+}]);
+
+cases.push(['three rapid language switches still end on the newest choice', async () => {
+  // P671: verify the compensation mechanism converges to the newest choice
+  // with three overlapping selections. GETs answer immediately; only POSTs are
+  // ordered so the newest one lands first and the older ones land later.
+  const origFetch = sandbox.fetch;
+  const completed = [];
+  const gates = [];
+  for (let i = 0; i < 3; i++) { const g = {}; g.p = new Promise((r) => { g.release = r; }); gates.push(g); }
+  let postNo = 0;
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/config') {
+      if ((opt && opt.method) === 'POST') {
+        const lang = JSON.parse(opt.body).ui_language;
+        const idx = Math.min(postNo++, 2);
+        if (idx < 2) await gates[idx].p;
+        completed.push(lang);
+        return { ok: true, status: 200, async json() { return { ok: true }; }, async text() { return '{"ok":true}'; } };
+      }
+      return { ok: true, status: 200, async json() { return { ui_language: 'en' }; }, async text() { return '{"ui_language":"en"}'; } };
+    }
+    return origFetch(path, opt);
+  };
+  const sel = nodeFor('#langsel');
+  const handler = (sel.__on.change || [])[0];
+  const fire = (v) => { sel.value = v; return handler({ target: { value: v } }); };
+  try {
+    const a = fire('ja');
+    await flush(); await flush();
+    const b = fire('ko');
+    await flush(); await flush();
+    const cc = fire('ar');
+    await cc;                       // newest POST lands first
+    gates[1].release(); gates[0].release();
+    await a; await b;
+    await flush();
+  } finally { sandbox.fetch = origFetch; }
+  const last = completed[completed.length - 1];
+  ok(last === 'ar',
+     'the final persisted language must be the newest choice, got: ' + JSON.stringify(completed));
   vm.runInContext('toasts.length = 0; renderToasts();', context);
 }]);
 
@@ -4694,6 +4963,45 @@ cases.push(['saving a token survives a storage layer that throws', async () => {
 
   vm.runInContext('toasts.length = 0; renderToasts();', context);
   localStorage.removeItem('vgww_token');
+  vm.runInContext('warned401 = false;', context);
+}]);
+
+// P628 - a storage-denied browser refuses every write. The token must still
+// apply for this session (ui.storefail promises it), and the raw browser
+// English error must not leak into a localized page.
+cases.push(['P628: a refused token write stays localized and works for the session', async () => {
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  vm.runInContext('warned401 = false;', context);
+  localStorage.removeItem('vgww_token');
+  vm.runInContext('sessionToken = "";', context);
+
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async () => ({ ok: true, status: 200, async json() { return { ok: true }; }, async text() { return '{}'; } });
+  const realStorage = sandbox.localStorage;
+  const throwing = {
+    getItem() { throw new Error('SecurityError: access denied'); },
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem() { throw new Error('SecurityError: access denied'); },
+  };
+  sandbox.localStorage = throwing;
+  try {
+    nodeFor('#tk').value = 'session-token';
+    await sandbox.setToken();
+    const texts = nodeFor('#toast').children.map(c => c.textContent);
+    ok(texts.length > 0, 'the operator must be told storage failed');
+    ok(!texts.some(x => /QuotaExceeded|SecurityError|access denied/i.test(x)),
+       'raw browser English must not leak into a localized page: ' + JSON.stringify(texts));
+    ok(texts.some(x => x.indexOf(vm.runInContext('t("ui.storefail")', context)) === 0),
+       'the localized storage-failure message must be shown: ' + JSON.stringify(texts));
+    eq(vm.runInContext('authToken()', context), 'session-token',
+       'the token must still authenticate for this session when storage refuses the write');
+  } finally {
+    sandbox.localStorage = realStorage;
+    sandbox.fetch = origFetch;
+    vm.runInContext('sessionToken = "";', context);
+    localStorage.removeItem('vgww_token');
+  }
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
   vm.runInContext('warned401 = false;', context);
 }]);
 
@@ -5204,6 +5512,32 @@ cases.push(['P278 preserves a quoted unsafe uint64 counter through the real stat
   }
 }]);
 
+cases.push(['a long fractional number in a status response is not corrupted by the safe-int pass', async () => {
+  // P658: quoteUnsafeIntegers scanned the integer part, saw a decimal point,
+  // emitted the integer, then re-entered the loop at the FRACTION and treated
+  // its 20 digits as a bare integer - inserting a quote after the dot and
+  // producing invalid JSON ({"x":8."721..."}). api() then threw err.network
+  // for the WHOLE response, so one long float blanked every dashboard tile.
+  const realFetch = sandbox.fetch;
+  const raw = '{"gateway":{"ip":"192.0.2.1","ipv6":""},' +
+    '"stats":{"rx_dropped":0},' +
+    '"bridge":{"neighbor_rejections":0},' +
+    '"udp_flow_evictions":0,' +
+    '"cpu_ratio":8.72111383722654442297}';
+  sandbox.fetch = async (path, opts) => String(path) === '/api/status'
+    ? rawTextResponse(raw, 200)
+    : realFetch(path, opts);
+  try {
+    const parsed = await sandbox.api('/api/status');
+    eq(parsed.gateway.ip, '192.0.2.1',
+       'a long fractional field must not turn the whole response into err.network');
+    ok(typeof parsed.cpu_ratio === 'number' && parsed.cpu_ratio > 8 && parsed.cpu_ratio < 9,
+       'the fractional number must survive as a number, got: ' + JSON.stringify(parsed.cpu_ratio));
+  } finally {
+    sandbox.fetch = realFetch;
+  }
+}]);
+
 cases.push(['P278 counts a quoted unsafe uint64 from bridge.neighbor_rejections without string concatenation', async () => {
   const realFetch = sandbox.fetch;
   const unsafe = '9007199254740993';
@@ -5584,6 +5918,41 @@ cases.push(['a rejected token is not stored and not called saved', async () => {
   const unauth = vm.runInContext('t("auth.unauthorized")', context);
   ok(texts.some(x => x.indexOf(unauth) === 0),
      'the operator must be told the token was rejected, got: ' + JSON.stringify(texts));
+  localStorage.removeItem('vgww_token');
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  vm.runInContext('warned401 = false;', context);
+}]);
+
+cases.push(['a rejected token is reported even after a background 401 already warned', async () => {
+  // P637: warned401 is a sticky flag cleared only by a SUCCESSFUL request.
+  // A dashboard poll while the token is wrong sets it; the dismissible toast
+  // expires after 2.6 s but the flag stays. Later the operator explicitly
+  // saves ANOTHER wrong token: api() suppresses the 401 toast (warned401 is
+  // still true) and saveTokenCandidate suppresses its own report for the
+  // auth.unauthorized message - so a deliberate click produces NO feedback.
+  // The throttle must distinguish "already warned about the background poll"
+  // from "the user just tried to save a bad credential".
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+  vm.runInContext('warned401 = true;', context);
+  localStorage.setItem('vgww_token', 'good-token');
+  const origFetch = sandbox.fetch;
+  sandbox.fetch = async (path, opt) => {
+    if (String(path).indexOf('/api/auth/verify') >= 0) {
+      return { ok: false, status: 401, async json() { return { error: 'unauthorized' }; }, async text() { return '{"error":"unauthorized"}'; } };
+    }
+    return { ok: true, status: 200, async json() { return {}; }, async text() { return '{}'; } };
+  };
+  try {
+    nodeFor('#tk').value = 'still-wrong';
+    await sandbox.setToken();
+  } finally { sandbox.fetch = origFetch; }
+
+  eq(localStorage.getItem('vgww_token'), 'good-token',
+     'a rejected token must NOT replace the working one');
+  const texts = nodeFor('#toast').children.map(c => c.textContent);
+  const unauth = vm.runInContext('t("auth.unauthorized")', context);
+  ok(texts.some(x => x.indexOf(unauth) === 0),
+     'an explicit save of a rejected token must always produce a visible warning, got: ' + JSON.stringify(texts));
   localStorage.removeItem('vgww_token');
   vm.runInContext('toasts.length = 0; renderToasts();', context);
   vm.runInContext('warned401 = false;', context);
@@ -6394,6 +6763,25 @@ cases.push(['every advertised page is routable, loadable and painted', async () 
   eq(orphanSection.join(','), '', 'a <section> the router cannot activate is unreachable');
 }]);
 
+// P575: a crafted deep link (#constructor, #toString) reaches load() through
+// applyI18n's reload path without activate()'s whitelist. A plain `loaders[page]`
+// lookup hits Object.prototype and CALLS the constructor, whose return value
+// has no .catch -> TypeError. Only own keys are real pages.
+cases.push(['load() rejects prototype keys from a crafted hash', async () => {
+  const poisoned = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf'];
+  const result = vm.runInContext(`(function(){
+    var out=[];
+    for (var i=0;i<${JSON.stringify(poisoned)}.length;i++){
+      var k=${JSON.stringify(poisoned)}[i];
+      var threw=false;
+      try{ load(k); }catch(e){ threw=true; }
+      out.push({key:k, threw:threw});
+    }
+    return out;
+  })()`, context);
+  for (const r of result) ok(!r.threw, `load("${r.key}") must not call a prototype method`);
+}]);
+
 // batch172: api() returns r.json() with no guard. A 200 whose body is not
 // valid JSON (a truncated response while the listener is restarting, a proxy
 // that injects an HTML error page, a byte-level cut) makes fetch's json()
@@ -6692,6 +7080,86 @@ cases.push(['a port-move save still ends the dirty state it created', async () =
 
   eq(sandbox.syncDirty(), false,
      'a save that succeeded must clear the dirty badge, even when it returns early for a port move');
+}]);
+
+// P2 port-move BUG: changing web.port makes the POST answer note=applied with
+// an apply_id, so saveSettings polls apply-status. The old origin dies during
+// the move, so the poll throws err.network and pollApplyStatus reports
+// "unreachable". The pending/unreachable branch returned early, so the
+// set.moved "new URL" guidance below it was unreachable: the operator was
+// told "saved, apply unconfirmed, see logs" but never WHERE to go. This case
+// drives the production path (note=applied + apply_id, poll -> err.network)
+// and asserts the new address actually reaches the operator.
+cases.push(['a port-move whose apply is unreachable still hands out the new URL', async () => {
+  vm.runInContext('renderTicket.clear();', context);
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  resetSettingsForm();
+  await sandbox.loadSettings(true);
+  eq(sandbox.syncDirty(), false, 'a freshly loaded form is clean');
+
+  nodeFor('#set-webport').value = '9090';
+  configPostReply = { ok: true, note: 'applied', apply_id: 31 };
+  configPostStatus = 200;
+  applyStatusPolls = 0;
+  const realFetch = sandbox.fetch;
+  // The old listener is gone: the apply-status read can never be answered,
+  // so pollApplyStatus returns "unreachable" and the pending branch runs.
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/config/apply-status') throw new Error('offline');
+    return realFetch(path, opt);
+  };
+  clearToasts();
+  try {
+    await sandbox.saveSettings();
+  } finally {
+    sandbox.fetch = realFetch;
+  }
+
+  eq(applyStatusPolls, 0, 'the poll must go through the real transport (stub counts real GETs only)');
+  const texts = toastTexts();
+  const moved = vm.runInContext('t("set.moved")', context);
+  ok(texts.some(x => x.includes(moved) && x.includes(':9090/')),
+     'a port move whose apply is unreachable must still show the new URL, got: ' + JSON.stringify(texts));
+  eq(sandbox.syncDirty(), false,
+     'a stored config is not a draft, even when its live apply is unreachable');
+
+  configPostReply = { ok: true };
+  applyStatusPolls = 0;
+  clearToasts();
+  configPayload = null;
+  vm.runInContext('renderTicket.clear();', context);
+}]);
+
+cases.push(['a failed live-apply still ends the dirty state of a stored config', async () => {
+  // P639: the config POST SUCCEEDED (the file is on disk), but the live apply
+  // reported a failure. The page names the failure and returns - without
+  // refreshing settingsSnapshot. The form still shows the saved values while
+  // the badge keeps saying "unsaved changes", so the operator believes the
+  // write never happened and may save again. The pending/unreachable branch
+  // already refreshes the snapshot for the same "file was written" reason;
+  // the done-but-failed branch must do the same.
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  await sandbox.loadSettings(true);
+  eq(sandbox.syncDirty(), false, 'a freshly loaded form is clean');
+
+  nodeFor('#set-workers').value = '4';
+  eq(sandbox.syncDirty(), true, 'editing a field must mark the draft dirty');
+  configPostReply = { ok: true, note: 'applied', apply_id: 11 };
+  applyStatusReply = { attempt_id: 11, completed_id: 11, ok: false, error: 'port 8080 is in use' };
+  applyStatusPolls = 0;
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
+
+  await sandbox.saveSettings();
+  const texts = nodeFor('#toast').children.map(c => c.textContent);
+  ok(texts.some(x => x.includes('port 8080 is in use')),
+     'the named apply failure must still reach the operator, got: ' + JSON.stringify(texts));
+  eq(sandbox.syncDirty(), false,
+     'a stored config is not a draft, even when its live apply failed');
+
+  configPostReply = { ok: true };
+  applyStatusReply = { attempt_id: 0, completed_id: 0, ok: true, error: '' };
+  applyStatusPolls = 0;
+  vm.runInContext('toasts.length = 0; renderToasts();', context);
 }]);
 
 // batch179: the page contains no <form> element at all - the four editing areas
@@ -7161,6 +7629,10 @@ cases.push(['D2: a storage layer that throws cannot break the boot chain', async
   const savedToken = realStore.getItem('vgww_token');
   const savedLang = realStore.getItem('vgww_lang');
   const savedTheme = realStore.getItem('vgww_theme');
+  // P628: this case models a fresh session with no in-memory token; clear the
+  // session fallback so a refused read falls back to the empty default.
+  const savedSessionToken = run('sessionToken');
+  run('sessionToken = "";');
   clearToasts();
 
   const throwing = {
@@ -7200,19 +7672,122 @@ cases.push(['D2: a storage layer that throws cannot break the boot chain', async
        'the boot chain must complete with storage denied: ' + (bootErr && bootErr.message));
   } finally {
     sandbox.localStorage = realStore;
+    run('sessionToken = ' + JSON.stringify(savedSessionToken || '') + ';');
     if (savedToken !== null) realStore.setItem('vgww_token', savedToken); else realStore.removeItem('vgww_token');
     if (savedLang !== null) realStore.setItem('vgww_lang', savedLang); else realStore.removeItem('vgww_lang');
     if (savedTheme !== null) realStore.setItem('vgww_theme', savedTheme); else realStore.removeItem('vgww_theme');
     run('currentLang = "en"; applyI18n(false);');
   }
+
+  clearToasts();
+}]);
+
+// P627 - the storage-denied promise: ui.storefail says "the change applies to
+// this session only", so a theme switch MUST take effect for this session even
+// when every localStorage write throws. The language switch keeps a session
+// variable (currentLang); the theme switch used to re-read localStorage, which
+// keeps returning the default, so the switch silently did nothing.
+cases.push(['P627: a refused theme write still applies the theme for this session', async () => {
+  const run = (expr) => vm.runInContext(expr, context);
+  const realStore = sandbox.localStorage;
+  const savedTheme = realStore.getItem('vgww_theme');
+  clearToasts();
+
+  const throwing = {
+    getItem() { throw new Error('SecurityError: storage is not available'); },
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem() { throw new Error('SecurityError: storage is not available'); },
+  };
+  sandbox.localStorage = throwing;
+  try {
+    // Start from the dark default, then request light with storage refusing writes.
+    run('document.documentElement.dataset.theme = "dark";');
+    // Drive the real change handler the way the browser would.
+    const sel = nodeFor("#theme-sel");
+    sel.value = "light";
+    const handlers = (sel.__on && sel.__on.change) || [];
+    ok(handlers.length > 0, "the theme picker must register a change handler");
+    for (const fn of handlers) fn({ target: sel });
+    eq(run('document.documentElement.dataset.theme'), 'light',
+       'a refused theme write must still apply the requested theme for this session');
+    eq(run('themePref()'), 'light',
+       'the session theme preference must survive a refused storage read');
+  } finally {
+    sandbox.localStorage = realStore;
+    if (savedTheme !== null) realStore.setItem('vgww_theme', savedTheme); else realStore.removeItem('vgww_theme');
+    run('sessionThemePref = "dark"; sessionThemeOverride = false; applyTheme();');
+  }
   clearToasts();
 }]);
 
 // D3 (P1) - the device list can only ever hold LAN clients
+// P723 (P1) - a FULL QUOTA keeps reads working but refuses writes. P627 made
+// the session fallback win only when getItem throws; when the old value is
+// still readable, themePref() returned that stale value and the switch was lost.
+cases.push(['P723: a full-quota theme write (read still works) applies the session choice', async () => {
+  const run = (expr) => vm.runInContext(expr, context);
+  const realStore = sandbox.localStorage;
+  const savedTheme = realStore.getItem('vgww_theme');
+  clearToasts();
+  realStore.setItem('vgww_theme', 'dark');
+  const quotaStore = {
+    getItem(k) { return realStore.getItem(k); },
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem(k) { realStore.removeItem(k); },
+  };
+  sandbox.localStorage = quotaStore;
+  try {
+    run("document.documentElement.dataset.theme = 'dark';");
+    run("sessionThemePref = 'dark';");
+    const sel = nodeFor("#theme-sel");
+    sel.value = "light";
+    const handlers = (sel.__on && sel.__on.change) || [];
+    ok(handlers.length > 0, "the theme picker must register a change handler");
+    for (const fn of handlers) fn({ target: sel });
+    eq(run("document.documentElement.dataset.theme"), "light",
+       "a full-quota theme write must still apply the requested theme for this session");
+    eq(run("themePref()"), "light",
+       "the session preference must win over the stale stored value when the write failed");
+  } finally {
+    sandbox.localStorage = realStore;
+    run("sessionThemePref = 'dark'; sessionThemeOverride = false; applyTheme();");
+    if (savedTheme !== null) realStore.setItem('vgww_theme', savedTheme); else realStore.removeItem('vgww_theme');
+  }
+  clearToasts();
+}]);
 // (dataplane.cpp:4093-4099 skips non-LAN, web_api.cpp:2575 emits lan=true), so
 // a WAN filter is a control that can only ever show an empty table. Option (a):
 // the option is gone, the copy no longer promises WAN traffic, and the filter
 // predicate has no branch that no data can reach.
+// P724 (P1) - V7 sibling of P723: a FULL QUOTA keeps reads working but refuses
+// writes. P628 kept a refused token for the session via sessionToken, but
+// authToken() read the stale stored value first, so the newly entered token
+// was ignored on every request - the opposite of ui.storefail.
+cases.push(['P724: a full-quota token write (read still works) authenticates with the new token', async () => {
+  const run = (expr) => vm.runInContext(expr, context);
+  const realStore = sandbox.localStorage;
+  const savedToken = realStore.getItem('vgww_token');
+  clearToasts();
+  realStore.setItem('vgww_token', 'old-token');
+  run("sessionToken = ''; tokenSaveBusy = false;");
+  const quotaStore = {
+    getItem(k) { return realStore.getItem(k); },
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem(k) { realStore.removeItem(k); },
+  };
+  sandbox.localStorage = quotaStore;
+  try {
+    nodeFor('#tk').value = 'new-token';
+    await sandbox.setToken();
+    eq(run("authToken()"), "new-token",
+       "a full-quota token write must authenticate with the new token for this session");
+  } finally {
+    sandbox.localStorage = realStore;
+    run("sessionToken = ''; tokenSaveBusy = false;");
+    if (savedToken !== null) realStore.setItem('vgww_token', savedToken); else realStore.removeItem('vgww_token');
+  }
+  clearToasts();
+}]);
 cases.push(['D3: the device page offers no filter that can only be empty', async () => {
   const markup = html
     .replace(/<style\b[\s\S]*?<\/style\s*>/gi, (s) => ' '.repeat(s.length))
@@ -7378,6 +7953,50 @@ cases.push(['D6: typing during a save keeps the newer draft', async () => {
      'a value typed while the save was in flight must survive the post-save reload');
   eq(sandbox.syncDirty(), true,
      'the form must still be reported as a draft (it differs from what was saved)');
+  configPayload = null;
+  vm.runInContext('renderTicket.clear();', context);
+  clearToasts();
+}]);
+
+cases.push(['a port-move save keeps a draft typed during the POST', async () => {
+  // P645: the port-move branch adopts the LIVE form as the clean snapshot
+  // unconditionally (unlike the success and apply-failed branches, which
+  // compare against the submit-time key). A value typed while the POST was in
+  // flight is therefore declared clean - the badge lies about a draft that
+  // still exists. The page is about to move, but until it does the operator
+  // sees "no changes" over text they just typed.
+  vm.runInContext('renderTicket.clear();', context);
+  configPayload = JSON.parse(JSON.stringify(SERVER_CONFIG));
+  resetSettingsForm();
+  await sandbox.loadSettings(true);
+  nodeFor('#set-webport').value = '9090';
+  configPostReply = { ok: true, note: 'applied', apply_id: 21 };
+  applyStatusReply = { attempt_id: 21, completed_id: 21, ok: true, error: '' };
+  const realFetch = sandbox.fetch;
+  let release = null;
+  let posts = 0;
+  sandbox.fetch = async (path, opt) => {
+    if (String(path) === '/api/config' && opt && opt.method === 'POST') {
+      posts++;
+      if (posts === 1) await new Promise((res) => { release = res; });
+      return { ok: true, status: 200, async json() { return { ok: true, note: 'applied', apply_id: 21 }; }, async text() { return '{"ok":true,"note":"applied","apply_id":21}'; } };
+    }
+    if (String(path).indexOf('/api/config/apply-status') >= 0) {
+      return { ok: true, status: 200, async json() { return { attempt_id: 21, completed_id: 21, ok: true, error: '' }; }, async text() { return '{"attempt_id":21,"completed_id":21,"ok":true,"error":""}'; } };
+    }
+    return realFetch(path, opt);
+  };
+  const saving = sandbox.saveSettings();
+  await flush(); await flush();
+  ok(release !== null, 'the save must be in flight for this case');
+  nodeFor('#set-workers').value = 'typed-mid-port-move';
+  release();
+  try { await saving; } finally { sandbox.fetch = realFetch; }
+  await flush();
+  eq(nodeFor('#set-workers').value, 'typed-mid-port-move',
+     'a draft typed during the POST must survive the port-move path');
+  eq(sandbox.syncDirty(), true,
+     'a port-move save must not clear the badge over a draft typed during the POST');
   configPayload = null;
   vm.runInContext('renderTicket.clear();', context);
   clearToasts();
@@ -7650,6 +8269,61 @@ cases.push(['P265: the dashboard shows whether each DHCP server is actually runn
   const offText = tableText(nodeFor('#cards'));
   ok(offText !== onText,
      'switching the DHCP flags must change the dashboard, got identical text: ' + JSON.stringify(offText));
+
+  delete statusPayload.dhcp_active;
+  delete statusPayload.dhcp6_active;
+}]);
+
+cases.push(['the dashboard DHCP state never prints the same service twice', async () => {
+  // P636: dash.dhcp.off is a family-neutral "not serving". The old code used
+  // it for BOTH v4 and v6, so with neither server constructed the tile read
+  // "not serving · not serving" - the same claim twice, which reads like a
+  // rendering bug and hides that v4 and v6 are separate servers. The native
+  // dashboard already prints one state when both families agree. Keep the
+  // v4/v6-labelled ON wording (it names WHICH family serves), but collapse
+  // the neutral OFF wording to a single mention.
+  const cards = nodeFor('#cards');
+  const valueFor = (labelKey) => {
+    const label = vm.runInContext('t(' + JSON.stringify(labelKey) + ')', context);
+    for (const card of cards.children) {
+      if (card.children.length === 2 && card.children[0].textContent === label) {
+        const v = card.children[1];
+        return v.children.length ? v.children[0].textContent : null;
+      }
+    }
+    return undefined;
+  };
+  const render = async (v4, v6) => {
+    statusPayload.dhcp_active = v4;
+    statusPayload.dhcp6_active = v6;
+    vm.runInContext('renderTicket.clear();', context);
+    await sandbox.refreshStatus();
+    return valueFor('dash.dhcp');
+  };
+  const off = vm.runInContext('t("dash.dhcp.off")', context);
+  const on4 = vm.runInContext('t("dash.dhcp.on")', context);
+  const on6 = vm.runInContext('t("dash.dhcp6.on")', context);
+  ok(off && off !== 'dash.dhcp.off' && on4 !== on6,
+     'fixture must use distinct translated family wording, got: ' +
+       JSON.stringify([off, on4, on6]));
+
+  let shown = await render(false, false);
+  ok(shown != null && shown.indexOf(off) >= 0,
+     'both families off must still say the service is not serving, got: ' + JSON.stringify(shown));
+  ok(shown.split(off).length - 1 === 1,
+     'both families off must name "not serving" once, not twice, got: ' + JSON.stringify(shown));
+
+  shown = await render(true, true);
+  ok(shown.indexOf(on4) >= 0 && shown.indexOf(on6) >= 0,
+     'both families on must still name each family, got: ' + JSON.stringify(shown));
+
+  shown = await render(true, false);
+  ok(shown.indexOf(on4) >= 0 && shown.indexOf(off) >= 0,
+     'v4 on / v6 off must name both states, got: ' + JSON.stringify(shown));
+
+  shown = await render(false, true);
+  ok(shown.indexOf(off) >= 0 && shown.indexOf(on6) >= 0,
+     'v4 off / v6 on must name both states, got: ' + JSON.stringify(shown));
 
   delete statusPayload.dhcp_active;
   delete statusPayload.dhcp6_active;
@@ -9836,7 +10510,7 @@ for (const [name, fn] of cases) {
 //
 // The floor is raised whenever cases are added; removing a case without
 // lowering it fails loudly.
-const MIN_CASES = 182;
+const MIN_CASES = 195;
 if (cases.length < MIN_CASES) {
   console.error(`FAIL ${NAME}: only ${cases.length} case(s) are registered, but at least ${MIN_CASES} are required.`);
   console.error('  A case was deleted (or never registered). Restore it, or - if the deletion was');

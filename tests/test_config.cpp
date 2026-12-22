@@ -1861,6 +1861,83 @@ void TestConfigSaveAtomic() {
         std::remove(path.c_str());
     }
 
+    /// P278/P279 (BUG 2): SaveToFilePreservingBindings used to dedup disk-only
+    /// bindings by MAC/DUID identity and `continue` on any known identity. That
+    /// made a concurrent VALUE change to the same identity (same MAC, new ip)
+    /// lose to the stale snapshot: the snapshot's old ip silently won. The
+    /// correct conflict resolution is "disk wins" - a value changed on disk
+    /// after the snapshot was taken must be ADOPTED, not ignored. This pins both
+    /// v4 (MAC) and v6 (DUID), and also fixes the semantic: this is NOT "user
+    /// edit wins" - the disk value is authoritative on a concurrent conflict.
+    void TestP279SettingsSaveAdoptsDiskBindingValues() {
+        const std::string path = ScratchFile("test_cfg_p279_binding_values.json");
+        std::remove(path.c_str());
+        Config snapshot = MakeFullConfig();
+        std::string error;
+        CHECK(snapshot.SaveToFile(path, error));
+
+        // Between the settings snapshot and the save, the binding route edits
+        // the SAME identities in place: ip/hostname change, count stays equal.
+        bool ok = false;
+        CHECK(Config::UpdateFile(
+            path,
+            [&](Config& c) {
+                for (auto& b : c.dhcp.static_bindings) {
+                    if (b.hostname == "printer") {
+                        b.ip = vgww::core::ParseIpv4("192.168.50.11", ok);
+                        b.hostname = "printer-relocated";
+                    }
+                }
+                for (auto& b : c.ipv6.dhcpv6.static_bindings) {
+                    if (b.hostname == "nas") {
+                        b.ip = {0xFD, 0xAA, 0, 0, 0, 0, 0, 0,
+                                0,    0,    0, 0, 0, 0, 0x50, 0x01};
+                        b.hostname = "nas-relocated";
+                    }
+                }
+            },
+            error));
+        CHECK(ok);
+
+        // The snapshot still holds the OLD values. A correct save adopts the
+        // disk's newer values for the known identities.
+        error.clear();
+        CHECK(snapshot.SaveToFilePreservingBindings(path, error));
+
+        error.clear();
+        const auto disk = Config::LoadFromFile(path, error);
+        CHECK(disk.has_value());
+        if (disk) {
+            CHECK(1 == disk->dhcp.static_bindings.size());
+            CHECK(1 == disk->ipv6.dhcpv6.static_bindings.size());
+            bool old_v4 = false;
+            bool new_v4 = false;
+            for (const auto& b : disk->dhcp.static_bindings) {
+                if (b.hostname == "printer") old_v4 = true;
+                if (b.hostname == "printer-relocated" &&
+                    b.ip == vgww::core::ParseIpv4("192.168.50.11", ok)) {
+                    new_v4 = true;
+                }
+            }
+            CHECK(!old_v4);
+            CHECK(new_v4);
+            bool old_v6 = false;
+            bool new_v6 = false;
+            for (const auto& b : disk->ipv6.dhcpv6.static_bindings) {
+                if (b.hostname == "nas") old_v6 = true;
+                if (b.hostname == "nas-relocated" &&
+                    b.ip == std::array<uint8_t, 16>{
+                                0xFD, 0xAA, 0, 0, 0, 0, 0, 0,
+                                0,    0,    0, 0, 0, 0, 0x50, 0x01}) {
+                    new_v6 = true;
+                }
+            }
+            CHECK(!old_v6);
+            CHECK(new_v6);
+        }
+        std::remove(path.c_str());
+    }
+
     /// P329: an update that changes nothing must not rewrite the document.
     ///
     /// `DeleteDhcpBinding` of a key that is not present returns TRUE (that is
@@ -3685,6 +3762,7 @@ int main() {
     TestB94ConfigUpdateSerialized();
     TestB95ConfigFileLockExcludesOtherOwners();
     TestB96SettingsSavePreservesNewerBindings();
+    TestP279SettingsSaveAdoptsDiskBindingValues();
     TestP329NoOpUpdateDoesNotRewriteTheFile();
     TestB97SharedBindingPersistence();
     TestB107LockTimeoutRefusesTheWrite();

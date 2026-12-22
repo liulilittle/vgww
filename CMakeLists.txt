@@ -544,6 +544,17 @@ if(VGWW_BUILD_TESTS)
     # stub and asserts the JSON body the page posts, so a state-machine
     # regression is a red test instead of a rule silently deleted in production.
     add_test(NAME web_logic COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-logic.mjs ${CMAKE_CURRENT_SOURCE_DIR})
+    # Q-gate: the P278 mutation matrix actually EXECUTES the console script under
+    # nine mutations and requires each to be killed by a named FAIL case. It was
+    # previously only runnable by hand, so a frozen expectedFailures set drifting
+    # from the product's case names left CI green while the matrix failed. The
+    # flag drives the SAME check-web-logic.mjs entry point, so this registration
+    # is deliberately not named check-<gate>.mjs and ci-gate-coverage still
+    # validates web_logic itself. RUN_SERIAL: the matrix copies the product into
+    # its own OS temp tree and restores it in a finally block, so serializing it
+    # avoids overlapping concurrent matrix runs while leaving the rest parallel.
+    add_test(NAME web_logic_p278_mutations COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-logic.mjs ${CMAKE_CURRENT_SOURCE_DIR} --p278-mutations)
+    set_tests_properties(web_logic_p278_mutations PROPERTIES RUN_SERIAL TRUE TIMEOUT 600)
     # P278: behavior guards exercise the mutation worker contract and temp-root containment.
     add_test(NAME web_logic_runner_guards COMMAND ${VGWW_NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-web-logic-runner-guards.mjs ${CMAKE_CURRENT_SOURCE_DIR})
     # batch153: every class name the page puts on an element must have a rule in

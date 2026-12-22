@@ -2768,13 +2768,23 @@ namespace vgww {
             if (disk) {
                 size_t dropped = 0;
                 for (const auto& binding : disk->dhcp.static_bindings) {
-                    const bool known = std::any_of(
+                    auto it = std::find_if(
                         merged.dhcp.static_bindings.begin(),
                         merged.dhcp.static_bindings.end(),
                         [&binding](const StaticBinding& b) {
                             return b.mac == binding.mac;
                         });
-                    if (known) {
+                    if (it != merged.dhcp.static_bindings.end()) {
+                        // P278/P279 (BUG 2): the snapshot predates a concurrent
+                        // edit to this identity. Deduping by MAC alone and
+                        // `continue`-ing let the stale snapshot value silently
+                        // win. On a conflict the DISK value is authoritative -
+                        // adopt it (ip/hostname) so the concurrent edit is not
+                        // lost. This is a conflict-resolution rule, NOT "user
+                        // edit wins": an unsaved setting-page edit of the same
+                        // binding loses to the newer on-disk value.
+                        it->ip = binding.ip;
+                        it->hostname = binding.hostname;
                         continue;
                     }
                     if (merged.dhcp.static_bindings.size() >=
@@ -2789,13 +2799,17 @@ namespace vgww {
                 }
                 for (const auto& binding :
                      disk->ipv6.dhcpv6.static_bindings) {
-                    const bool known = std::any_of(
+                    auto it = std::find_if(
                         merged.ipv6.dhcpv6.static_bindings.begin(),
                         merged.ipv6.dhcpv6.static_bindings.end(),
                         [&binding](const Dhcp6StaticBinding& b) {
                             return b.duid == binding.duid;
                         });
-                    if (known) {
+                    if (it != merged.ipv6.dhcpv6.static_bindings.end()) {
+                        // P278/P279 (BUG 2): same conflict rule as v4 - the
+                        // newer disk value wins for this DUID identity.
+                        it->ip = binding.ip;
+                        it->hostname = binding.hostname;
                         continue;
                     }
                     if (merged.ipv6.dhcpv6.static_bindings.size() >=

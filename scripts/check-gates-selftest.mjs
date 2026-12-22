@@ -2097,6 +2097,21 @@ const CASES = [
         needle: /ridge_error/,
       },
       {
+        // BUG2: the gate used prose.indexOf(frag), which stops at the FIRST
+        // occurrence. "bridge_error and ridge_error" hides one damaged word
+        // inside another ("bridge_error" contains "ridge_error"), so the first
+        // match is dismissed by the identifier-prefix rule and the real second
+        // damage is never seen - the gate stayed green on a line with two
+        // corruptions. Walking every occurrence makes the second one red.
+        script: 'check-memory-integrity.mjs', name: 'memory-integrity (two swallowed letters on one line)',
+        setup: makeMemoryFixture,
+        mutate(dir) {
+          mutateMemoryBytes(dir, 'process.md', (buf) =>
+            Buffer.concat([buf, Buffer.from('bridge_error and ridge_error\r\n', 'utf8')]));
+        },
+        needle: /ridge_error/,
+      },
+      {
         // Missing files must stay a FAILURE, never a skip: W1 requires all
         // four. A projection fix that turned missing into a warning would make
         // this case red, which is the point.

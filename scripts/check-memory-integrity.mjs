@@ -125,14 +125,24 @@ for (const name of FILES) {
   for (let i = 0; i < lines.length; i++) {
     const prose = lines[i].replace(/`[^`]*`/g, (span) => ' '.repeat(span.length));
     for (const frag of TRUNCATED) {
-      const at = prose.indexOf(frag);
-      if (at < 0) continue;
-      const before = at === 0 ? '' : prose[at - 1];
-      // Only flag when the fragment is not part of a longer identifier.
-      if (before !== '' && /[A-Za-z0-9_]/.test(before)) continue;
-      problems.push(
-        `${name}:${i + 1}: "${frag}" looks like a swallowed first letter ` +
-        `(context: ${JSON.stringify(lines[i].slice(Math.max(0, at - 12), at + 28))})`);
+      // Every occurrence matters, not just the first: a single PowerShell
+      // here-string can swallow the leading letter of two words on one line
+      // ("bridge_error and ridge_error"), and indexOf() alone stops at the
+      // first and lets the second rot past the gate.
+      let from = 0;
+      let at;
+      while ((at = prose.indexOf(frag, from)) >= 0) {
+        const before = at === 0 ? '' : prose[at - 1];
+        // Only flag when the fragment is not part of a longer identifier.
+        if (before === '' || !/[A-Za-z0-9_]/.test(before)) {
+          problems.push(
+            `${name}:${i + 1}: "${frag}" looks like a swallowed first letter ` +
+            `(context: ${JSON.stringify(lines[i].slice(Math.max(0, at - 12), at + 28))})`);
+        }
+        // Advance by the fragment length (not by one) so a valid occurrence
+        // cannot hide a later one, and overlapping candidates are still seen.
+        from = at + frag.length;
+      }
     }
   }
 }

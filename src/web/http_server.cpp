@@ -31,13 +31,16 @@ namespace vgww {
             /// around ';', and only q=0 (or 0.000) disables a coding - q=0.5
             /// still allows it. When gzip is absent, or explicitly disabled, the
             /// caller falls back to the uncompressed body rather than sending
-            /// bytes the client cannot decode.
+            /// bytes the client cannot decode. Multiple gzip tokens are scanned:
+            /// any gzip token with q=0 disables the coding, even after an earlier
+            /// token advertised a positive q.
             inline bool ClientAcceptsGzip(const Request& request) {
                 const auto it = request.headers.find("accept-encoding");
                 if (it == request.headers.end()) {
                     return false;
                 }
                 const std::string& value = it->second;
+                bool saw_gzip = false;
                 size_t at = 0;
                 while (at < value.size()) {
                     size_t comma = value.find(',', at);
@@ -122,9 +125,14 @@ namespace vgww {
                             break;
                         }
                     }
-                    return q > 0.0;
+                    // An explicit q=0 on any gzip token disables the coding,
+                    // taking priority over any earlier/later positive token.
+                    if (q <= 0.0) {
+                        return false;
+                    }
+                    saw_gzip = true;
                 }
-                return false;
+                return saw_gzip;
             }
 
             /// Milliseconds left until `deadline`, clamped to >= 1 so a
@@ -639,9 +647,29 @@ namespace vgww {
             const auto deadline =
                 accepted_at + std::chrono::milliseconds(kIoTimeoutMs);
             if (std::chrono::steady_clock::now() >= deadline) {
+                // This branch runs BEFORE ReadRequest, so no request bytes have
+                // been consumed yet. Two consequences:
+                //  1. Closing a socket whose receive buffer still holds the
+                //     request makes Winsock issue an RST, discarding the 503 we
+                //     just wrote (the client sees WSAECONNRESET, not our reply).
+                //  2. We cannot know the method, so a HEAD request would get a
+                //     body, violating RFC 9110 9.3.2.
+                // Drain/parse the already-buffered request with a short, fixed
+                // window (the bytes are already here, so this is prompt; the
+                // window only bounds a peer that sent nothing). Do NOT extend
+                // the original deadline - that would restore the slowloris
+                // hole P279 D3 just closed.
+                Request shed_request;
+                std::string shed_error;
+                const auto shed_deadline =
+                    std::chrono::steady_clock::now() +
+                    std::chrono::milliseconds(100);
+                (void)ReadRequest(socket, shed_request, shed_error,
+                                  shed_deadline);
+                const bool head_request = "HEAD" == shed_request.method;
                 const Response busy = Response::Error(
                     503, "server busy");
-                const std::string out =
+                std::string out =
                     "HTTP/1.1 503 Service Unavailable\r\nContent-Type: " +
                     busy.content_type + "\r\nContent-Length: " +
                     std::to_string(busy.body.size()) +
@@ -649,10 +677,14 @@ namespace vgww {
                     "Retry-After: 1\r\n"
                     "X-Frame-Options: DENY\r\n"
                     "X-Content-Type-Options: nosniff\r\n"
-                    "Cache-Control: no-store\r\n\r\n" +
-                    busy.body;
+                    "Cache-Control: no-store\r\n\r\n";
+                // HEAD advertises the entity length (Content-Length above) but
+                // RFC 9110 9.3.2 forbids writing the entity itself.
+                if (!head_request) {
+                    out += busy.body;
+                }
                 std::error_code ignored_error;
-                SetIoTimeout(socket, RemainingMs(deadline));
+                SetIoTimeout(socket, 100);
                 asio::write(socket, asio::buffer(out), ignored_error);
                 return;
             }

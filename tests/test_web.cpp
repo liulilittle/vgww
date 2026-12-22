@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -35,6 +36,15 @@
 #endif
 #include <windows.h>
 #endif
+
+namespace vgww {
+    namespace web {
+        // P279 D2b test seam (defined in web_api.cpp; kept out of the public
+        // header so the fix touches only product code + tests).
+        void SetConfigSavePreLockHookForTest(
+            std::function<void(const std::string&)> hook);
+    }  // namespace web
+}  // namespace vgww
 
 namespace {
 
@@ -1687,6 +1697,129 @@ static void TestP148P25ReadRoutesNeedTokenOffLoopback() {
                              body));
         api.Stop();
     }
+}
+
+// D1: the LAN-bind read guard gated EVERY GET/HEAD, including the WebUI's own
+// static page. The token can only be entered through the page (localStorage),
+// so on a LAN-IP visit `/` and `/index.html` came back 401 and the operator
+// could never reach the token input -> chicken-and-egg. The guard must let
+// static/embedded assets through and gate only /api/* data routes.
+static void TestD1StaticPagesNotGatedByReadGuard() {
+    using namespace vgww::core;
+
+    // The listener classifies its own endpoint (HttpServer::Start), so this
+    // needs a REAL non-loopback address of this machine. Discover one the same
+    // way the P148 P2-5 test does; when none exists there is nothing to assert
+    // and the loopback behavior is already covered by that test.
+    std::string lan_addr;
+    {
+        asio::io_context probe_io;
+        asio::ip::tcp::resolver probe(probe_io);
+        std::error_code probe_err;
+        const std::string host = asio::ip::host_name();
+        const auto entries = probe.resolve(
+            host, "", asio::ip::tcp::resolver::passive, probe_err);
+        if (!probe_err) {
+            std::string fallback;
+            for (auto it = entries.begin(); it != entries.end(); ++it) {
+                const auto addr = it->endpoint().address();
+                if (addr.is_loopback() ||
+                    WebBindIsLoopback(addr.to_string())) {
+                    continue;
+                }
+                if (addr.is_v4()) {
+                    lan_addr = addr.to_string();
+                    break;
+                }
+                if (fallback.empty() &&
+                    addr.to_string().find('%') == std::string::npos) {
+                    fallback = addr.to_string();
+                }
+            }
+            if (lan_addr.empty()) lan_addr = fallback;
+        }
+    }
+    std::printf("d1 off-loopback candidate: [%s]\n", lan_addr.c_str());
+    if (lan_addr.empty()) return;
+
+    // The shared helpers dial 127.0.0.1; dial the address actually bound.
+    const auto http_at = [](const std::string& addr, uint16_t port,
+                            const std::string& request,
+                            std::string& body) -> int {
+        asio::io_context io;
+        asio::ip::tcp::socket socket(io);
+        std::error_code err;
+        socket.connect(asio::ip::tcp::endpoint(
+                           asio::ip::make_address(addr, err), port),
+                       err);
+        if (err) return -1;
+        asio::write(socket, asio::buffer(request), err);
+        if (err) return -1;
+        std::ostringstream raw;
+        char buf[4096];
+        for (;;) {
+            const size_t n = socket.read_some(asio::buffer(buf), err);
+            if (err) break;
+            raw.write(buf, static_cast<std::streamsize>(n));
+        }
+        const std::string text = raw.str();
+        const size_t body_at = text.find("\r\n\r\n");
+        if (std::string::npos != body_at) body = text.substr(body_at + 4);
+        const size_t space = text.find(' ');
+        return (std::string::npos == space) ? -1
+                                            : atoi(text.c_str() + space + 1);
+    };
+    const auto get_at = [&http_at](const std::string& addr, uint16_t port,
+                                   const std::string& path,
+                                   std::string& body) -> int {
+        return http_at(addr, port,
+                       "GET " + path +
+                           " HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n",
+                       body);
+    };
+
+    Config cfg;
+    cfg.web.bind = lan_addr;
+    cfg.web.token = "d1secret";
+    vgww::runtime::Dataplane dp(cfg);
+    HttpServer api;
+    vgww::web::RegisterApi(api, dp, cfg, ScratchFile("d1.json"), "d1secret");
+    // The WebUI is served from memory as /index.html; "/" maps to it.
+    api.ServeEmbedded("/index.html", "<html>D1 PAGE</html>",
+                      "text/html; charset=utf-8");
+    const uint16_t kPort = UniquePort();
+    std::string err;
+    CHECK(api.Start(lan_addr, kPort, err));
+
+    std::string body;
+    // (1) Data routes stay gated without a token.
+    const int api_status = get_at(lan_addr, kPort, "/api/status", body);
+    std::printf("d1 LAN no-token /api/status: %d\n", api_status);
+    CHECK(401 == api_status);
+    // (2) Static pages MUST paint without a token (otherwise the token input,
+    // which lives on the page, is unreachable on a LAN-IP visit).
+    const int root = get_at(lan_addr, kPort, "/", body);
+    std::printf("d1 LAN no-token /: %d\n", root);
+    CHECK(200 == root);
+    CHECK(body.find("D1 PAGE") != std::string::npos);
+    const int index = get_at(lan_addr, kPort, "/index.html", body);
+    std::printf("d1 LAN no-token /index.html: %d\n", index);
+    CHECK(200 == index);
+    CHECK(body.find("D1 PAGE") != std::string::npos);
+    // (3) "/api" (no trailing slash) is not a data route: the /api/ prefix
+    // check must not accidentally open a route that serves sensitive data.
+    // With no such route/static file it falls through to 404.
+    const int bare_api = get_at(lan_addr, kPort, "/api", body);
+    std::printf("d1 LAN no-token /api: %d\n", bare_api);
+    CHECK(404 == bare_api);
+    // (4) The correct token still opens the data route (guard not disabled).
+    CHECK(200 == http_at(lan_addr, kPort,
+                         "GET /api/status HTTP/1.1\r\nHost: t\r\n"
+                         "X-Auth-Token: d1secret\r\n"
+                         "Connection: close\r\n\r\n",
+                         body));
+
+    api.Stop();
 }
 
 // P148 P2-6: in headless/web-only mode POST /api/config applies on a thread of
@@ -7173,6 +7306,22 @@ static void TestP412RequiredFieldPresentButInvalidIsRefused() {
                    R"({"kind":"ip"})", body) == 400);
     CHECK(body.find("kind and value required") != std::string::npos);
 
+    // --- /api/bans: an IPv6 zone id is not a literal address the data plane
+    //     can enforce. make_address_v6 keeps the scope but to_bytes() drops it,
+    //     so "fe80::1%1" would silently block fe80::1 on EVERY interface. ---
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/bans", "tok",
+                   R"({"kind":"ip","value":"fe80::1%1"})", body) == 400);
+    CHECK(body.find("invalid ip address") != std::string::npos);
+    CHECK(audit_has("ban add rejected (invalid ip address)"));
+    CHECK(vgww::web::RuleStore::Instance().Bans().empty());
+    audit_lines.clear();
+    CHECK(HttpPost(kPort, "/api/bans", "tok",
+                   R"({"kind":"ip","value":"fe80::1"})", body) == 200);
+    CHECK(vgww::web::RuleStore::Instance().Bans().size() == 1);
+    vgww::web::RuleStore::Instance().Clear();
+    CHECK(vgww::web::RuleStore::Instance().Bans().empty());
+
     // --- /api/ratelimit: mac present but not a string ---
     audit_lines.clear();
     CHECK(HttpPost(kPort, "/api/ratelimit", "tok",
@@ -11580,6 +11729,23 @@ static void TestP278EmbeddedGzipNegotiation() {
         CHECK(r.body == plain);
     }
 
+    // P3 duplicate-token fix: a later `gzip;q=0` must disable gzip even when an
+    // earlier gzip token advertised a positive q. The old first-match short
+    // circuit stopped at the first token and wrongly sent the compressed body.
+    const char* const duplicate_gzip_cases[] = {
+        "gzip, gzip;q=0",
+        "gzip;q=1, gzip;q=0",
+        "gzip;q=0.5, gzip;q=0",
+    };
+    for (const char* enc : duplicate_gzip_cases) {
+        std::string body;
+        const std::string request =
+            "GET /index.html HTTP/1.1\r\nHost: t\r\nAccept-Encoding: " +
+            std::string(enc) + "\r\nConnection: close\r\n\r\n";
+        CHECK(HttpRequestWithin(port, request, body, 5000) == 200);
+        CHECK(body == plain);
+    }
+
     api.Stop();
 }
 
@@ -11896,6 +12062,103 @@ static void TestP278EmbeddedGzipNegotiation() {
         std::remove(rules.c_str());
     }
 
+    // P279 D2b (BUG 1): the in-lock recheck used to compare only binding
+    // COUNTS (size). A concurrent edit of the SAME binding - same MAC, new ip -
+    // leaves the count unchanged, so the stale unlocked-read body was published
+    // whole and silently overwrote the concurrent value change. This test uses
+    // the pre-lock seam to change one binding's value in place in the exact
+    // window between the unlocked read and the publish lock. The correct
+    // behaviour is to detect the content change and refuse with 409.
+    static void TestP279ConfigSaveDetectsSameCountValueChange() {
+        using namespace vgww::core;
+        const std::string path = ScratchFile("p279-d2b-valueck-config.json");
+        const std::string rules = path + ".rules.json";
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+        std::remove(rules.c_str());
+
+        Config cfg;
+        cfg.adapter = "D2bValueNIC";
+        cfg.mode = Mode::kMain;
+        cfg.web.enabled = true;
+        cfg.web.bind = "127.0.0.1";
+        cfg.web.token = "d2bvaltok";
+        bool ok = false;
+        cfg.gateway.ipv4 = ParseIpv4("192.168.90.1", ok);
+        cfg.gateway.mask = ParseIpv4("255.255.255.0", ok);
+        MacAddress mac{};
+        ParseMac("30:fc:68:90:b4:c1", mac);
+        cfg.gateway.mac = mac;
+        cfg.dhcp.enabled = true;
+        cfg.dhcp.pool_start = ParseIpv4("192.168.90.100", ok);
+        cfg.dhcp.pool_end = ParseIpv4("192.168.90.200", ok);
+        CHECK(ok);
+        // One static binding whose value the seam will change in place.
+        StaticBinding binding;
+        ParseMac("02:00:00:00:90:01", binding.mac);
+        binding.ip = ParseIpv4("192.168.90.50", ok);
+        binding.hostname = "old";
+        cfg.dhcp.static_bindings.push_back(binding);
+        std::string err;
+        CHECK(cfg.SaveToFile(path, err));
+
+        vgww::runtime::Dataplane dp(cfg, ScratchFile("p279-d2b-valueck.leases"));
+        dp.SetDriverClient(std::make_unique<WebFakeDriver>());
+        std::string start_error;
+        CHECK(dp.Start(start_error));
+        CHECK(dp.DhcpActive());
+
+        HttpServer api;
+        vgww::web::RegisterApi(api, dp, cfg, path, "d2bvaltok");
+        const uint16_t kPort = UniquePort();
+        std::string start_err;
+        CHECK(api.Start("127.0.0.1", kPort, start_err));
+
+        // The page reads the document holding the OLD binding value.
+        std::string body;
+        CHECK(HttpGetWithin("/api/config", kPort, body, 5000) == 200);
+        const std::string page_doc = body;
+
+        // Deterministically inject a same-count value change in the unlocked
+        // window: same MAC, new ip + hostname. The binding VECTOR size stays 1.
+        bool hook_fired = false;
+        vgww::web::SetConfigSavePreLockHookForTest(
+            [&](const std::string& p) {
+                hook_fired = true;
+                std::string e;
+                CHECK(Config::UpdateFile(
+                    p,
+                    [](Config& c) {
+                        for (auto& b : c.dhcp.static_bindings) {
+                            if (b.hostname == "old") {
+                                bool parsed = false;
+                                b.ip = ParseIpv4("192.168.90.51", parsed);
+                                b.hostname = "new";
+                            }
+                        }
+                    },
+                    e));
+            });
+
+        std::string resp;
+        const int post = HttpPost(kPort, "/api/config", "d2bvaltok", page_doc,
+                                  resp);
+        std::printf("P279 D2b valueck status=%d hook_fired=%d\n", post,
+                    hook_fired ? 1 : 0);
+        CHECK(hook_fired);
+        // The stale value-change must be detected -> 409, not silently accepted
+        // (200) which would overwrite the concurrent value with the old one.
+        CHECK(post == 409);
+
+        vgww::web::SetConfigSavePreLockHookForTest({});
+        api.Stop();
+        std::string stop_err;
+        CHECK(dp.Stop(stop_err));
+        std::remove(path.c_str());
+        std::remove((path + ".tmp").c_str());
+        std::remove(rules.c_str());
+    }
+
     // P279 D3: the server runs kConnectionWorkers (2) threads that each block
     // on one connection for up to kIoTimeoutMs. Two half-open requests used to
     // pin both of them, and the connection budget only started when a worker
@@ -11967,6 +12230,105 @@ static void TestP278EmbeddedGzipNegotiation() {
         // rides the first wave (~5 s). Counting the budget from DEQUEUE gives
         // the second wave a fresh 5 s, pushing the probe to ~10 s.
         CHECK(elapsed_ms < 8000);
+
+        std::error_code ic;
+        for (auto& sock : slow) sock->close(ic);
+        srv.Stop();
+    }
+
+    // P3 (protocol consistency): a HEAD request shed by the overload 503 path
+    // must still obey RFC 9110 9.3.2 - advertise the entity length but write no
+    // entity. The 503 branch runs before ReadRequest, so it cannot rely on a
+    // parsed Request; the server must learn the method from the socket itself.
+    // Pin both workers with a long handler so the queued HEAD is dequeued only
+    // after its accept-time budget (5 s) has expired -> 503 early-exit branch.
+    static void TestHead503HasNoBody() {
+        using namespace vgww::web;
+        HttpServer srv;
+        const uint16_t port = UniquePort();
+        // Pin both workers with a handler that sleeps well past the 5 s
+        // accept-time budget. A HEAD request queued behind them is dequeued
+        // only after its deadline has passed -> 503 early-exit branch.
+        srv.Route("GET", "/slow", [](const Request&) {
+            ::Sleep(10000);
+            return Response::Json("{\"ok\":true}");
+        });
+        std::string err;
+        CHECK(srv.Start("127.0.0.1", port, err));
+
+        std::vector<asio::io_context> ios(2);
+        std::vector<std::unique_ptr<asio::ip::tcp::socket>> slow;
+        std::error_code ec;
+        const std::string full_get =
+            "GET /slow HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n";
+        for (int k = 0; k < 2; ++k) {
+            auto sock = std::make_unique<asio::ip::tcp::socket>(ios[k]);
+            sock->connect(asio::ip::tcp::endpoint(
+                              asio::ip::make_address("127.0.0.1"), port),
+                          ec);
+            CHECK(!ec);
+            asio::write(*sock, asio::buffer(full_get), ec);
+            slow.push_back(std::move(sock));
+        }
+        ::Sleep(300);  // let both workers pick up the slow GETs
+
+        // accepted_at is stamped at connect. The workers stay busy ~10 s, so
+        // this HEAD (budget 5 s) is shed with 503 when finally dequeued.
+        const std::string request =
+            "HEAD /ping HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n";
+        asio::io_context probe_io;
+        asio::ip::tcp::socket probe(probe_io);
+        probe.connect(asio::ip::tcp::endpoint(
+                          asio::ip::make_address("127.0.0.1"), port),
+                      ec);
+        CHECK(!ec);
+        asio::write(probe, asio::buffer(request), ec);
+        CHECK(!ec);
+        probe.shutdown(asio::ip::tcp::socket::shutdown_send, ec);
+        probe.non_blocking(true, ec);
+        std::string text;
+        char buf[4096];
+        const auto rdeadline = std::chrono::steady_clock::now() +
+                               std::chrono::milliseconds(20000);
+        std::error_code last_ec;
+        while (std::chrono::steady_clock::now() < rdeadline) {
+            const size_t n = probe.read_some(asio::buffer(buf), last_ec);
+            if (!last_ec) {
+                text.append(buf, n);
+                continue;
+            }
+            if (asio::error::eof == last_ec) break;
+            if (last_ec != asio::error::would_block &&
+                last_ec != asio::error::try_again) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        const size_t space_at = text.find(' ');
+        const int status = space_at == std::string::npos
+                               ? -1
+                               : atoi(text.c_str() + space_at + 1);
+        const size_t body_at = text.find("\r\n\r\n");
+        const std::string head = body_at == std::string::npos
+                                     ? text
+                                     : text.substr(0, body_at);
+        const std::string body = body_at == std::string::npos
+                                     ? std::string()
+                                     : text.substr(body_at + 4);
+        std::fprintf(stderr,
+                     "HEAD 503 probe: status=%d body_bytes=%zu ec=%d/%s "
+                     "head=[%s]\n",
+                     status, body.size(), last_ec.value(),
+                     last_ec.message().c_str(), head.c_str());
+        CHECK(status == 503);
+        const size_t cl_at = head.find("Content-Length: ");
+        CHECK(cl_at != std::string::npos);
+        const size_t cl = cl_at == std::string::npos
+                              ? 0
+                              : std::strtoul(head.c_str() + cl_at + 16,
+                                             nullptr, 10);
+        CHECK(cl == 23);  // {"error":"server busy"} - HEAD still advertises it
+        CHECK(body.empty());  // but RFC 9110 9.3.2 forbids the entity itself
 
         std::error_code ic;
         for (auto& sock : slow) sock->close(ic);
@@ -14548,6 +14910,7 @@ int main(int argc, char** argv) {
     TestP147P24WebConfigEchosEnabled();
     TestP147A3PortmapConfigEchoed();
     TestP148P25ReadRoutesNeedTokenOffLoopback();
+    TestD1StaticPagesNotGatedByReadGuard();
     TestP148P26ExitWaitsForDetachedApply();
     TestP148P22WebBindingChangeMirrorsConfig();
     TestB37tWebConfigAppliesLive();
@@ -14655,8 +15018,10 @@ int main(int argc, char** argv) {
     TestP278EmbeddedGzipNegotiation();
     TestP279StatusRenderCost();
     TestP298ConsoleRenderCost();
+    TestHead503HasNoBody();
     TestP279SlowClientsCannotStarveTheServer();
     TestP279ConfigSaveMergesConcurrentBinding();
+    TestP279ConfigSaveDetectsSameCountValueChange();
     TestP279MergeRuleDocumentsScales();
     TestP279WebConfigReadsAreLocked();
 

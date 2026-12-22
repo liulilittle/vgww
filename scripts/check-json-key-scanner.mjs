@@ -125,6 +125,12 @@ for (const fn of ['JsonGetString', 'JsonGetNumber']) {
          'occurrence it found first');
   }
 }
+// The /api/autostart reader is hand-rolled (FindJsonKeyOutsideStrings + a
+// manual colon lookup) rather than going through JsonGetString/JsonGetNumber,
+// so the loop above never checks it. It must refuse a repeated "enabled" too:
+// otherwise {"enabled":true,"enabled":false} drives the setter with true while
+// a last-wins proxy reads false - exactly the divergence this section forbids.
+// (Checked in section J on `flat`, where the autostart window already exists.)
 
 // --- E. a literal is a KEY only when a colon follows it --------------------
 // P393: matching a literal's start alone also matched a VALUE spelled like a
@@ -280,6 +286,15 @@ if (/request\.body\[v\] == ' ' \|\| request\.body\[v\] == '\\t'/.test(autostartW
 }
 if (!/while \(v < request\.body\.size\(\) && IsJsonWhitespace\(request\.body\[v\]\)\)/.test(autostartWindow)) {
   fail('autostart colon gap does not skip whitespace through IsJsonWhitespace (P402)');
+}
+// F1: autostart's hand-rolled "enabled" reader is the only key lookup that
+// skipped the duplicate-key refusal. {"enabled":true,"enabled":false} drove the
+// setter with true while a last-wins proxy reads false - the exact divergence
+// section D forbids. Pin the refusal so the exception cannot come back.
+if (!/JsonKeyIsDuplicated\(request\.body,\s*"\\"enabled\\"",\s*key\)/.test(autostartWindow)) {
+  fail('autostart does not refuse a duplicated "enabled" key (F1) - it resolves ' +
+       '{"enabled":true,"enabled":false} to one value while a last-wins proxy ' +
+       'reads another');
 }
 
 // --- K. the portmap port pair needs a presence probe too (P411) -----------

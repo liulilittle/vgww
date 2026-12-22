@@ -23,6 +23,21 @@ namespace vgww {
 
             std::atomic<size_t> g_live_accept_loops{0};
 
+            /// P2: whether an acceptor's stored rule still produces the same
+            /// forwarding behaviour as the rule now in the store. The accept
+            /// loop captures the rule BY VALUE, so any field that changes the
+            /// dialled endpoint (or which WAN endpoint it binds) makes the
+            /// cached acceptor stale. `id` is deliberately ignored: a DELETE
+            /// + POST of an otherwise identical rule mints a new id but dials
+            /// the same LAN host, so no rebuild is needed.
+            bool AcceptorRuleMatches(const web::PortMappingRule& stored,
+                                     const web::PortMappingRule& current) {
+                return stored.proto == current.proto &&
+                       stored.wan_port == current.wan_port &&
+                       stored.lan_ip == current.lan_ip &&
+                       stored.lan_port == current.lan_port;
+            }
+
             /// Factory for instrumented accept loops: the custom deleter
             /// tracks lifetime so tests can assert the chain is fully freed.
             std::shared_ptr<std::function<void()>> MakeAcceptLoop() {
@@ -413,8 +428,32 @@ namespace vgww {
                 }
                 const std::string key = rule.proto + ":" + std::to_string(rule.wan_port);
                 wanted[key] = true;
-                if (acceptors_.find(key) != acceptors_.end()) {
-                    continue;
+                const auto existing = acceptors_.find(key);
+                if (existing != acceptors_.end()) {
+                    // P2 (target change inside one ApplyRules window): keying
+                    // only on "proto:wan_port" meant a DELETE+POST that swapped
+                    // the LAN target while no ApplyRules pass ran in between
+                    // kept the OLD acceptor. Its accept loop captured the old
+                    // rule_copy by value, so every WAN connection still dialed
+                    // the old LAN host - the UI showed the new rule while
+                    // traffic went to the old address, permanently (the orphan
+                    // sweep keys on rule_key, which did not change).
+                    //
+                    // The stored rule is the dead field that is exactly the
+                    // comparison anchor needed here. If the target-bearing
+                    // content changed, tear the old acceptor down the same way
+                    // the "rule removed" path does below (close acceptor + drop
+                    // its established relays), then fall through to rebuild a
+                    // fresh acceptor whose loop captures the NEW rule_copy.
+                    // H4: erasing the entry drops the strong loop ref, so the
+                    // stale accept chain ends before the new one is armed.
+                    if (AcceptorRuleMatches(existing->second.rule, rule)) {
+                        continue;
+                    }
+                    std::error_code ignored;
+                    existing->second.acceptor->close(ignored);
+                    acceptors_.erase(existing);
+                    CloseRelaysForKey(key);
                 }
                 // Create a new acceptor for this rule.
                 auto acceptor = std::make_shared<asio::ip::tcp::acceptor>(io_);
@@ -855,6 +894,28 @@ namespace vgww {
                 }
             }
             return count;
+        }
+
+        void PortMapManager::CloseRelaysForKey(const std::string& key) {
+            // Collect first: CloseRelay erases from relays_ and the teardown
+            // hook may re-enter the manager maps, so erasing while iterating
+            // is not safe (same shape as the rule-removal orphan path).
+            std::vector<uint64_t> victims;
+            for (const auto& kv : relays_) {
+                if (kv.second.rule_key == key) {
+                    victims.push_back(kv.first);
+                }
+            }
+            for (const uint64_t id : victims) {
+                const auto it = relays_.find(id);
+                if (relays_.end() == it) {
+                    continue;
+                }
+                // Graceful: the target changed because the user reconfigured
+                // the rule, not because the flow failed. A RST here would look
+                // like a spurious reset to a healthy LAN client.
+                CloseRelay(id, it->second, true);
+            }
         }
 
         void PortMapManager::SweepIdleRelays() {

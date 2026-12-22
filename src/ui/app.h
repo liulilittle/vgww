@@ -14,6 +14,7 @@
 #include "ui/window.h"
 #include "core/config.h"
 
+#include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -115,19 +116,31 @@ namespace vgww {
                 web_repair_requested_.store(true);
             }
 
+            /// U (P2) test seam: a one-shot hook invoked by OnTick() at the
+            /// precise point where it has claimed this tick's web-config batch
+            /// but has not posted the commands yet. Tests use it to inject a
+            /// late QueueConfigSaveFromWeb and prove the 1:1 queue semantics
+            /// (no lost sink, no double apply). Empty by default.
+            void SetWebConfigTickProbeForTest(std::function<void()> probe) {
+                web_config_tick_probe_ = std::move(probe);
+            }
+
             /// batch37t: thread-safe entry point for Web POST /api/config.
             /// The UI thread drains it in OnTick and posts the normal
             /// SaveConfigCmd, so validation, persistence and the live apply
             /// are exactly the native settings path.
+            /// U (P2): a FIFO queue preserves 1:1 config<->sink pairing. The
+            /// single-slot latch used to overwrite an earlier request's sink
+            /// (lost result -> permanent pending); each POST now owns its own
+            /// (config, sink) entry. The queue itself is the pending signal:
+            /// no separate atomic bool, so a request arriving during OnTick's
+            /// swap cannot re-arm a stale "pending" flag and cause a double
+            /// apply on the next tick.
             void QueueConfigSaveFromWeb(
                 const core::Config& config,
                 std::function<void(bool, const std::string&)> result_sink = {}) {
-                {
-                    std::lock_guard<std::mutex> lock(web_config_mutex_);
-                    web_config_ = config;
-                    web_config_result_ = std::move(result_sink);
-                }
-                web_config_pending_.store(true);
+                std::lock_guard<std::mutex> lock(web_config_mutex_);
+                web_config_queue_.emplace_back(config, std::move(result_sink));
             }
 
             // -- batch25b test seams ----------------------------------------
@@ -186,10 +199,12 @@ namespace vgww {
 
         private:
             std::atomic<bool> web_repair_requested_{false};
-            std::atomic<bool> web_config_pending_{false};
             std::mutex web_config_mutex_;
-            vgww::core::Config web_config_;
-            std::function<void(bool, const std::string&)> web_config_result_;
+            /// U (P2): 1:1 FIFO of (config, result_sink). Non-empty == pending.
+            std::deque<std::pair<vgww::core::Config,
+                                 std::function<void(bool, const std::string&)>>>
+                web_config_queue_;
+            std::function<void()> web_config_tick_probe_;
 
             void OnTick();
             /// batch42: drain command results and toast save outcomes; callers
