@@ -85,7 +85,7 @@ function tokensOf(block) {
   return out;
 }
 
-const REQUIRED = ['bg', 'panel', 'panel2', 'line', 'text', 'muted', 'accent'];
+const REQUIRED = ['bg', 'panel', 'panel2', 'line', 'text', 'muted', 'accent', 'warn'];
 function requireTokens(map, theme) {
   const missing = REQUIRED.filter((t) => !map.has(t));
   if (missing.length) {
@@ -172,6 +172,12 @@ for (const theme of ['dark', 'light']) {
   assertTheme(theme, 'line', 'bg', 1.15);
   assertTheme(theme, 'line', 'panel', 1.15);
   assertTheme(theme, 'line', 'panel2', 1.15);
+
+  // P805: `.card.warn` paints a 1px top border in `--warn` to mark the tiles
+  // that need operator action (driver stopped, no adapter, DHCP down). That
+  // edge is an affordance like `--line`, so WCAG 1.4.11's 3:1 non-text
+  // minimum applies; below it the fault cue disappears into the card.
+  assertTheme(theme, 'warn', 'panel', 3);
 }
 
 // -------------------------------------------------- component-level (opacity)

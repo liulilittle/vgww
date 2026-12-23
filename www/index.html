@@ -148,6 +148,10 @@ input::placeholder{color:var(--muted)}
   animation:spd-ring 2.4s var(--ease) infinite}
 @keyframes spd-ring{0%,100%{opacity:0}50%{opacity:1}}
 .card.spd{animation:none}
+/* A tile whose value is an operator-actionable fault (driver stopped, no
+   adapter, DHCP not serving) gets the warn edge so it stands out among the
+   many zero counters. Border colour only - no layout, no repaint loop. */
+.card.warn{border-top-color:var(--warn)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* P279: the skip link is off-screen until it takes focus, then it must be
    plainly visible and on top of the layout (it is the first tab stop).
@@ -5452,9 +5456,11 @@ async function refreshStatus() {
         k: t("ab.driver"),
         v: dpError || t("dash.dp.stopped"),
         small: dpError ? t("dash.dp.error") : "",
+        warn: true,
       });
     } else if (dpError) {
-      dpTiles.push({ k: t("ab.driver"), v: dpError, small: t("dash.dp.error") });
+      dpTiles.push({ k: t("ab.driver"), v: dpError, small: t("dash.dp.error"),
+                     warn: true });
     }
     // P265: /api/status publishes dhcp_active / dhcp6_active - whether each
     // DHCP server object was actually CONSTRUCTED. That is not the config
@@ -5468,7 +5474,8 @@ async function refreshStatus() {
       const state = (v4 ? t("dash.dhcp.on") : t("dash.dhcp.off")) +
                     (v6 ? " · " + t("dash.dhcp6.on")
                         : (v4 ? " · " + t("dash.dhcp.off") : ""));
-      dpTiles.push({ k: t("dash.dhcp"), v: state, small: "" });
+      dpTiles.push({ k: t("dash.dhcp"), v: state, small: "",
+                     warn: !v4 && !v6 });
     }
     // P231: the adapter line. The native dashboard reads
     // "adapter · ethernet · ip/prefix · v6" and marks an unbound adapter; the
@@ -5495,10 +5502,11 @@ async function refreshStatus() {
           k: name,
           v: up ? t("dash.linkUp") : t("dash.linkDown"),
           small: detail,
+          warn: !up,
         });
       } else {
         adapterTiles.push({ k: t("dash.adapter"), v: t("dash.adapterNone"),
-                            small: "" });
+                            small: "", warn: true });
       }
     }
     paintCards($("#cards"), [
@@ -5939,6 +5947,7 @@ function paintCards(container, items) {
     // classList (not a composed className string) so the CSS gate can see the
     // class name and prove a rule exists for it.
     card.classList.toggle("spd", !!item.spd);
+    card.classList.toggle("warn", !!item.warn);
     // batch186: normalise here, not at the call site. batch185 patched three
     // callers with `?? 0`, which fixed the dashboard but left this writer fragile:
     // the next card anyone adds is one forgotten guard away from printing the

@@ -1236,6 +1236,22 @@ const CASES = [
         needle: /\.badge\.warn color var\(--warn\)/,
       },
       {
+        // P805/P809: `.card.warn` is a 1px top border in `--warn`, the cue that
+        // marks a tile needing operator action. Collapsing it onto the panel
+        // surface must fail FOR THAT REASON (WCAG 1.4.11, 3:1), not because a
+        // badge pair breaks first.
+        script: 'check-web-contrast.mjs', name: 'web-contrast (warn border vanished)',
+        mutate(dir) {
+          const html = readIn(dir, 'www/index.html');
+          const from = '--warn:#ffb454;--danger:#ff6b6b;';
+          const to = '--warn:#1a2233;--danger:#ff6b6b;';
+          const swapped = html.replace(from, to);
+          if (swapped === html) throw new Error('web-contrast: the dark-theme warn fixture moved - update this case');
+          writeIn(dir, 'www/index.html', swapped);
+        },
+        needle: /--warn on --panel/,
+      },
+      {
         // P262: limits.h is the single source for every compiled-in budget, so
         // a constant there must be READ by something. `kMaxStatusEntries` sat
         // in the header from the initial snapshot with zero readers - a
